@@ -1,0 +1,3116 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Comprehensive study notes for AWS certifications">
+      
+      
+        <meta name="author" content="Study Notes">
+      
+      
+        <link rel="canonical" href="https://github.com/yourusername/get-certified/aws/ml-engineer/quick-reference/">
+      
+      
+        <link rel="prev" href="../domain-4-monitoring-security/">
+      
+      
+        <link rel="next" href="../study-tips/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.0">
+    
+    
+      
+        <title>Quick Reference - AWS Certification Study Notes</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.618322db.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+  
+
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#quick-reference-guide-aws-ml-engineer-certification" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="AWS Certification Study Notes" class="md-header__button md-logo" aria-label="AWS Certification Study Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            AWS Certification Study Notes
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Quick Reference
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/yourusername/get-certified" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    get-certified
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../overview/" class="md-tabs__link">
+          
+  
+  
+  AWS Machine Learning Engineer
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../data-engineer/overview/" class="md-tabs__link">
+          
+  
+  
+  AWS Data Engineer
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../gen-ai-developer/overview/" class="md-tabs__link">
+          
+  
+  
+  AWS Generative AI Developer
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="AWS Certification Study Notes" class="md-nav__button md-logo" aria-label="AWS Certification Study Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    AWS Certification Study Notes
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/yourusername/get-certified" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    get-certified
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS Machine Learning Engineer
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    AWS Machine Learning Engineer
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../domain-1-data-preparation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain 1 - Data Preparation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../domain-2-model-development/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain 2 - Model Development
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../domain-3-deployment-orchestration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain 3 - Deployment & Orchestration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../domain-4-monitoring-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain 4 - Monitoring & Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Reference
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#aws-service-quick-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AWS Service Quick Reference
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="AWS Service Quick Reference">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#data-services" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data Services
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ml-services" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ML Services
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ai-services-no-ml-expertise-required" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AI Services (No ML Expertise Required)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-formats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data Formats
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ml-algorithms-quick-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ML Algorithms Quick Reference
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ML Algorithms Quick Reference">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#supervised-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supervised Learning
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unsupervised-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unsupervised Learning
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evaluation-metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evaluation Metrics
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Evaluation Metrics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#classification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Classification
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#regression" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Regression
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#instance-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Instance Types
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Instance Types">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#training" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Training
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#inference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inference
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deployment-strategies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deployment Strategies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scaling-policies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scaling Policies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cost-optimization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cost Optimization
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Cost Optimization">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#training_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Training
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#inference_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inference
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#security-best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security Best Practices
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Security Best Practices">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#iam" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        IAM
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#encryption" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Encryption
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#network" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Network
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#monitoring-metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Monitoring Metrics
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Monitoring Metrics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#model-performance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Model Performance
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#infrastructure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Infrastructure
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-formulas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common Formulas
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Common Formulas">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bias-metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bias Metrics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#feature-engineering" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Feature Engineering
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exam-tips" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exam Tips
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Exam Tips">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#time-management" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Time Management
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#question-patterns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Question Patterns
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#keywords-to-watch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keywords to Watch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#common-traps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common Traps
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#service-limits-important" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Service Limits (Important!)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#last-minute-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Last-Minute Checklist
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Last-Minute Checklist">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#core-concepts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Core Concepts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aws-services" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AWS Services
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best Practices
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../study-tips/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Study Tips
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS Data Engineer
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    AWS Data Engineer
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-engineer/overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-engineer/domain-1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain 1 - Data Ingestion & Transformation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-engineer/domain-2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain 2 - Data Store Management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-engineer/domain-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain 3 - Data Operations & Support
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-engineer/domain-4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain 4 - Data Security & Governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS Generative AI Developer
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    AWS Generative AI Developer
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gen-ai-developer/overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gen-ai-developer/domain-1-design-architect/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain 1 - Design & Architect
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gen-ai-developer/domain-2-develop/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain 2 - Develop Solutions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gen-ai-developer/domain-3-deploy-manage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain 3 - Deploy & Manage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gen-ai-developer/domain-4-secure-govern/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain 4 - Secure & Govern
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#aws-service-quick-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AWS Service Quick Reference
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="AWS Service Quick Reference">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#data-services" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data Services
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ml-services" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ML Services
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ai-services-no-ml-expertise-required" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AI Services (No ML Expertise Required)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-formats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data Formats
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ml-algorithms-quick-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ML Algorithms Quick Reference
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ML Algorithms Quick Reference">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#supervised-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supervised Learning
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unsupervised-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unsupervised Learning
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evaluation-metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evaluation Metrics
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Evaluation Metrics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#classification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Classification
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#regression" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Regression
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#instance-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Instance Types
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Instance Types">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#training" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Training
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#inference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inference
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deployment-strategies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deployment Strategies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scaling-policies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scaling Policies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cost-optimization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cost Optimization
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Cost Optimization">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#training_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Training
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#inference_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inference
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#security-best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security Best Practices
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Security Best Practices">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#iam" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        IAM
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#encryption" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Encryption
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#network" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Network
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#monitoring-metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Monitoring Metrics
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Monitoring Metrics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#model-performance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Model Performance
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#infrastructure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Infrastructure
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-formulas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common Formulas
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Common Formulas">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bias-metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bias Metrics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#feature-engineering" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Feature Engineering
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exam-tips" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exam Tips
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Exam Tips">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#time-management" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Time Management
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#question-patterns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Question Patterns
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#keywords-to-watch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keywords to Watch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#common-traps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common Traps
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#service-limits-important" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Service Limits (Important!)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#last-minute-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Last-Minute Checklist
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Last-Minute Checklist">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#core-concepts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Core Concepts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aws-services" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AWS Services
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best Practices
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="quick-reference-guide-aws-ml-engineer-certification">Quick Reference Guide - AWS ML Engineer Certification</h1>
+<p>This quick reference provides condensed information for last-minute review before the exam.</p>
+<h2 id="aws-service-quick-reference">AWS Service Quick Reference</h2>
+<h3 id="data-services">Data Services</h3>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Primary Use</th>
+<th>Key Features</th>
+<th>When to Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>S3</strong></td>
+<td>Object storage</td>
+<td>Scalable, durable, cheap</td>
+<td>Default storage for data/models</td>
+</tr>
+<tr>
+<td><strong>Glue</strong></td>
+<td>ETL service</td>
+<td>Serverless, data catalog</td>
+<td>Transform and prepare data</td>
+</tr>
+<tr>
+<td><strong>Kinesis</strong></td>
+<td>Streaming data</td>
+<td>Real-time, scalable</td>
+<td>Streaming ingestion</td>
+</tr>
+<tr>
+<td><strong>Athena</strong></td>
+<td>Query S3</td>
+<td>Serverless SQL</td>
+<td>Ad-hoc queries on S3</td>
+</tr>
+<tr>
+<td><strong>EMR</strong></td>
+<td>Big data</td>
+<td>Spark, Hadoop</td>
+<td>Large-scale processing</td>
+</tr>
+</tbody>
+</table>
+<h3 id="ml-services">ML Services</h3>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Primary Use</th>
+<th>Best For</th>
+<th>Limitations</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>SageMaker Training</strong></td>
+<td>Model training</td>
+<td>Any ML model</td>
+<td>Requires coding</td>
+</tr>
+<tr>
+<td><strong>SageMaker Endpoints</strong></td>
+<td>Real-time inference</td>
+<td>&lt;1s latency</td>
+<td>Always running cost</td>
+</tr>
+<tr>
+<td><strong>Batch Transform</strong></td>
+<td>Batch inference</td>
+<td>Large datasets</td>
+<td>Minutes-hours latency</td>
+</tr>
+<tr>
+<td><strong>Serverless Inference</strong></td>
+<td>Variable traffic</td>
+<td>Intermittent requests</td>
+<td>Cold start delay</td>
+</tr>
+<tr>
+<td><strong>Async Inference</strong></td>
+<td>Large payloads</td>
+<td>&gt;1MB requests</td>
+<td>Up to 15 min</td>
+</tr>
+</tbody>
+</table>
+<h3 id="ai-services-no-ml-expertise-required">AI Services (No ML Expertise Required)</h3>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Capability</th>
+<th>Input</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Rekognition</strong></td>
+<td>Computer vision</td>
+<td>Images/videos</td>
+<td>Labels, faces, objects</td>
+</tr>
+<tr>
+<td><strong>Comprehend</strong></td>
+<td>NLP</td>
+<td>Text</td>
+<td>Sentiment, entities, topics</td>
+</tr>
+<tr>
+<td><strong>Textract</strong></td>
+<td>Document OCR</td>
+<td>Documents</td>
+<td>Text, forms, tables</td>
+</tr>
+<tr>
+<td><strong>Transcribe</strong></td>
+<td>Speech-to-text</td>
+<td>Audio</td>
+<td>Text transcription</td>
+</tr>
+<tr>
+<td><strong>Translate</strong></td>
+<td>Translation</td>
+<td>Text</td>
+<td>Translated text</td>
+</tr>
+<tr>
+<td><strong>Forecast</strong></td>
+<td>Time-series</td>
+<td>Historical data</td>
+<td>Predictions</td>
+</tr>
+<tr>
+<td><strong>Personalize</strong></td>
+<td>Recommendations</td>
+<td>User-item interactions</td>
+<td>Recommendations</td>
+</tr>
+</tbody>
+</table>
+<h2 id="data-formats">Data Formats</h2>
+<table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Type</th>
+<th>Best For</th>
+<th>Compression</th>
+<th>Schema</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Parquet</strong></td>
+<td>Columnar</td>
+<td>Analytics, ML</td>
+<td>Excellent</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><strong>ORC</strong></td>
+<td>Columnar</td>
+<td>Hive/Hadoop</td>
+<td>Excellent</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><strong>Avro</strong></td>
+<td>Row</td>
+<td>Streaming, schema evolution</td>
+<td>Good</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><strong>JSON</strong></td>
+<td>Text</td>
+<td>APIs, flexibility</td>
+<td>Poor</td>
+<td>No</td>
+</tr>
+<tr>
+<td><strong>CSV</strong></td>
+<td>Text</td>
+<td>Simple, universal</td>
+<td>Poor</td>
+<td>No</td>
+</tr>
+<tr>
+<td><strong>RecordIO</strong></td>
+<td>Binary</td>
+<td>SageMaker training</td>
+<td>Good</td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+<h2 id="ml-algorithms-quick-reference">ML Algorithms Quick Reference</h2>
+<h3 id="supervised-learning">Supervised Learning</h3>
+<table>
+<thead>
+<tr>
+<th>Algorithm</th>
+<th>Type</th>
+<th>Use Case</th>
+<th>SageMaker Built-in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linear/Logistic Regression</td>
+<td>Linear</td>
+<td>Simple problems</td>
+<td>✅ Linear Learner</td>
+</tr>
+<tr>
+<td>Decision Trees</td>
+<td>Tree</td>
+<td>Interpretable</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>Random Forest</td>
+<td>Ensemble</td>
+<td>General purpose</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>XGBoost</td>
+<td>Boosting</td>
+<td>Structured data</td>
+<td>✅ XGBoost</td>
+</tr>
+<tr>
+<td>Neural Networks</td>
+<td>Deep learning</td>
+<td>Complex patterns</td>
+<td>✅ Image/Object Detection</td>
+</tr>
+<tr>
+<td>SVM</td>
+<td>Kernel-based</td>
+<td>High-dimensional</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>KNN</td>
+<td>Instance-based</td>
+<td>Simple classification</td>
+<td>✅ K-Nearest Neighbors</td>
+</tr>
+</tbody>
+</table>
+<h3 id="unsupervised-learning">Unsupervised Learning</h3>
+<table>
+<thead>
+<tr>
+<th>Algorithm</th>
+<th>Purpose</th>
+<th>SageMaker Built-in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>K-Means</td>
+<td>Clustering</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>PCA</td>
+<td>Dimensionality reduction</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>Random Cut Forest</td>
+<td>Anomaly detection</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>Hierarchical Clustering</td>
+<td>Taxonomy</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>Autoencoders</td>
+<td>Feature learning</td>
+<td>❌ (custom)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="evaluation-metrics">Evaluation Metrics</h2>
+<h3 id="classification">Classification</h3>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Formula</th>
+<th>When to Use</th>
+<th>Range</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Accuracy</strong></td>
+<td>(TP+TN) / Total</td>
+<td>Balanced classes</td>
+<td>0-1</td>
+</tr>
+<tr>
+<td><strong>Precision</strong></td>
+<td>TP / (TP+FP)</td>
+<td>Minimize false positives</td>
+<td>0-1</td>
+</tr>
+<tr>
+<td><strong>Recall</strong></td>
+<td>TP / (TP+FN)</td>
+<td>Minimize false negatives</td>
+<td>0-1</td>
+</tr>
+<tr>
+<td><strong>F1 Score</strong></td>
+<td>2×(P×R)/(P+R)</td>
+<td>Balance P and R</td>
+<td>0-1</td>
+</tr>
+<tr>
+<td><strong>AUC-ROC</strong></td>
+<td>Area under curve</td>
+<td>Overall performance</td>
+<td>0.5-1</td>
+</tr>
+</tbody>
+</table>
+<p><strong>When to use:</strong>
+- <strong>Accuracy</strong>: Balanced datasets
+- <strong>Precision</strong>: Spam detection (false positive costly)
+- <strong>Recall</strong>: Disease detection (false negative costly)
+- <strong>F1</strong>: Imbalanced classes
+- <strong>AUC</strong>: Compare models overall</p>
+<h3 id="regression">Regression</h3>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Formula</th>
+<th>Characteristics</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>MSE</strong></td>
+<td><span class="arithmatex">\(\frac{1}{n}\sum(y-\hat{y})^2\)</span></td>
+<td>Penalizes large errors</td>
+</tr>
+<tr>
+<td><strong>RMSE</strong></td>
+<td><span class="arithmatex">\(\sqrt{MSE}\)</span></td>
+<td>Same units as target</td>
+</tr>
+<tr>
+<td><strong>MAE</strong></td>
+<td><span class="arithmatex">\(\frac{1}{n}\sum\|y-\hat{y}\|\)</span></td>
+<td>Robust to outliers</td>
+</tr>
+<tr>
+<td><strong>R²</strong></td>
+<td><span class="arithmatex">\(1-\frac{SS_{res}}{SS_{tot}}\)</span></td>
+<td>Variance explained (0-1)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="instance-types">Instance Types</h2>
+<h3 id="training">Training</h3>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>vCPU</th>
+<th>Memory</th>
+<th>Use Case</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ml.m5.xlarge</strong></td>
+<td>4</td>
+<td>16 GB</td>
+<td>Small models, dev</td>
+<td>$</td>
+</tr>
+<tr>
+<td><strong>ml.c5.2xlarge</strong></td>
+<td>8</td>
+<td>16 GB</td>
+<td>CPU-intensive</td>
+<td>$$</td>
+</tr>
+<tr>
+<td><strong>ml.p3.2xlarge</strong></td>
+<td>8</td>
+<td>61 GB + 1 GPU</td>
+<td>Deep learning</td>
+<td>$$$$</td>
+</tr>
+<tr>
+<td><strong>ml.p4d.24xlarge</strong></td>
+<td>96</td>
+<td>1152 GB + 8 GPUs</td>
+<td>Large-scale training</td>
+<td>$$$$$</td>
+</tr>
+<tr>
+<td><strong>ml.trn1.32xlarge</strong></td>
+<td>128</td>
+<td>512 GB + Trainium</td>
+<td>Cost-effective training</td>
+<td>$$$</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inference">Inference</h3>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Use Case</th>
+<th>Cost Model</th>
+<th>Best For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Real-time</strong></td>
+<td>&lt;100ms latency</td>
+<td>Always running</td>
+<td>Production apps</td>
+</tr>
+<tr>
+<td><strong>Serverless</strong></td>
+<td>Variable traffic</td>
+<td>Per request</td>
+<td>Intermittent use</td>
+</tr>
+<tr>
+<td><strong>Batch</strong></td>
+<td>Bulk processing</td>
+<td>Job duration</td>
+<td>Scheduled jobs</td>
+</tr>
+<tr>
+<td><strong>Async</strong></td>
+<td>Large payloads</td>
+<td>Job duration</td>
+<td>&gt;1MB requests</td>
+</tr>
+<tr>
+<td><strong>ml.inf1</strong></td>
+<td>Inferentia chip</td>
+<td>Running</td>
+<td>Cost-optimized</td>
+</tr>
+</tbody>
+</table>
+<h2 id="deployment-strategies">Deployment Strategies</h2>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Downtime</th>
+<th>Rollback</th>
+<th>Risk</th>
+<th>Best For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>All-at-once</strong></td>
+<td>Yes</td>
+<td>Manual</td>
+<td>High</td>
+<td>Dev/test</td>
+</tr>
+<tr>
+<td><strong>Blue/Green</strong></td>
+<td>No</td>
+<td>Instant</td>
+<td>Low</td>
+<td>Production</td>
+</tr>
+<tr>
+<td><strong>Canary</strong></td>
+<td>No</td>
+<td>Gradual</td>
+<td>Very Low</td>
+<td>Critical systems</td>
+</tr>
+<tr>
+<td><strong>Linear</strong></td>
+<td>No</td>
+<td>Gradual</td>
+<td>Low</td>
+<td>Controlled rollout</td>
+</tr>
+</tbody>
+</table>
+<h2 id="scaling-policies">Scaling Policies</h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Behavior</th>
+<th>Use Case</th>
+<th>Responsiveness</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Target Tracking</strong></td>
+<td>Maintain metric at target</td>
+<td>Steady traffic</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td><strong>Step Scaling</strong></td>
+<td>Add/remove by thresholds</td>
+<td>Variable spikes</td>
+<td>High</td>
+</tr>
+<tr>
+<td><strong>Scheduled</strong></td>
+<td>Time-based</td>
+<td>Predictable patterns</td>
+<td>Planned</td>
+</tr>
+</tbody>
+</table>
+<h2 id="cost-optimization">Cost Optimization</h2>
+<h3 id="training_1">Training</h3>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Savings</th>
+<th>Trade-off</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Spot Instances</strong></td>
+<td>70-90%</td>
+<td>Can be interrupted</td>
+</tr>
+<tr>
+<td><strong>Managed Spot Training</strong></td>
+<td>70-90%</td>
+<td>Automatic checkpointing</td>
+</tr>
+<tr>
+<td><strong>Savings Plans</strong></td>
+<td>Up to 64%</td>
+<td>1-3 year commitment</td>
+</tr>
+<tr>
+<td><strong>Right-sizing</strong></td>
+<td>20-40%</td>
+<td>Need proper monitoring</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inference_1">Inference</h3>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Savings</th>
+<th>Best For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Serverless</strong></td>
+<td>70%+</td>
+<td>Low/variable traffic</td>
+</tr>
+<tr>
+<td><strong>Multi-model Endpoints</strong></td>
+<td>Up to 90%</td>
+<td>Multiple models</td>
+</tr>
+<tr>
+<td><strong>Auto-scaling</strong></td>
+<td>30-50%</td>
+<td>Variable traffic</td>
+</tr>
+<tr>
+<td><strong>Inf1 Instances</strong></td>
+<td>45%</td>
+<td>Inference workloads</td>
+</tr>
+<tr>
+<td><strong>Batch Transform</strong></td>
+<td>60%+</td>
+<td>No real-time need</td>
+</tr>
+</tbody>
+</table>
+<h2 id="security-best-practices">Security Best Practices</h2>
+<h3 id="iam">IAM</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1">// Least privilege principle</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="p">{</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="nt">&quot;Effect&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Allow&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="nt">&quot;Action&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;s3:GetObject&quot;</span><span class="p">],</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="nt">&quot;Resource&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;arn:aws:s3:::my-bucket/models/*&quot;</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">}</span>
+</code></pre></div>
+<h3 id="encryption">Encryption</h3>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Service</th>
+<th>Key Management</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>At Rest</strong></td>
+<td>S3, EBS</td>
+<td>SSE-S3, SSE-KMS</td>
+</tr>
+<tr>
+<td><strong>In Transit</strong></td>
+<td>All</td>
+<td>TLS 1.2+</td>
+</tr>
+<tr>
+<td><strong>Model Artifacts</strong></td>
+<td>S3</td>
+<td>KMS</td>
+</tr>
+</tbody>
+</table>
+<h3 id="network">Network</h3>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Purpose</th>
+<th>Best Practice</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>VPC</strong></td>
+<td>Network isolation</td>
+<td>Private subnets</td>
+</tr>
+<tr>
+<td><strong>Security Groups</strong></td>
+<td>Firewall</td>
+<td>Least privilege</td>
+</tr>
+<tr>
+<td><strong>VPC Endpoints</strong></td>
+<td>AWS service access</td>
+<td>Avoid internet</td>
+</tr>
+<tr>
+<td><strong>Network Isolation</strong></td>
+<td>Complete isolation</td>
+<td>Sensitive workloads</td>
+</tr>
+</tbody>
+</table>
+<h2 id="monitoring-metrics">Monitoring Metrics</h2>
+<h3 id="model-performance">Model Performance</h3>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Threshold</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Accuracy</strong></td>
+<td>&lt;85%</td>
+<td>Retrain model</td>
+</tr>
+<tr>
+<td><strong>Latency p99</strong></td>
+<td>&gt;1000ms</td>
+<td>Scale or optimize</td>
+</tr>
+<tr>
+<td><strong>Error Rate</strong></td>
+<td>&gt;5%</td>
+<td>Investigate</td>
+</tr>
+<tr>
+<td><strong>Drift (PSI)</strong></td>
+<td>&gt;0.25</td>
+<td>Retrain</td>
+</tr>
+</tbody>
+</table>
+<h3 id="infrastructure">Infrastructure</h3>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Target</th>
+<th>Action if Exceeded</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>CPU Utilization</strong></td>
+<td>60-80%</td>
+<td>Scale out/in</td>
+</tr>
+<tr>
+<td><strong>Memory</strong></td>
+<td>&lt;90%</td>
+<td>Increase memory</td>
+</tr>
+<tr>
+<td><strong>Invocations/sec</strong></td>
+<td>Depends</td>
+<td>Auto-scale</td>
+</tr>
+<tr>
+<td><strong>ModelLatency</strong></td>
+<td>&lt;1000ms</td>
+<td>Optimize/scale</td>
+</tr>
+</tbody>
+</table>
+<h2 id="common-formulas">Common Formulas</h2>
+<h3 id="bias-metrics">Bias Metrics</h3>
+<ul>
+<li><strong>Class Imbalance (CI)</strong>: <span class="arithmatex">\((n_a - n_d) / (n_a + n_d)\)</span></li>
+<li><strong>DPL</strong>: <span class="arithmatex">\(\frac{n_a^{(1)}}{n_a} - \frac{n_d^{(1)}}{n_d}\)</span></li>
+<li><strong>PSI</strong>: <span class="arithmatex">\(\sum (actual\% - expected\%) \times \ln(\frac{actual\%}{expected\%})\)</span></li>
+</ul>
+<h3 id="feature-engineering">Feature Engineering</h3>
+<ul>
+<li><strong>Normalization</strong>: <span class="arithmatex">\(x' = \frac{x - x_{min}}{x_{max} - x_{min}}\)</span></li>
+<li><strong>Standardization</strong>: <span class="arithmatex">\(x' = \frac{x - \mu}{\sigma}\)</span></li>
+<li><strong>Log Transform</strong>: <span class="arithmatex">\(x' = \log(1 + x)\)</span></li>
+</ul>
+<h2 id="exam-tips">Exam Tips</h2>
+<h3 id="time-management">Time Management</h3>
+<ul>
+<li>170 minutes for 65 questions = 2.6 min/question</li>
+<li>Flag difficult questions, return later</li>
+<li>Leave no question unanswered (no penalty)</li>
+</ul>
+<h3 id="question-patterns">Question Patterns</h3>
+<ol>
+<li><strong>Scenario-based</strong>: Read carefully, identify key requirements</li>
+<li><strong>Best practice</strong>: Choose AWS-recommended approach</li>
+<li><strong>Cost optimization</strong>: Usually prefer serverless, managed services</li>
+<li><strong>Security</strong>: Always prefer encryption, least privilege</li>
+<li><strong>Troubleshooting</strong>: Eliminate obviously wrong answers</li>
+</ol>
+<h3 id="keywords-to-watch">Keywords to Watch</h3>
+<ul>
+<li><strong>"Most cost-effective"</strong> → Spot, Serverless, Batch</li>
+<li><strong>"Lowest latency"</strong> → Real-time endpoint, GPU</li>
+<li><strong>"Secure"</strong> → VPC, encryption, IAM</li>
+<li><strong>"Scalable"</strong> → Auto-scaling, serverless</li>
+<li><strong>"Minimal operational overhead"</strong> → Managed services, serverless</li>
+</ul>
+<h3 id="common-traps">Common Traps</h3>
+<ul>
+<li>❌ Over-engineering simple problems</li>
+<li>❌ Choosing more expensive option when cheaper works</li>
+<li>❌ Ignoring security requirements</li>
+<li>❌ Forgetting service limits/quotas</li>
+<li>❌ Not considering cost implications</li>
+</ul>
+<h2 id="service-limits-important">Service Limits (Important!)</h2>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Limit</th>
+<th>Workaround</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>SageMaker Endpoints</strong></td>
+<td>50 per region</td>
+<td>Request increase</td>
+</tr>
+<tr>
+<td><strong>S3 Bucket</strong></td>
+<td>100 per account</td>
+<td>Request increase</td>
+</tr>
+<tr>
+<td><strong>Lambda Timeout</strong></td>
+<td>15 minutes</td>
+<td>Use Fargate/ECS</td>
+</tr>
+<tr>
+<td><strong>Lambda Memory</strong></td>
+<td>10 GB</td>
+<td>Use containers</td>
+</tr>
+<tr>
+<td><strong>API Gateway</strong></td>
+<td>10,000 RPS</td>
+<td>CloudFront, caching</td>
+</tr>
+</tbody>
+</table>
+<h2 id="last-minute-checklist">Last-Minute Checklist</h2>
+<h3 id="core-concepts">Core Concepts</h3>
+<ul>
+<li>[ ] Understand difference between endpoint types</li>
+<li>[ ] Know when to use which algorithm</li>
+<li>[ ] Memorize key evaluation metrics</li>
+<li>[ ] Understand bias detection metrics</li>
+<li>[ ] Know deployment strategies</li>
+</ul>
+<h3 id="aws-services">AWS Services</h3>
+<ul>
+<li>[ ] SageMaker components (Training, Endpoints, Pipelines)</li>
+<li>[ ] AI services capabilities</li>
+<li>[ ] Data services (S3, Glue, Kinesis)</li>
+<li>[ ] Monitoring (CloudWatch, Model Monitor)</li>
+<li>[ ] Security (IAM, KMS, VPC)</li>
+</ul>
+<h3 id="best-practices">Best Practices</h3>
+<ul>
+<li>[ ] Cost optimization strategies</li>
+<li>[ ] Security best practices</li>
+<li>[ ] Deployment patterns</li>
+<li>[ ] Monitoring and alerting</li>
+<li>[ ] MLOps principles</li>
+</ul>
+<hr />
+<p><strong>Remember</strong>: Focus on understanding concepts, not just memorizing. AWS wants you to choose the best solution for the given scenario!</p>
+<p><em>Last Updated: December 5, 2025</em></p>
+
+
+
+
+
+
+
+
+
+  
+
+
+
+  <form class="md-feedback" name="feedback" hidden>
+    <fieldset>
+      <legend class="md-feedback__title">
+        Was this page helpful?
+      </legend>
+      <div class="md-feedback__inner">
+        <div class="md-feedback__list">
+          
+            <button class="md-feedback__icon md-icon" type="submit" title="This page was helpful" data-md-value="1">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 0-8-8 8 8 0 0 0-8 8 8 8 0 0 0 8 8 8 8 0 0 0 8-8m2 0a10 10 0 0 1-10 10A10 10 0 0 1 2 12 10 10 0 0 1 12 2a10 10 0 0 1 10 10M10 9.5c0 .8-.7 1.5-1.5 1.5S7 10.3 7 9.5 7.7 8 8.5 8s1.5.7 1.5 1.5m7 0c0 .8-.7 1.5-1.5 1.5S14 10.3 14 9.5 14.7 8 15.5 8s1.5.7 1.5 1.5m-5 7.73c-1.75 0-3.29-.73-4.19-1.81L9.23 14c.45.72 1.52 1.23 2.77 1.23s2.32-.51 2.77-1.23l1.42 1.42c-.9 1.08-2.44 1.81-4.19 1.81"/></svg>
+            </button>
+          
+            <button class="md-feedback__icon md-icon" type="submit" title="This page could be improved" data-md-value="0">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 0-8-8 8 8 0 0 0-8 8 8 8 0 0 0 8 8 8 8 0 0 0 8-8m2 0a10 10 0 0 1-10 10A10 10 0 0 1 2 12 10 10 0 0 1 12 2a10 10 0 0 1 10 10m-6.5-4c.8 0 1.5.7 1.5 1.5s-.7 1.5-1.5 1.5-1.5-.7-1.5-1.5.7-1.5 1.5-1.5M10 9.5c0 .8-.7 1.5-1.5 1.5S7 10.3 7 9.5 7.7 8 8.5 8s1.5.7 1.5 1.5m2 4.5c1.75 0 3.29.72 4.19 1.81l-1.42 1.42C14.32 16.5 13.25 16 12 16s-2.32.5-2.77 1.23l-1.42-1.42C8.71 14.72 10.25 14 12 14"/></svg>
+            </button>
+          
+        </div>
+        <div class="md-feedback__note">
+          
+            <div data-md-value="1" hidden>
+              
+              
+                
+              
+              
+              
+                
+                
+              
+              Thanks for your feedback!
+            </div>
+          
+            <div data-md-value="0" hidden>
+              
+              
+                
+              
+              
+              
+                
+                
+              
+              Thanks for your feedback!
+            </div>
+          
+        </div>
+      </div>
+    </fieldset>
+  </form>
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2025 - Study Notes for AWS ML Engineer Certification
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/yourusername/get-certified" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://aws.amazon.com/certification/" target="_blank" rel="noopener" title="aws.amazon.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M180.4 203c-.7 22.6 10.6 32.7 10.9 39-.1 1.3-.6 2.5-1.3 3.6s-1.7 2-2.8 2.6l-12.8 9c-1.7 1.2-3.6 1.8-5.6 1.9-.4 0-8.2 1.8-20.5-25.6-7.5 9.4-17 16.9-27.9 22s-22.7 7.7-34.7 7.5c-16.3.9-60.4-9.2-58.1-56.2-1.6-38.3 34.1-62.1 70.9-60 7.1 0 21.6.4 47 6.3v-15.6c2.7-26.5-14.7-47-44.8-43.9-2.4 0-19.4-.5-45.8 10.1-7.4 3.4-8.3 2.8-10.8 2.8-7.4 0-4.4-21.5-2.9-24.2 5.2-6.4 35.9-18.4 65.9-18.2 20.1-1.8 40.1 4.4 55.7 17.3 6.3 7.1 11.2 15.4 14.2 24.4s4.2 18.5 3.5 28v69.3zM94 235.4c32.4-.5 46.2-20 49.3-30.5 2.5-10.1 2.1-16.4 2.1-27.4-9.7-2.3-23.6-4.9-39.6-4.9-15.2-1.1-42.8 5.6-41.7 32.3-1.2 16.8 11.1 31.4 30 30.5zm170.9 23.1c-7.9.7-11.5-4.9-12.7-10.4L202.4 83.4c-1-2.8-1.6-5.6-1.9-8.6-.2-1.2.1-2.4.8-3.4s1.8-1.6 3-1.8h22.2c8.8-.9 11.6 6 12.6 10.4l35.8 140.8L308.1 80c.5-3.2 2.9-11.1 12.8-10.2h17.2c2.2-.2 11.1-.5 12.7 10.4l33.3 142.5L421 80.1c.5-2.2 2.7-11.4 12.7-10.4h19.7c.9-.1 6.2-.8 5.3 8.6-.4 1.8 3.4-10.7-52.8 169.9-1.1 5.5-4.8 11.1-12.7 10.4h-18.7c-10.9 1.2-12.5-9.7-12.7-10.7l-33.2-137.1-32.8 137c-.2 1.1-1.7 11.9-12.7 10.7h-18.3zm273.5 5.6c-5.9 0-33.9-.3-57.4-12.3-2.3-1-4.3-2.6-5.7-4.8s-2.1-4.6-2.1-7.1v-10.7c0-8.5 6.2-6.9 8.8-5.9 10 4.1 16.5 7.1 28.8 9.6 36.7 7.5 52.8-2.3 56.7-4.5 13.2-7.8 14.2-25.7 5.3-34.9-10.5-8.8-15.5-9.1-53.1-21-4.6-1.3-43.7-13.6-43.8-52.4-.6-28.2 25-56.2 69.5-56 12.7 0 46.4 4.1 55.6 15.6 1.4 2.1 2 4.6 1.9 7v10.1c0 4.4-1.6 6.7-4.9 6.7-7.7-.9-21.4-11.2-49.2-10.8-6.9-.4-39.9.9-38.4 25-.4 19 26.6 26.1 29.7 26.9 36.5 11 48.6 12.8 63.1 29.6 17.1 22.2 7.9 48.3 4.3 55.4-19.1 37.5-68.4 34.4-69.3 34.4zM578.6 369c-70 51.7-171.7 79.2-258.5 79.2C203 449 89.8 405.9 2.8 327.5c-6.5-5.9-.8-14 7.2-9.5 96.5 55.2 205.7 84.2 316.9 84.1 83-.4 165.1-17.3 241.6-49.5 11.8-5 21.8 7.8 10.1 16.4m29.2-33.3c-9-11.5-59.3-5.4-81.8-2.7-6.8.8-7.9-5.1-1.8-9.5 40.1-28.2 105.9-20.1 113.4-10.6s-2.1 75.4-39.6 106.9c-5.8 4.9-11.3 2.3-8.7-4.1 8.4-21.3 27.4-68.5 18.4-80z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.tracking", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.7a47a382.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.e71a0d61.min.js"></script>
+      
+        <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>
