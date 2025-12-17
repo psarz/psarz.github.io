@@ -641,6 +641,17 @@ section {
     transform: translateX(5px);
 }
 
+.tutorial-link.disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.tutorial-link.disabled:hover {
+    gap: 0.5rem;
+    color: var(--primary-color);
+}
+
 .tutorial-card.coming-soon {
     grid-column: 1 / -1;
     max-width: 600px;
@@ -981,5 +992,174 @@ section {
     
     .nav-links {
         column-gap: 2rem;
+    }
+}
+
+/* Tutorials Page Styles */
+.tutorials-page {
+    min-height: 100vh;
+    padding: 6rem 0 4rem;
+}
+
+.back-link {
+    margin-bottom: var(--mb-2);
+}
+
+.back-link a {
+    color: var(--first-color);
+    font-weight: var(--font-medium);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: 0.3s;
+}
+
+.back-link a:hover {
+    gap: 1rem;
+}
+
+.page-title {
+    font-size: var(--big-font-size);
+    text-align: center;
+    margin-bottom: var(--mb-0-5);
+}
+
+.page-subtitle {
+    text-align: center;
+    color: var(--text-color);
+    font-size: var(--h3-font-size);
+    margin-bottom: var(--mb-3);
+}
+
+.tutorials-page .tutorials-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--mb-2-5);
+    margin-bottom: var(--mb-3);
+}
+
+.tutorials-page .tutorial-card {
+    background: var(--container-color);
+    border-radius: 1rem;
+    padding: 2rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    transition: transform 0.3s;
+}
+
+.tutorials-page .tutorial-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 24px rgba(99, 102, 241, 0.2);
+}
+
+.tutorials-page .tutorial-icon {
+    width: 80px;
+    height: 80px;
+    background: linear-gradient(135deg, var(--first-color), var(--first-color-alt));
+    border-radius: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: var(--mb-1);
+}
+
+.tutorials-page .tutorial-icon i {
+    font-size: 2.5rem;
+    color: #fff;
+}
+
+.cert-badge {
+    display: inline-block;
+    padding: 0.25rem 1rem;
+    background: var(--first-color-lighter);
+    color: var(--first-color);
+    border-radius: 2rem;
+    font-size: var(--small-font-size);
+    font-weight: var(--font-medium);
+    margin-bottom: var(--mb-1);
+}
+
+.cert-badge.professional {
+    background: #ffd700;
+    color: #1a1a1a;
+}
+
+.tutorials-page .tutorial-content h3 {
+    font-size: var(--h2-font-size);
+    margin-bottom: var(--mb-0-5);
+}
+
+.tutorials-page .tutorial-content p {
+    color: var(--text-color);
+    margin-bottom: var(--mb-1-5);
+}
+
+.tutorials-page .tutorial-topics {
+    margin-bottom: var(--mb-1-5);
+}
+
+.tutorials-page .tutorial-topics h4 {
+    font-size: var(--normal-font-size);
+    margin-bottom: var(--mb-0-75);
+    color: var(--title-color);
+}
+
+.tutorials-page .tutorial-topics ul {
+    list-style: none;
+}
+
+.tutorials-page .tutorial-topics li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text-color);
+    padding: 0.25rem 0;
+}
+
+.tutorials-page .tutorial-topics li i {
+    color: var(--first-color);
+}
+
+.tutorial-links {
+    display: flex;
+    gap: var(--mb-1);
+    flex-wrap: wrap;
+}
+
+.study-tips-section {
+    margin-top: var(--mb-3);
+}
+
+.tips-card {
+    background: var(--container-color);
+    border-radius: 1rem;
+    padding: 2rem;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.tips-card i {
+    font-size: 3rem;
+    color: var(--first-color);
+    margin-bottom: var(--mb-1);
+}
+
+.tips-card h3 {
+    margin-bottom: var(--mb-0-75);
+}
+
+.tips-card p {
+    color: var(--text-color);
+    margin-bottom: var(--mb-1-5);
+}
+
+@media screen and (min-width: 768px) {
+    .tutorials-page .tutorials-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media screen and (min-width: 1024px) {
+    .tutorials-page .tutorials-grid {
+        grid-template-columns: repeat(3, 1fr);
     }
 }

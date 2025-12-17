@@ -42,6 +42,10 @@ theme:
   icon:
     repo: fontawesome/brands/github
 
+# Custom CSS
+extra_css:
+  - stylesheets/extra.css
+
 # Extensions
 markdown_extensions:
   - pymdownx.highlight:
@@ -70,6 +74,7 @@ markdown_extensions:
 
 # Extra JavaScript
 extra_javascript:
+  - https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap
   - https://polyfill.io/v3/polyfill.min.js?features=es6
   - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
 
@@ -107,11 +112,11 @@ plugins:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/yourusername/get-certified
-    - icon: fontawesome/brands/aws
-      link: https://aws.amazon.com/certification/
-  version:
-    provider: mike
+      link: https://github.com/psarz
+    - icon: fontawesome/brands/linkedin
+      link: https://linkedin.com/in/psarz
+    - icon: fontawesome/solid/envelope
+      link: mailto:bpsb97@gmail.com
   analytics:
     feedback:
       title: Was this page helpful?
@@ -128,4 +133,4 @@ extra:
             Thanks for your feedback!
 
 # Copyright
-copyright: Copyright &copy; 2025 - Study Notes for AWS ML Engineer Certification
+copyright: Copyright &copy; 2025 Bhanu Pratap Singh - Platform Engineer
