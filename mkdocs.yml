@@ -1,11 +1,11 @@
 site_name: AWS Certification Study Notes
-site_description: Comprehensive study notes for AWS certifications
-site_author: Study Notes
-site_url: https://github.com/yourusername/get-certified
+site_description: Comprehensive study notes for AWS certifications by Bhanu Pratap Singh
+site_author: Bhanu Pratap Singh
+site_url: https://psarz.github.io
 
 # Repository
-repo_name: get-certified
-repo_url: https://github.com/yourusername/get-certified
+repo_name: psarz/psarz.github.io
+repo_url: https://github.com/psarz/psarz.github.io
 
 # Theme
 theme:
@@ -13,20 +13,20 @@ theme:
   palette:
     # Palette toggle for light mode
     - scheme: default
-      primary: indigo
-      accent: indigo
+      primary: deep purple
+      accent: deep purple
       toggle:
         icon: material/brightness-7
         name: Switch to dark mode
     # Palette toggle for dark mode
     - scheme: slate
-      primary: indigo
-      accent: indigo
+      primary: deep purple
+      accent: deep purple
       toggle:
         icon: material/brightness-4
         name: Switch to light mode
   font:
-    text: Roboto
+    text: Poppins
     code: Roboto Mono
   features:
     - navigation.tabs
