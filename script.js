@@ -1,202 +1,231 @@
-// Hamburger Menu Toggle
-const hamburger = document.querySelector('.hamburger');
-const navLinks = document.querySelector('.nav-links');
+/* ========================================
+   Portfolio — Interactive JavaScript
+   Bhanu Pratap Singh Bhadauria
+   ======================================== */
 
-if (hamburger) {
-    hamburger.addEventListener('click', () => {
-        navLinks.classList.toggle('active');
-        hamburger.classList.toggle('active');
-    });
-}
+document.addEventListener("DOMContentLoaded", () => {
+  // Initialize Lucide icons
+  if (typeof lucide !== "undefined") {
+    lucide.createIcons();
+  }
 
-// Close menu when clicking on a link
-document.querySelectorAll('.nav-link').forEach(link => {
-    link.addEventListener('click', () => {
-        navLinks.classList.remove('active');
-        if (hamburger) hamburger.classList.remove('active');
-    });
-});
+  // ============================
+  // Navigation — scroll behavior
+  // ============================
+  const nav = document.getElementById("nav");
+  const sections = document.querySelectorAll(".section, .hero");
+  const navLinks = document.querySelectorAll(".nav__link");
+  let lastScroll = 0;
 
-/*==================== DARK LIGHT THEME ====================*/
-const themeButton = document.getElementById('theme-button');
-const darkTheme = 'dark-theme';
-const iconTheme = 'fa-sun';
+  function handleNavScroll() {
+    const scrollY = window.scrollY;
 
-// Previously selected topic (if user selected)
-const selectedTheme = localStorage.getItem('selected-theme');
-const selectedIcon = localStorage.getItem('selected-icon');
-
-// We obtain the current theme that the interface has by validating the dark-theme class
-const getCurrentTheme = () => document.body.classList.contains(darkTheme) ? 'dark' : 'light';
-const getCurrentIcon = () => themeButton.querySelector('i').classList.contains(iconTheme) ? 'fa-moon' : 'fa-sun';
-
-// We validate if the user previously chose a topic
-if (selectedTheme) {
-    document.body.classList[selectedTheme === 'dark' ? 'add' : 'remove'](darkTheme);
-    if (themeButton) {
-        themeButton.querySelector('i').classList[selectedIcon === 'fa-moon' ? 'add' : 'remove'](iconTheme);
-    }
-}
-
-// Activate / deactivate the theme manually with the button
-if (themeButton) {
-    themeButton.addEventListener('click', () => {
-        // Add or remove the dark / icon theme
-        document.body.classList.toggle(darkTheme);
-        themeButton.querySelector('i').classList.toggle(iconTheme);
-        // We save the theme and the current icon that the user chose
-        localStorage.setItem('selected-theme', getCurrentTheme());
-        localStorage.setItem('selected-icon', getCurrentIcon());
-    });
-}
-
-// Smooth Scrolling
-document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-    anchor.addEventListener('click', function (e) {
-        e.preventDefault();
-        const target = document.querySelector(this.getAttribute('href'));
-        if (target) {
-            target.scrollIntoView({
-                behavior: 'smooth',
-                block: 'start'
-            });
-        }
-    });
-});
-
-// Typing Effect
-const typingText = document.querySelector('.typing-text');
-const text = typingText.textContent;
-typingText.textContent = '';
-let i = 0;
-
-function typeWriter() {
-    if (i < text.length) {
-        typingText.textContent += text.charAt(i);
-        i++;
-        setTimeout(typeWriter, 80);
-    }
-}
-
-// Start typing effect when page loads
-window.addEventListener('load', () => {
-    setTimeout(typeWriter, 500);
-});
-
-// Animate on Scroll
-const observerOptions = {
-    threshold: 0.1,
-    rootMargin: '0px 0px -50px 0px'
-};
-
-const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-        if (entry.isIntersecting) {
-            entry.target.style.opacity = '1';
-            entry.target.style.transform = 'translateY(0)';
-            
-            // Animate skill progress bars
-            if (entry.target.classList.contains('skill-card')) {
-                const progress = entry.target.querySelector('.progress');
-                const width = progress.style.width;
-                progress.style.width = '0';
-                setTimeout(() => {
-                    progress.style.width = width;
-                }, 100);
-            }
-        }
-    });
-}, observerOptions);
-
-// Observe all sections and cards
-document.querySelectorAll('section, .skill-card, .project-card, .timeline-item').forEach(el => {
-    el.style.opacity = '0';
-    el.style.transform = 'translateY(20px)';
-    el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-    observer.observe(el);
-});
-
-// Navbar scroll effect
-let lastScroll = 0;
-const navbar = document.querySelector('.navbar');
-
-window.addEventListener('scroll', () => {
-    const currentScroll = window.pageYOffset;
-    
-    if (currentScroll <= 0) {
-        navbar.style.boxShadow = '0 2px 10px rgba(0, 0, 0, 0.3)';
+    // Add glass effect after scrolling past hero
+    if (scrollY > 80) {
+      nav.classList.add("nav--scrolled");
     } else {
-        navbar.style.boxShadow = '0 2px 20px rgba(0, 0, 0, 0.5)';
+      nav.classList.remove("nav--scrolled");
     }
-    
-    lastScroll = currentScroll;
-});
 
-// Contact Form Handling
-const contactForm = document.querySelector('.contact-form');
+    lastScroll = scrollY;
+  }
 
-contactForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    
-    // Get form values
-    const name = contactForm.querySelector('input[type="text"]').value;
-    const email = contactForm.querySelector('input[type="email"]').value;
-    const message = contactForm.querySelector('textarea').value;
-    
-    // Here you can add your form submission logic
-    // For now, we'll just show an alert
-    alert(`Thank you ${name}! Your message has been sent. I'll get back to you soon!`);
-    
-    // Reset form
-    contactForm.reset();
-});
+  // Active section tracking
+  function updateActiveNav() {
+    const scrollPos = window.scrollY + window.innerHeight / 3;
 
-// Add active state to navbar links based on scroll position
-window.addEventListener('scroll', () => {
-    const sections = document.querySelectorAll('section');
-    const navLinks = document.querySelectorAll('.nav-link');
-    
-    let current = '';
-    
-    sections.forEach(section => {
-        const sectionTop = section.offsetTop;
-        const sectionHeight = section.clientHeight;
-        
-        if (window.pageYOffset >= sectionTop - 200) {
-            current = section.getAttribute('id');
-        }
+    sections.forEach((section) => {
+      const id = section.getAttribute("id");
+      if (!id) return;
+      const link = document.querySelector(`.nav__link[href="#${id}"]`);
+      if (!link) return;
+
+      const top = section.offsetTop;
+      const height = section.offsetHeight;
+
+      if (scrollPos >= top && scrollPos < top + height) {
+        navLinks.forEach((l) => l.classList.remove("nav__link--active"));
+        link.classList.add("nav__link--active");
+      }
     });
-    
-    navLinks.forEach(link => {
-        link.classList.remove('active-link');
-        if (link.getAttribute('href').slice(1) === current) {
-            link.classList.add('active-link');
-        }
+  }
+
+  window.addEventListener("scroll", () => {
+    handleNavScroll();
+    updateActiveNav();
+  }, { passive: true });
+
+  handleNavScroll();
+
+  // ============================
+  // Mobile menu
+  // ============================
+  const navToggle = document.getElementById("navToggle");
+  const mobileMenu = document.getElementById("mobileMenu");
+  const mobileLinks = document.querySelectorAll(".mobile-menu__link");
+
+  function toggleMobileMenu() {
+    const isOpen = navToggle.classList.toggle("is-open");
+    mobileMenu.classList.toggle("is-open", isOpen);
+    mobileMenu.setAttribute("aria-hidden", !isOpen);
+    navToggle.setAttribute("aria-expanded", isOpen);
+    document.body.style.overflow = isOpen ? "hidden" : "";
+  }
+
+  navToggle.addEventListener("click", toggleMobileMenu);
+
+  mobileLinks.forEach((link) => {
+    link.addEventListener("click", () => {
+      if (mobileMenu.classList.contains("is-open")) {
+        toggleMobileMenu();
+      }
     });
+  });
+
+  // Close mobile menu on Escape
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && mobileMenu.classList.contains("is-open")) {
+      toggleMobileMenu();
+    }
+  });
+
+
+  // ============================
+  // Scroll reveal (IntersectionObserver)
+  // ============================
+  const revealElements = document.querySelectorAll(".reveal");
+
+  const revealObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    },
+    {
+      threshold: 0.12,
+      rootMargin: "0px 0px -40px 0px",
+    }
+  );
+
+  revealElements.forEach((el) => revealObserver.observe(el));
+
+
+  // ============================
+  // Hero pointer-reactive glow
+  // ============================
+  const hero = document.querySelector(".hero");
+  const heroGlow = document.getElementById("heroGlow");
+
+  if (hero && heroGlow && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    hero.addEventListener("pointermove", (e) => {
+      const rect = hero.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      hero.style.setProperty("--mouse-x", `${x}px`);
+      hero.style.setProperty("--mouse-y", `${y}px`);
+    });
+  }
+
+
+  // ============================
+  // Back to top
+  // ============================
+  const backToTop = document.getElementById("backToTop");
+
+  if (backToTop) {
+    const backToTopObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            backToTop.classList.remove("is-visible");
+          } else {
+            backToTop.classList.add("is-visible");
+          }
+        });
+      },
+      { threshold: 0 }
+    );
+
+    backToTopObserver.observe(hero);
+
+    backToTop.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+
+  // ============================
+  // Footer year
+  // ============================
+  const footerYear = document.getElementById("footerYear");
+  if (footerYear) {
+    footerYear.textContent = new Date().getFullYear();
+  }
+
+
+  // ============================
+  // Smooth scroll for anchors
+  // ============================
+  document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+    anchor.addEventListener("click", (e) => {
+      const targetId = anchor.getAttribute("href");
+      if (targetId === "#") return;
+
+      const target = document.querySelector(targetId);
+      if (target) {
+        e.preventDefault();
+        target.scrollIntoView({ behavior: "smooth" });
+      }
+    });
+  });
+
+
+  // ============================
+  // Typing-style counter animation for hero stats
+  // ============================
+  const statNumbers = document.querySelectorAll(".hero__stat-number");
+
+  const counterObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          animateCounter(entry.target);
+          counterObserver.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.5 }
+  );
+
+  statNumbers.forEach((el) => counterObserver.observe(el));
+
+  function animateCounter(el) {
+    const text = el.textContent.trim();
+    const hasPlus = text.includes("+");
+    const num = parseInt(text.replace(/\D/g, ""), 10);
+
+    if (isNaN(num)) return;
+
+    const duration = 1200;
+    const startTime = performance.now();
+
+    function update(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      // Ease out cubic
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const current = Math.round(eased * num);
+
+      el.textContent = current + (hasPlus ? "+" : "");
+
+      if (progress < 1) {
+        requestAnimationFrame(update);
+      }
+    }
+
+    requestAnimationFrame(update);
+  }
 });
-
-// Particle effect for hero section (optional enhancement)
-function createParticle() {
-    const hero = document.querySelector('.hero');
-    const particle = document.createElement('div');
-    particle.className = 'particle';
-    particle.style.cssText = `
-        position: absolute;
-        width: 4px;
-        height: 4px;
-        background: rgba(99, 102, 241, 0.5);
-        border-radius: 50%;
-        left: ${Math.random() * 100}%;
-        top: ${Math.random() * 100}%;
-        animation: float ${5 + Math.random() * 10}s infinite;
-        pointer-events: none;
-    `;
-    hero.appendChild(particle);
-    
-    setTimeout(() => {
-        particle.remove();
-    }, 15000);
-}
-
-// Create particles periodically
-setInterval(createParticle, 300);

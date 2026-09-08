@@ -1,322 +1,704 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bhanu Pratap Singh - Portfolio</title>
-    <link rel="stylesheet" href="styles.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Bhanu Pratap Singh Bhadauria — Lead Platform Engineer specializing in Developer Experience, Cloud-Native Platforms, and AI-Assisted Development at S&P Global.">
+  <meta name="author" content="Bhanu Pratap Singh Bhadauria">
+  <meta name="theme-color" content="#100d15">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Bhanu Bhadauria — Lead Platform Engineer">
+  <meta property="og:description" content="10+ years architecting cloud platforms, Kubernetes ecosystems, CI/CD automation, and developer enablement at enterprise scale.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://psarz.github.io">
+
+  <title>Bhanu Bhadauria — Lead Platform Engineer</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons (lightweight) -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <nav class="navbar" id="header">
-        <div class="container">
-            <a href="#" class="logo">BPS</a>
-            <div class="change-theme" id="theme-button">
-                <i class="fas fa-moon change-theme-icon"></i>
-            </div>
-            <ul class="nav-links" id="nav-menu">
-                <li><a href="#home" class="nav-link active-link">
-                    <i class="fas fa-home"></i> Home
-                </a></li>
-                <li><a href="#about" class="nav-link">
-                    <i class="fas fa-user"></i> About
-                </a></li>
-                <li><a href="#skills" class="nav-link">
-                    <i class="fas fa-file-code"></i> Skills
-                </a></li>
-                <li><a href="#tutorials" class="nav-link">
-                    <i class="fas fa-book"></i> Tutorials
-                </a></li>
-                <li><a href="#contact" class="nav-link">
-                    <i class="fas fa-envelope"></i> Contact
-                </a></li>
-            </ul>
-            <div class="hamburger">
-                <span></span>
-                <span></span>
-                <span></span>
-            </div>
-        </div>
-    </nav>
+  <!-- ===== NAVIGATION ===== -->
+  <header class="nav" id="nav">
+    <div class="nav__inner container">
+      <a href="#" class="nav__logo" aria-label="Home">
+        <span class="nav__logo-text">BPS</span>
+        <span class="nav__logo-dot"></span>
+      </a>
 
-    <section id="home" class="hero">
-        <div class="hero-content">
-            <h1 class="glitch" data-text="Bhanu Pratap Singh">Bhanu Pratap Singh</h1>
-            <p class="typing-text">Platform Engineer | 10+ Years Experience | Cloud & DevOps Specialist</p>
-            <div class="hero-buttons">
-                <a href="#tutorials" class="btn btn-primary">View Tutorials</a>
-                <a href="#contact" class="btn btn-secondary">Contact Me</a>
-            </div>
-            <div class="social-links">
-                <a href="https://github.com/psarz" target="_blank"><i class="fab fa-github"></i></a>
-                <a href="https://linkedin.com/in/psarz" target="_blank"><i class="fab fa-linkedin"></i></a>
-                <a href="mailto:bpsb97@gmail.com"><i class="fas fa-envelope"></i></a>
-                <a href="https://psarz.github.io" target="_blank"><i class="fas fa-globe"></i></a>
-            </div>
+      <nav class="nav__links" id="navLinks" aria-label="Main navigation">
+        <a href="#about" class="nav__link">About</a>
+        <a href="#experience" class="nav__link">Experience</a>
+        <a href="#skills" class="nav__link">Skills</a>
+        <a href="#certifications" class="nav__link">Certifications</a>
+        <a href="#contact" class="nav__link">Contact</a>
+      </nav>
+
+      <div class="nav__actions">
+        <a href="https://drive.google.com/file/d/your-resume-link/view" target="_blank" rel="noopener" class="btn btn--sm btn--ghost">
+          Resume
+          <i data-lucide="external-link" class="icon icon--xs"></i>
+        </a>
+        <button class="nav__hamburger" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== MOBILE MENU ===== -->
+  <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
+    <div class="mobile-menu__inner">
+      <a href="#about" class="mobile-menu__link">About</a>
+      <a href="#experience" class="mobile-menu__link">Experience</a>
+      <a href="#skills" class="mobile-menu__link">Skills</a>
+      <a href="#certifications" class="mobile-menu__link">Certifications</a>
+      <a href="#contact" class="mobile-menu__link">Contact</a>
+      <div class="mobile-menu__divider"></div>
+      <a href="https://drive.google.com/file/d/your-resume-link/view" target="_blank" rel="noopener" class="btn btn--primary btn--full">
+        Download Resume
+        <i data-lucide="download" class="icon icon--sm"></i>
+      </a>
+    </div>
+  </div>
+
+  <main>
+    <!-- ===== HERO ===== -->
+    <section class="hero" id="hero">
+      <div class="hero__glow" id="heroGlow" aria-hidden="true"></div>
+      <div class="hero__noise" aria-hidden="true"></div>
+
+      <div class="hero__content container">
+        <div class="hero__badge reveal" data-delay="0">
+          <span class="hero__badge-dot"></span>
+          Available for opportunities
         </div>
-        <div class="scroll-indicator">
-            <span></span>
+
+        <h1 class="hero__title reveal" data-delay="1">
+          I build platforms that make
+          <span class="text-gradient">engineering teams faster</span>
+        </h1>
+
+        <p class="hero__subtitle reveal" data-delay="2">
+          Lead Platform Engineer at S&P Global with 10+ years architecting 
+          cloud-native platforms, developer tooling, and AI-assisted development 
+          experiences at enterprise scale.
+        </p>
+
+        <div class="hero__actions reveal" data-delay="3">
+          <a href="#contact" class="btn btn--primary btn--lg btn--sheen">
+            Let's connect
+            <i data-lucide="arrow-right" class="icon icon--sm"></i>
+          </a>
+          <a href="#experience" class="btn btn--ghost btn--lg">
+            View my work
+          </a>
         </div>
+
+        <div class="hero__stats reveal" data-delay="4">
+          <div class="hero__stat">
+            <span class="hero__stat-number">10+</span>
+            <span class="hero__stat-label">Years Experience</span>
+          </div>
+          <div class="hero__stat-divider"></div>
+          <div class="hero__stat">
+            <span class="hero__stat-number">6</span>
+            <span class="hero__stat-label">Companies</span>
+          </div>
+          <div class="hero__stat-divider"></div>
+          <div class="hero__stat">
+            <span class="hero__stat-number">9</span>
+            <span class="hero__stat-label">Certifications</span>
+          </div>
+          <div class="hero__stat-divider"></div>
+          <div class="hero__stat">
+            <span class="hero__stat-number">5</span>
+            <span class="hero__stat-label">AWS Certs</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero__scroll-indicator reveal" data-delay="5">
+        <div class="hero__scroll-line"></div>
+        <span>scroll</span>
+      </div>
     </section>
 
-    <section id="about" class="about">
-        <div class="container">
-            <h2 class="section-title">About Me</h2>
-            <p class="section-subtitle">My introduction</p>
-            <div class="about-content">
-                <div class="about-image">
-                    <img src="logo.jpg" alt="Bhanu Pratap Singh" class="about-img">
-                </div>
-                <div class="about-text">
-                    <p>Hello! I'm Bhanu Pratap Singh, a Platform Engineer with over 10 years of experience in building scalable infrastructure and cloud solutions. Based in Bangalore, India, I've had the privilege of working with leading companies including S&P Global, HCL, FIS, Capgemini, and Wipro.</p>
-                    <p>I specialize in platform engineering, cloud architecture, DevOps practices, and automation. My passion lies in creating robust, scalable systems that empower development teams and drive business success.</p>
-                    <div class="about-stats">
-                        <div class="stat">
-                            <h3>10+</h3>
-                            <p>Years Experience</p>
-                        </div>
-                        <div class="stat">
-                            <h3>5</h3>
-                            <p>Top Companies</p>
-                        </div>
-                        <div class="stat">
-                            <h3>16+</h3>
-                            <p>GitHub Repositories</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    <!-- ===== ABOUT ===== -->
+    <section class="section" id="about">
+      <div class="container">
+        <div class="section__header reveal">
+          <span class="eyebrow">About me</span>
+          <h2 class="section__title">Platform engineering leader<br>turning complexity into <span class="text-gradient">developer velocity</span></h2>
         </div>
+
+        <div class="about__grid">
+          <div class="about__content reveal" data-delay="1">
+            <p class="about__text">
+              I'm a platform engineering leader specializing in Developer Experience (DevEx) and cloud-native 
+              infrastructure at <strong>S&P Global</strong>. Over the past decade, I've progressed from Linux/Cloud 
+              engineering through DevOps consulting to leading platform enablement for global engineering organizations.
+            </p>
+            <p class="about__text">
+              My work sits at the intersection of <strong>infrastructure automation</strong>, <strong>developer tooling</strong>, 
+              and <strong>AI-assisted development</strong>. I design and operate Internal Developer Platforms using Backstage and Port, 
+              drive adoption of GitHub Copilot and AI coding agents, and architect CI/CD pipelines that serve thousands of developers 
+              across GitHub Enterprise Cloud, Azure DevOps, and GitLab.
+            </p>
+            <p class="about__text">
+              I believe the best platforms are invisible — they eliminate friction, enforce best practices by default, 
+              and let engineers focus on what matters: shipping great software.
+            </p>
+          </div>
+
+          <div class="about__details reveal" data-delay="2">
+            <div class="about__detail-card">
+              <div class="about__detail-icon">
+                <i data-lucide="map-pin" class="icon"></i>
+              </div>
+              <div>
+                <span class="about__detail-label">Based in</span>
+                <span class="about__detail-value">Bengaluru, India</span>
+              </div>
+            </div>
+            <div class="about__detail-card">
+              <div class="about__detail-icon">
+                <i data-lucide="building-2" class="icon"></i>
+              </div>
+              <div>
+                <span class="about__detail-label">Currently at</span>
+                <span class="about__detail-value">S&P Global</span>
+              </div>
+            </div>
+            <div class="about__detail-card">
+              <div class="about__detail-icon">
+                <i data-lucide="graduation-cap" class="icon"></i>
+              </div>
+              <div>
+                <span class="about__detail-label">Education</span>
+                <span class="about__detail-value">ICFAI University, Tripura</span>
+              </div>
+            </div>
+            <div class="about__detail-card">
+              <div class="about__detail-icon">
+                <i data-lucide="sparkles" class="icon"></i>
+              </div>
+              <div>
+                <span class="about__detail-label">Focus</span>
+                <span class="about__detail-value">DevEx & AI-Assisted Dev</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section id="skills" class="skills">
-        <div class="container">
-            <h2 class="section-title">Skills & Technologies</h2>
-            <p class="section-subtitle">My technical expertise</p>
-            <div class="skills-grid">
-                <div class="skill-card">
-                    <i class="fab fa-python"></i>
-                    <h3>Python</h3>
-                    <div class="progress-bar">
-                        <div class="progress" style="width: 95%"></div>
-                    </div>
-                </div>
-                <div class="skill-card">
-                    <i class="fab fa-aws"></i>
-                    <h3>AWS</h3>
-                    <div class="progress-bar">
-                        <div class="progress" style="width: 90%"></div>
-                    </div>
-                </div>
-                <div class="skill-card">
-                    <i class="fab fa-docker"></i>
-                    <h3>Docker</h3>
-                    <div class="progress-bar">
-                        <div class="progress" style="width: 92%"></div>
-                    </div>
-                </div>
-                <div class="skill-card">
-                    <i class="fas fa-dharmachakra"></i>
-                    <h3>Kubernetes</h3>
-                    <div class="progress-bar">
-                        <div class="progress" style="width: 88%"></div>
-                    </div>
-                </div>
-                <div class="skill-card">
-                    <i class="fab fa-linux"></i>
-                    <h3>Linux</h3>
-                    <div class="progress-bar">
-                        <div class="progress" style="width: 93%"></div>
-                    </div>
-                </div>
-                <div class="skill-card">
-                    <i class="fas fa-code-branch"></i>
-                    <h3>CI/CD</h3>
-                    <div class="progress-bar">
-                        <div class="progress" style="width: 90%"></div>
-                    </div>
-                </div>
-                <div class="skill-card">
-                    <i class="fas fa-server"></i>
-                    <h3>Infrastructure</h3>
-                    <div class="progress-bar">
-                        <div class="progress" style="width: 91%"></div>
-                    </div>
-                </div>
-                <div class="skill-card">
-                    <i class="fab fa-git-alt"></i>
-                    <h3>Git</h3>
-                    <div class="progress-bar">
-                        <div class="progress" style="width: 95%"></div>
-                    </div>
-                </div>
-            </div>
+    <!-- ===== EXPERIENCE ===== -->
+    <section class="section section--alt" id="experience">
+      <div class="container">
+        <div class="section__header reveal">
+          <span class="eyebrow">Career journey</span>
+          <h2 class="section__title">A decade of building platforms<br>that <span class="text-gradient">scale engineering</span></h2>
         </div>
+
+        <div class="timeline">
+          <!-- S&P Global - Current -->
+          <div class="timeline__item reveal" data-delay="1">
+            <div class="timeline__marker">
+              <div class="timeline__dot timeline__dot--active"></div>
+            </div>
+            <div class="timeline__card">
+              <div class="timeline__header">
+                <div>
+                  <span class="timeline__badge timeline__badge--current">Current</span>
+                  <h3 class="timeline__role">Lead Platform Engineer</h3>
+                  <span class="timeline__company">S&P Global</span>
+                </div>
+                <span class="timeline__date">Mar 2024 — Present</span>
+              </div>
+              <ul class="timeline__highlights">
+                <li>Design and maintain CI/CD pipelines across GitHub Enterprise Cloud, Azure DevOps, and GitHub Actions hosted runners</li>
+                <li>Own AI-assisted development tooling: GitHub Copilot, Cursor IDE, developer agents, and MCP integrations — driving adoption across engineering teams</li>
+                <li>Build Internal Developer Portal using Backstage and Port with self-service workflows, service catalogs, and golden paths</li>
+                <li>Architect data pipelines and platform telemetry on Databricks for developer productivity analytics</li>
+                <li>Spearhead migrations from GitLab, Azure DevOps, and Jenkins to GitHub Enterprise</li>
+                <li>Deliver training on GitHub Actions, Copilot, Action Importer, and platform best practices</li>
+              </ul>
+              <div class="timeline__tags">
+                <span class="tag">GitHub Enterprise</span>
+                <span class="tag">Backstage</span>
+                <span class="tag">Copilot</span>
+                <span class="tag">AWS</span>
+                <span class="tag">Databricks</span>
+                <span class="tag">Kubernetes</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- S&P Global - Previous -->
+          <div class="timeline__item reveal" data-delay="1">
+            <div class="timeline__marker">
+              <div class="timeline__dot"></div>
+            </div>
+            <div class="timeline__card">
+              <div class="timeline__header">
+                <div>
+                  <h3 class="timeline__role">Software Engineer III</h3>
+                  <span class="timeline__company">S&P Global <span class="text-muted">(IHS Markit)</span></span>
+                </div>
+                <span class="timeline__date">Feb 2022 — Feb 2024</span>
+              </div>
+              <ul class="timeline__highlights">
+                <li>Led platform engineering initiatives supporting enterprise development teams and cloud-native workloads</li>
+                <li>Designed reusable cloud platform capabilities improving developer self-service and infrastructure consistency</li>
+                <li>Drove CI/CD modernization, engineering standards, and delivery automation</li>
+                <li>Partnered with security and architecture teams to implement secure-by-default cloud patterns</li>
+              </ul>
+              <div class="timeline__tags">
+                <span class="tag">Azure DevOps</span>
+                <span class="tag">Terraform</span>
+                <span class="tag">AWS</span>
+                <span class="tag">CI/CD</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- HCL Technologies -->
+          <div class="timeline__item reveal" data-delay="1">
+            <div class="timeline__marker">
+              <div class="timeline__dot"></div>
+            </div>
+            <div class="timeline__card">
+              <div class="timeline__header">
+                <div>
+                  <h3 class="timeline__role">Technical Lead</h3>
+                  <span class="timeline__company">HCL Technologies</span>
+                </div>
+                <span class="timeline__date">Jun 2021 — Feb 2022</span>
+              </div>
+              <ul class="timeline__highlights">
+                <li>Led technical delivery for DevOps and platform engineering initiatives for enterprise clients</li>
+                <li>Designed and implemented CI/CD pipelines and automation frameworks</li>
+                <li>Mentored junior engineers on cloud infrastructure, DevOps practices, and automation</li>
+              </ul>
+              <div class="timeline__tags">
+                <span class="tag">DevOps</span>
+                <span class="tag">CI/CD</span>
+                <span class="tag">Mentoring</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- FIS -->
+          <div class="timeline__item reveal" data-delay="1">
+            <div class="timeline__marker">
+              <div class="timeline__dot"></div>
+            </div>
+            <div class="timeline__card">
+              <div class="timeline__header">
+                <div>
+                  <h3 class="timeline__role">Systems Programmer III</h3>
+                  <span class="timeline__company">FIS</span>
+                </div>
+                <span class="timeline__date">Feb 2020 — May 2021</span>
+              </div>
+              <ul class="timeline__highlights">
+                <li>Developed system-level automation and deployment pipelines for financial services</li>
+                <li>Implemented infrastructure automation and configuration management solutions</li>
+                <li>Ensured compliance with security and regulatory requirements in finserv</li>
+              </ul>
+              <div class="timeline__tags">
+                <span class="tag">Automation</span>
+                <span class="tag">FinServ</span>
+                <span class="tag">Security</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Capgemini -->
+          <div class="timeline__item reveal" data-delay="1">
+            <div class="timeline__marker">
+              <div class="timeline__dot"></div>
+            </div>
+            <div class="timeline__card">
+              <div class="timeline__header">
+                <div>
+                  <h3 class="timeline__role">AWS DevOps Consultant</h3>
+                  <span class="timeline__company">Capgemini</span>
+                </div>
+                <span class="timeline__date">Sep 2018 — Feb 2020</span>
+              </div>
+              <ul class="timeline__highlights">
+                <li>Delivered AWS cloud solutions and DevOps consulting for enterprise clients</li>
+                <li>Designed cloud infrastructure using EC2, S3, Lambda, CloudFormation</li>
+                <li>Built CI/CD pipelines and automation frameworks to accelerate delivery</li>
+              </ul>
+              <div class="timeline__tags">
+                <span class="tag">AWS</span>
+                <span class="tag">Consulting</span>
+                <span class="tag">CloudFormation</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Wipro -->
+          <div class="timeline__item reveal" data-delay="1">
+            <div class="timeline__marker">
+              <div class="timeline__dot"></div>
+            </div>
+            <div class="timeline__card">
+              <div class="timeline__header">
+                <div>
+                  <h3 class="timeline__role">Linux / Cloud Engineer</h3>
+                  <span class="timeline__company">Wipro Limited</span>
+                </div>
+                <span class="timeline__date">Jun 2014 — Aug 2018</span>
+              </div>
+              <ul class="timeline__highlights">
+                <li>Administered Linux environments (Red Hat, SLES, Ubuntu) for enterprise infrastructure</li>
+                <li>Implemented AWS solutions: EC2, S3, Lambda, DynamoDB, OpsWorks, Elastic Beanstalk</li>
+                <li>Developed automation scripts using Python and Bash for infrastructure provisioning</li>
+                <li>Achieved AWS Developer and SysOps certifications, establishing cloud expertise</li>
+              </ul>
+              <div class="timeline__tags">
+                <span class="tag">Linux</span>
+                <span class="tag">AWS</span>
+                <span class="tag">Python</span>
+                <span class="tag">Bash</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section id="tutorials" class="tutorials">
-        <div class="container">
-            <h2 class="section-title">Tutorials & Guides</h2>
-            <p class="section-subtitle">Comprehensive study materials and certification guides for cloud technologies, version control, and system administration</p>
-            <div class="tutorials-grid">
-                <div class="tutorial-card">
-                    <div class="tutorial-icon">
-                        <i class="fab fa-aws"></i>
-                    </div>
-                    <div class="tutorial-content">
-                        <h3>AWS Certification Guides</h3>
-                        <p>Complete study guides for AWS certifications covering Machine Learning, Data Engineering, and Generative AI. Comprehensive materials with detailed topics, examples, and best practices.</p>
-                        <ul class="tutorial-topics">
-                            <li>AWS Certified ML Engineer (Associate)</li>
-                            <li>AWS Certified Data Engineer (Associate)</li>
-                            <li>AWS Generative AI Developer (Professional)</li>
-                        </ul>
-                        <div class="tutorial-meta">
-                            <span><i class="fas fa-book"></i> 3 Certifications</span>
-                            <span><i class="fas fa-certificate"></i> All Levels</span>
-                        </div>
-                        <a href="tutorials.html" class="tutorial-link">
-                            View All Tutorials <i class="fas fa-arrow-right"></i>
-                        </a>
-                    </div>
-                </div>
-                <div class="tutorial-card">
-                    <div class="tutorial-icon">
-                        <i class="fab fa-github"></i>
-                    </div>
-                    <div class="tutorial-content">
-                        <h3>GitHub Essentials</h3>
-                        <p>Master version control with GitHub, from basic commands to advanced workflows. Learn branching strategies, collaboration, CI/CD, and GitHub Actions.</p>
-                        <ul class="tutorial-topics">
-                            <li>Git Fundamentals & Commands</li>
-                            <li>Branching & Merge Strategies</li>
-                            <li>GitHub Actions & CI/CD</li>
-                            <li>Collaboration & Best Practices</li>
-                        </ul>
-                        <div class="tutorial-meta">
-                            <span><i class="fas fa-book"></i> Coming Soon</span>
-                            <span><i class="fas fa-users"></i> All Levels</span>
-                        </div>
-                        <a href="#" class="tutorial-link disabled">
-                            Coming Soon <i class="fas fa-clock"></i>
-                        </a>
-                    </div>
-                </div>
-                <div class="tutorial-card">
-                    <div class="tutorial-icon">
-                        <i class="fab fa-linux"></i>
-                    </div>
-                    <div class="tutorial-content">
-                        <h3>Linux Administration</h3>
-                        <p>Comprehensive guide to Linux system administration covering commands, shell scripting, system management, networking, and security best practices.</p>
-                        <ul class="tutorial-topics">
-                            <li>Essential Commands & Shell Scripting</li>
-                            <li>System Administration & Services</li>
-                            <li>Networking & Security</li>
-                            <li>Performance Tuning & Troubleshooting</li>
-                        </ul>
-                        <div class="tutorial-meta">
-                            <span><i class="fas fa-book"></i> Coming Soon</span>
-                            <span><i class="fas fa-server"></i> All Levels</span>
-                        </div>
-                        <a href="#" class="tutorial-link disabled">
-                            Coming Soon <i class="fas fa-clock"></i>
-                        </a>
-                    </div>
-                </div>
-            </div>
+    <!-- ===== SKILLS ===== -->
+    <section class="section" id="skills">
+      <div class="container">
+        <div class="section__header reveal">
+          <span class="eyebrow">Technical expertise</span>
+          <h2 class="section__title">The tools and technologies<br>I <span class="text-gradient">work with daily</span></h2>
         </div>
+
+        <div class="skills__grid">
+          <!-- Platforms & Infrastructure -->
+          <div class="skill-card reveal" data-delay="1">
+            <div class="skill-card__icon">
+              <i data-lucide="cloud" class="icon icon--lg"></i>
+            </div>
+            <h3 class="skill-card__title">Platforms & Infrastructure</h3>
+            <p class="skill-card__desc">Cloud-native infrastructure at enterprise scale</p>
+            <div class="skill-card__tags">
+              <span class="skill-tag">AWS</span>
+              <span class="skill-tag">GCP</span>
+              <span class="skill-tag">Kubernetes</span>
+              <span class="skill-tag">Docker</span>
+              <span class="skill-tag">Terraform</span>
+              <span class="skill-tag">EKS / ECS</span>
+              <span class="skill-tag">Lambda</span>
+              <span class="skill-tag">CloudFormation</span>
+              <span class="skill-tag">CDK</span>
+            </div>
+          </div>
+
+          <!-- CI/CD & DevOps -->
+          <div class="skill-card reveal" data-delay="2">
+            <div class="skill-card__icon">
+              <i data-lucide="git-branch" class="icon icon--lg"></i>
+            </div>
+            <h3 class="skill-card__title">CI/CD & DevOps</h3>
+            <p class="skill-card__desc">Pipelines, automation, and delivery systems</p>
+            <div class="skill-card__tags">
+              <span class="skill-tag">GitHub Actions</span>
+              <span class="skill-tag">GitHub Enterprise</span>
+              <span class="skill-tag">Azure DevOps</span>
+              <span class="skill-tag">GitLab</span>
+              <span class="skill-tag">Jenkins</span>
+              <span class="skill-tag">Hosted Runners</span>
+            </div>
+          </div>
+
+          <!-- Developer Experience -->
+          <div class="skill-card reveal" data-delay="3">
+            <div class="skill-card__icon">
+              <i data-lucide="layout-dashboard" class="icon icon--lg"></i>
+            </div>
+            <h3 class="skill-card__title">Developer Experience</h3>
+            <p class="skill-card__desc">Internal platforms and self-service workflows</p>
+            <div class="skill-card__tags">
+              <span class="skill-tag">Backstage</span>
+              <span class="skill-tag">Port</span>
+              <span class="skill-tag">IDP</span>
+              <span class="skill-tag">Service Catalogs</span>
+              <span class="skill-tag">Golden Paths</span>
+              <span class="skill-tag">Self-Service</span>
+            </div>
+          </div>
+
+          <!-- AI-Assisted Development -->
+          <div class="skill-card skill-card--featured reveal" data-delay="4">
+            <div class="skill-card__icon">
+              <i data-lucide="bot" class="icon icon--lg"></i>
+            </div>
+            <h3 class="skill-card__title">AI-Assisted Development</h3>
+            <p class="skill-card__desc">Driving the future of developer productivity</p>
+            <div class="skill-card__tags">
+              <span class="skill-tag">GitHub Copilot</span>
+              <span class="skill-tag">Cursor IDE</span>
+              <span class="skill-tag">Developer Agents</span>
+              <span class="skill-tag">MCP</span>
+            </div>
+          </div>
+
+          <!-- Security & Quality -->
+          <div class="skill-card reveal" data-delay="5">
+            <div class="skill-card__icon">
+              <i data-lucide="shield-check" class="icon icon--lg"></i>
+            </div>
+            <h3 class="skill-card__title">Security & Quality</h3>
+            <p class="skill-card__desc">Secure-by-default patterns and code quality</p>
+            <div class="skill-card__tags">
+              <span class="skill-tag">SonarQube</span>
+              <span class="skill-tag">CodeQL</span>
+              <span class="skill-tag">DevSecOps</span>
+              <span class="skill-tag">Wiz</span>
+              <span class="skill-tag">Container Security</span>
+            </div>
+          </div>
+
+          <!-- Data & Automation -->
+          <div class="skill-card reveal" data-delay="6">
+            <div class="skill-card__icon">
+              <i data-lucide="terminal" class="icon icon--lg"></i>
+            </div>
+            <h3 class="skill-card__title">Data & Automation</h3>
+            <p class="skill-card__desc">Analytics pipelines and tooling automation</p>
+            <div class="skill-card__tags">
+              <span class="skill-tag">Python</span>
+              <span class="skill-tag">Bash</span>
+              <span class="skill-tag">Databricks</span>
+              <span class="skill-tag">Power BI</span>
+              <span class="skill-tag">ServiceNow</span>
+              <span class="skill-tag">JFrog Artifactory</span>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section id="experience" class="experience">
-        <div class="container">
-            <h2 class="section-title">Experience</h2>
-            <p class="section-subtitle">My professional journey</p>
-            <div class="timeline">
-                <div class="timeline-item">
-                    <div class="timeline-dot"></div>
-                    <div class="timeline-content">
-                        <h3>Platform Engineer</h3>
-                        <h4>S&P Global</h4>
-                        <p class="timeline-date">Present</p>
-                        <p>Leading platform engineering initiatives, building scalable infrastructure, and implementing DevOps best practices for enterprise solutions.</p>
-                    </div>
-                </div>
-                <div class="timeline-item">
-                    <div class="timeline-dot"></div>
-                    <div class="timeline-content">
-                        <h3>Senior Engineer</h3>
-                        <h4>HCL Technologies</h4>
-                        <p class="timeline-date">Previous</p>
-                        <p>Designed and implemented cloud infrastructure solutions, automated deployment pipelines, and managed production systems.</p>
-                    </div>
-                </div>
-                <div class="timeline-item">
-                    <div class="timeline-dot"></div>
-                    <div class="timeline-content">
-                        <h3>Platform Engineer</h3>
-                        <h4>FIS Global</h4>
-                        <p class="timeline-date">Previous</p>
-                        <p>Developed platform solutions for financial services, implemented CI/CD pipelines, and maintained critical infrastructure.</p>
-                    </div>
-                </div>
-                <div class="timeline-item">
-                    <div class="timeline-dot"></div>
-                    <div class="timeline-content">
-                        <h3>Engineer</h3>
-                        <h4>Capgemini & Wipro</h4>
-                        <p class="timeline-date">Earlier Experience</p>
-                        <p>Built foundational expertise in software development, infrastructure management, and enterprise solutions.</p>
-                    </div>
-                </div>
-            </div>
+    <!-- ===== CERTIFICATIONS ===== -->
+    <section class="section section--alt" id="certifications">
+      <div class="container">
+        <div class="section__header reveal">
+          <span class="eyebrow">Credentials</span>
+          <h2 class="section__title">Industry certifications that<br><span class="text-gradient">validate expertise</span></h2>
         </div>
+
+        <div class="certs__grid">
+          <div class="cert-card cert-card--pro reveal" data-delay="1">
+            <div class="cert-card__level">Professional</div>
+            <div class="cert-card__icon">
+              <svg viewBox="0 0 40 40" class="cert-card__aws-icon" aria-hidden="true">
+                <rect rx="8" width="40" height="40" fill="#232F3E"/>
+                <text x="20" y="25" text-anchor="middle" fill="#FF9900" font-size="14" font-weight="700">AWS</text>
+              </svg>
+            </div>
+            <h3 class="cert-card__title">Solutions Architect</h3>
+            <span class="cert-card__issuer">Amazon Web Services</span>
+          </div>
+
+          <div class="cert-card cert-card--pro reveal" data-delay="2">
+            <div class="cert-card__level">Professional</div>
+            <div class="cert-card__icon">
+              <svg viewBox="0 0 40 40" class="cert-card__aws-icon" aria-hidden="true">
+                <rect rx="8" width="40" height="40" fill="#232F3E"/>
+                <text x="20" y="25" text-anchor="middle" fill="#FF9900" font-size="14" font-weight="700">AWS</text>
+              </svg>
+            </div>
+            <h3 class="cert-card__title">DevOps Engineer</h3>
+            <span class="cert-card__issuer">Amazon Web Services</span>
+          </div>
+
+          <div class="cert-card reveal" data-delay="3">
+            <div class="cert-card__level">Expert</div>
+            <div class="cert-card__icon">
+              <svg viewBox="0 0 40 40" class="cert-card__k8s-icon" aria-hidden="true">
+                <rect rx="8" width="40" height="40" fill="#326CE5"/>
+                <text x="20" y="25" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">K8s</text>
+              </svg>
+            </div>
+            <h3 class="cert-card__title">Certified Kubernetes Administrator</h3>
+            <span class="cert-card__issuer">CNCF / Linux Foundation</span>
+          </div>
+
+          <div class="cert-card reveal" data-delay="4">
+            <div class="cert-card__level">Associate</div>
+            <div class="cert-card__icon">
+              <svg viewBox="0 0 40 40" class="cert-card__tf-icon" aria-hidden="true">
+                <rect rx="8" width="40" height="40" fill="#7B42BC"/>
+                <text x="20" y="25" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">TF</text>
+              </svg>
+            </div>
+            <h3 class="cert-card__title">Terraform Associate</h3>
+            <span class="cert-card__issuer">HashiCorp</span>
+          </div>
+
+          <div class="cert-card reveal" data-delay="5">
+            <div class="cert-card__level">Associate</div>
+            <div class="cert-card__icon">
+              <svg viewBox="0 0 40 40" class="cert-card__aws-icon" aria-hidden="true">
+                <rect rx="8" width="40" height="40" fill="#232F3E"/>
+                <text x="20" y="25" text-anchor="middle" fill="#FF9900" font-size="14" font-weight="700">AWS</text>
+              </svg>
+            </div>
+            <h3 class="cert-card__title">Solutions Architect</h3>
+            <span class="cert-card__issuer">Amazon Web Services</span>
+          </div>
+
+          <div class="cert-card reveal" data-delay="6">
+            <div class="cert-card__level">Associate</div>
+            <div class="cert-card__icon">
+              <svg viewBox="0 0 40 40" class="cert-card__aws-icon" aria-hidden="true">
+                <rect rx="8" width="40" height="40" fill="#232F3E"/>
+                <text x="20" y="25" text-anchor="middle" fill="#FF9900" font-size="14" font-weight="700">AWS</text>
+              </svg>
+            </div>
+            <h3 class="cert-card__title">SysOps Administrator</h3>
+            <span class="cert-card__issuer">Amazon Web Services</span>
+          </div>
+
+          <div class="cert-card reveal" data-delay="7">
+            <div class="cert-card__level">Associate</div>
+            <div class="cert-card__icon">
+              <svg viewBox="0 0 40 40" class="cert-card__aws-icon" aria-hidden="true">
+                <rect rx="8" width="40" height="40" fill="#232F3E"/>
+                <text x="20" y="25" text-anchor="middle" fill="#FF9900" font-size="14" font-weight="700">AWS</text>
+              </svg>
+            </div>
+            <h3 class="cert-card__title">Developer</h3>
+            <span class="cert-card__issuer">Amazon Web Services</span>
+          </div>
+
+          <div class="cert-card reveal" data-delay="8">
+            <div class="cert-card__level">Associate</div>
+            <div class="cert-card__icon">
+              <svg viewBox="0 0 40 40" class="cert-card__gcp-icon" aria-hidden="true">
+                <rect rx="8" width="40" height="40" fill="#4285F4"/>
+                <text x="20" y="25" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">GCP</text>
+              </svg>
+            </div>
+            <h3 class="cert-card__title">Associate Cloud Engineer</h3>
+            <span class="cert-card__issuer">Google Cloud</span>
+          </div>
+
+          <div class="cert-card reveal" data-delay="9">
+            <div class="cert-card__level">Specialty</div>
+            <div class="cert-card__icon">
+              <svg viewBox="0 0 40 40" aria-hidden="true">
+                <rect rx="8" width="40" height="40" fill="#6B21A8"/>
+                <text x="20" y="25" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">AI</text>
+              </svg>
+            </div>
+            <h3 class="cert-card__title">AI For Everyone</h3>
+            <span class="cert-card__issuer">S&P Global</span>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section id="contact" class="contact">
-        <div class="container">
-            <h2 class="section-title">Get In Touch</h2>
-            <p class="section-subtitle">Contact me</p>
-            <div class="contact-content">
-                <div class="contact-info">
-                    <h3>Let's work together!</h3>
-                    <p>I'm always interested in hearing about new projects and opportunities.</p>
-                    <div class="contact-details">
-                        <div class="contact-item">
-                            <i class="fas fa-envelope"></i>
-                            <span>bpsb97@gmail.com</span>
-                        </div>
-                        <div class="contact-item">
-                            <i class="fab fa-github"></i>
-                            <span>github.com/psarz</span>
-                        </div>
-                        <div class="contact-item">
-                            <i class="fas fa-map-marker-alt"></i>
-                            <span>Bangalore, India</span>
-                        </div>
-                    </div>
-                </div>
-                <form class="contact-form">
-                    <input type="text" placeholder="Your Name" required>
-                    <input type="email" placeholder="Your Email" required>
-                    <textarea placeholder="Your Message" rows="5" required></textarea>
-                    <button type="submit" class="btn btn-primary">Send Message</button>
-                </form>
-            </div>
+    <!-- ===== CONTACT ===== -->
+    <section class="section" id="contact">
+      <div class="container">
+        <div class="contact__content">
+          <div class="section__header reveal">
+            <span class="eyebrow">Get in touch</span>
+            <h2 class="section__title contact__title">
+              Have a project in mind?<br>
+              <span class="text-gradient">Let's build it together.</span>
+            </h2>
+          </div>
+
+          <p class="contact__text reveal" data-delay="1">
+            I'm always interested in discussing platform engineering, developer experience, 
+            cloud architecture, and AI-assisted development opportunities. Whether you have a 
+            question or just want to say hi — my inbox is open.
+          </p>
+
+          <div class="contact__links reveal" data-delay="2">
+            <a href="mailto:bpsb97@gmail.com" class="contact__link-card">
+              <div class="contact__link-icon">
+                <i data-lucide="mail" class="icon"></i>
+              </div>
+              <div>
+                <span class="contact__link-label">Email</span>
+                <span class="contact__link-value">bpsb97@gmail.com</span>
+              </div>
+              <i data-lucide="arrow-up-right" class="icon icon--sm contact__link-arrow"></i>
+            </a>
+
+            <a href="https://linkedin.com/in/psarz" target="_blank" rel="noopener" class="contact__link-card">
+              <div class="contact__link-icon">
+                <i data-lucide="linkedin" class="icon"></i>
+              </div>
+              <div>
+                <span class="contact__link-label">LinkedIn</span>
+                <span class="contact__link-value">linkedin.com/in/psarz</span>
+              </div>
+              <i data-lucide="arrow-up-right" class="icon icon--sm contact__link-arrow"></i>
+            </a>
+
+            <a href="https://github.com/psarz" target="_blank" rel="noopener" class="contact__link-card">
+              <div class="contact__link-icon">
+                <i data-lucide="github" class="icon"></i>
+              </div>
+              <div>
+                <span class="contact__link-label">GitHub</span>
+                <span class="contact__link-value">github.com/psarz</span>
+              </div>
+              <i data-lucide="arrow-up-right" class="icon icon--sm contact__link-arrow"></i>
+            </a>
+          </div>
         </div>
+      </div>
     </section>
+  </main>
 
-    <footer class="footer">
-        <div class="container">
-            <p>&copy; 2025 Bhanu Pratap Singh. All rights reserved.</p>
-            <div class="footer-links">
-                <a href="https://github.com/psarz" target="_blank"><i class="fab fa-github"></i></a>
-                <a href="https://linkedin.com/in/psarz" target="_blank"><i class="fab fa-linkedin"></i></a>
-                <a href="https://psarz.github.io" target="_blank"><i class="fas fa-globe"></i></a>
-            </div>
-        </div>
-    </footer>
+  <!-- ===== FOOTER ===== -->
+  <footer class="footer">
+    <div class="container footer__inner">
+      <div class="footer__left">
+        <span class="nav__logo-text">BPS</span>
+        <span class="footer__copy">&copy; <span id="footerYear"></span> Bhanu Pratap Singh Bhadauria</span>
+      </div>
+      <div class="footer__links">
+        <a href="https://github.com/psarz" target="_blank" rel="noopener" aria-label="GitHub">
+          <i data-lucide="github" class="icon icon--sm"></i>
+        </a>
+        <a href="https://linkedin.com/in/psarz" target="_blank" rel="noopener" aria-label="LinkedIn">
+          <i data-lucide="linkedin" class="icon icon--sm"></i>
+        </a>
+        <a href="mailto:bpsb97@gmail.com" aria-label="Email">
+          <i data-lucide="mail" class="icon icon--sm"></i>
+        </a>
+      </div>
+    </div>
+  </footer>
 
-    <script src="script.js"></script>
+  <!-- Back to top -->
+  <button class="back-to-top" id="backToTop" aria-label="Back to top">
+    <i data-lucide="chevron-up" class="icon icon--sm"></i>
+  </button>
+
+  <script src="script.js"></script>
 </body>
 </html>
