@@ -604,6 +604,40 @@ function setDashboardSpeed(dashboard, speed, speedLimit = MAX_SPEED_KMH) {
   dashboard.displayedSpeedLimit = speedLimit;
 }
 
+function createInlineFourEngineSound() {
+  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextConstructor) return null;
+
+  const context = new AudioContextConstructor();
+  const filter = context.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 1400;
+  filter.Q.value = .7;
+
+  const output = context.createGain();
+  output.gain.value = 0;
+  filter.connect(output);
+  output.connect(context.destination);
+
+  const oscillators = [
+    { type: 'sawtooth', ratio: 1, gain: .28 },
+    { type: 'square', ratio: 2, gain: .055 },
+    { type: 'triangle', ratio: .5, gain: .16 }
+  ].map(({ type, ratio, gain }) => {
+    const oscillator = context.createOscillator();
+    const level = context.createGain();
+    oscillator.type = type;
+    oscillator.frequency.value = 45 * ratio;
+    level.gain.value = gain;
+    oscillator.connect(level);
+    level.connect(filter);
+    oscillator.start();
+    return { oscillator, ratio };
+  });
+
+  return { context, filter, output, oscillators };
+}
+
 function createAvatar(scene) {
   const rider = new THREE.Group();
   const bike = new THREE.Group();
@@ -1234,6 +1268,8 @@ export function createPortfolioGame() {
   let nextBoardNumber = 0;
   let started = false;
   let paused = true;
+  let engineSound = null;
+  let engineSoundEnabled = true;
   let toastTimeout;
 
   const welcome = document.querySelector('#welcome-screen');
@@ -1244,6 +1280,7 @@ export function createPortfolioGame() {
   const bikeViewerScreen = document.querySelector('#bike-viewer');
   const helpButton = document.querySelector('#help-button');
   const bikeViewerButton = document.querySelector('#bike-viewer-button');
+  const engineSoundToggle = document.querySelector('#engine-audio-toggle');
   const toast = document.querySelector('#toast');
   const speedValue = document.querySelector('#speed-value');
   const boardCounter = document.querySelector('#board-count');
@@ -1296,6 +1333,74 @@ export function createPortfolioGame() {
     toast.classList.add('is-visible');
     clearTimeout(toastTimeout);
     toastTimeout = setTimeout(() => toast.classList.remove('is-visible'), 2200);
+  }
+
+  function updateEngineSoundToggle() {
+    engineSoundToggle.setAttribute('aria-pressed', String(engineSoundEnabled));
+    engineSoundToggle.setAttribute('aria-label', engineSoundEnabled ? 'Mute engine sound' : 'Enable engine sound');
+    engineSoundToggle.title = engineSoundEnabled ? 'Mute engine sound' : 'Enable engine sound';
+    engineSoundToggle.textContent = engineSoundEnabled ? '♪' : '×';
+  }
+
+  function startEngineSound() {
+    if (!engineSoundEnabled) return false;
+    if (!engineSound) {
+      try {
+        engineSound = createInlineFourEngineSound();
+      } catch (error) {
+        console.error('Unable to create the inline-four engine sound.', error);
+        engineSoundEnabled = false;
+        updateEngineSoundToggle();
+        showToast('Engine sound could not start; the ride will continue quietly.');
+        return false;
+      }
+      if (!engineSound) {
+        engineSoundEnabled = false;
+        updateEngineSoundToggle();
+        showToast('Engine sound is not supported in this browser.');
+        return false;
+      }
+    }
+
+    engineSound.context.resume().catch((error) => {
+      console.error('Unable to resume the inline-four engine sound.', error);
+      engineSoundEnabled = false;
+      updateEngineSoundToggle();
+      showToast('Engine sound could not start; the ride will continue quietly.');
+    });
+    return true;
+  }
+
+  function toggleEngineSound() {
+    engineSoundEnabled = !engineSoundEnabled;
+    updateEngineSoundToggle();
+    if (engineSoundEnabled) {
+      if (!startEngineSound()) return;
+    } else if (engineSound) {
+      engineSound.output.gain.setTargetAtTime(0, engineSound.context.currentTime, .04);
+    }
+    showToast(engineSoundEnabled ? 'Engine sound on.' : 'Engine sound muted.');
+  }
+
+  function updateInlineFourEngineSound(speedKmh, speedLimit, throttle, active) {
+    if (!engineSound) return;
+    const speedRatio = THREE.MathUtils.clamp(speedKmh / speedLimit, 0, 1);
+    const rpm = 1350 + speedRatio * 10400 + (throttle ? 750 : 0);
+    // A four-stroke inline-four fires twice per crankshaft revolution.
+    const firingFrequency = rpm / 30;
+    const now = engineSound.context.currentTime;
+    engineSound.oscillators.forEach(({ oscillator, ratio }) => {
+      oscillator.frequency.setTargetAtTime(firingFrequency * ratio, now, .06);
+    });
+    engineSound.filter.frequency.setTargetAtTime(
+      900 + speedRatio * 3100 + (throttle ? 500 : 0),
+      now,
+      .08
+    );
+    const volume = active && engineSoundEnabled
+      ? .055 + speedRatio * .055 + (throttle ? .025 : 0)
+      : 0;
+    engineSound.output.gain.setTargetAtTime(volume, now, .08);
   }
 
   function handleDeviceOrientation(event) {
@@ -1663,11 +1768,13 @@ export function createPortfolioGame() {
     started = true;
     paused = false;
     closeScreen(welcome);
+    startEngineSound();
     gameCanvas.focus();
   });
 
   restartButton.addEventListener('click', restartRace);
   skipReplayButton.addEventListener('click', finishCrashReplay);
+  engineSoundToggle.addEventListener('click', toggleEngineSound);
   shareInstagramButton.addEventListener('click', sharePersonalBestOnInstagram);
   shareFacebookButton.addEventListener('click', sharePersonalBestOnFacebook);
 
@@ -1889,6 +1996,7 @@ export function createPortfolioGame() {
       moveZ /= length;
     }
     updateAvatar(delta, moveX, moveZ, gameActive);
+    updateInlineFourEngineSound(Math.abs(vehicleSpeedKmh), getSpeedLimitKmh(), moveZ < 0, gameActive);
     let fallAmount = 0;
     if (crashing) {
       crashProgress = Math.min(1, crashProgress + delta / 1.15);

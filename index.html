@@ -120,6 +120,7 @@
     .icon-button:hover { background: rgba(18, 20, 22, .84); transform: translateY(-1px); }
     .icon-button:focus-visible, .action:focus-visible, .dpad button:focus-visible, .steering-controls button:focus-visible, .gyro-toggle:focus-visible { outline: 2px solid #fff3be; outline-offset: 3px; }
     #bike-viewer-button { width: 48px; font-size: 11px; font-weight: 800; letter-spacing: .04em; }
+    #engine-audio-toggle[aria-pressed="false"] { color: rgba(255, 248, 233, .52); }
 
     .progress {
       min-width: 90px;
@@ -521,6 +522,7 @@
       .status { display: none; }
       .icon-button { width: 36px; height: 36px; border-radius: 6px; }
       #bike-viewer-button { position: fixed; top: 60px; right: 14px; width: 42px; height: 36px; }
+      #engine-audio-toggle { position: fixed; top: 60px; right: 62px; }
       .progress { min-width: 52px; padding-left: 3px; }
       .progress strong { font-size: 20px; }
       .progress strong span { font-size: 14px; }
@@ -580,6 +582,7 @@
         <button class="icon-button" id="bike-viewer-button" type="button" aria-label="Inspect motorcycle in 360 degrees" title="Inspect motorcycle in 360 degrees">360°</button>
         <button class="icon-button" id="help-button" type="button" aria-label="How to play" title="How to play">i</button>
         <button class="icon-button" id="fullscreen-button" type="button" aria-label="Toggle fullscreen" title="Toggle fullscreen">⛶</button>
+        <button class="icon-button" id="engine-audio-toggle" type="button" aria-label="Mute engine sound" aria-pressed="true" title="Mute engine sound">♪</button>
         <div class="speed-readout" aria-label="Current speed">
           <strong id="speed-value">000</strong><span>KM/H</span>
         </div>
@@ -646,6 +649,7 @@
       <h2 id="help-title">How to ride</h2>
       <div class="card-copy">
         <p>Use <strong>W A S D</strong> or the arrow keys to ride. On a phone, steer with the left/right buttons at the bottom center and use the right-side buttons to accelerate or brake. You can also enable tilt steering.</p>
+        <p>Inline-four engine audio starts with the ride. Use the sound button to mute or unmute it.</p>
         <p>The road keeps going. Each overhead board carries the next line of my portfolio, from career highlights to skills and contact links.</p>
         <p>Hold forward to accelerate. Your speed limit starts at <strong>435 km/h</strong> and climbs toward <strong>500 km/h</strong> as you gain difficulty levels; acceleration and track motion rise with it. Release to coast; hold back to brake or reverse.</p>
         <p>Steer through bends to stay on the asphalt. Every 500 points, cornering pressure increases, so you'll need to steer more actively. On-road distance earns points; off-road riding drains them, and staying off track too long ends the run.</p>
