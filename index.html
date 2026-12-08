@@ -1,704 +1,647 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Bhanu Pratap Singh Bhadauria — Lead Platform Engineer specializing in Developer Experience, Cloud-Native Platforms, and AI-Assisted Development at S&P Global.">
-  <meta name="author" content="Bhanu Pratap Singh Bhadauria">
-  <meta name="theme-color" content="#100d15">
-
-  <!-- Open Graph -->
-  <meta property="og:title" content="Bhanu Bhadauria — Lead Platform Engineer">
-  <meta property="og:description" content="10+ years architecting cloud platforms, Kubernetes ecosystems, CI/CD automation, and developer enablement at enterprise scale.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#181b1e">
+  <meta name="description" content="Bhanu Pratap Singh is a platform engineer with 10+ years of experience building reliable cloud platforms and better developer workflows. Explore his portfolio.">
+  <title>Bhanu Pratap Singh | Platform Engineering Portfolio</title>
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://psarz.github.io">
+  <meta property="og:title" content="Bhanu Pratap Singh | Platform Engineering Portfolio">
+  <meta property="og:description" content="Explore Bhanu’s interactive portfolio and platform engineering experience.">
+  <meta property="og:url" content="https://psarz.github.io/">
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      --paper: #f5f5f2;
+      --muted: #c1c4c5;
+      --ink: #181b1e;
+      --orange: #ff6500;
+      --glass: rgba(18, 20, 22, .82);
+      --line: rgba(255, 255, 255, .2);
+    }
 
-  <title>Bhanu Bhadauria — Lead Platform Engineer</title>
+    * { box-sizing: border-box; }
 
-  <!-- Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    html, body { width: 100%; height: 100%; margin: 0; }
 
-  <!-- Lucide Icons (lightweight) -->
-  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+    body {
+      overflow: hidden;
+      background: #b2c8d3;
+      color: var(--paper);
+    }
 
-  <link rel="stylesheet" href="styles.css">
+    button, a { font: inherit; }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .hud {
+      position: fixed;
+      z-index: 2;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(20px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
+      pointer-events: none;
+    }
+
+    .topbar, .bottom-bar, .hud-actions, .brand, .status, .progress {
+      display: flex;
+      align-items: center;
+    }
+
+    .topbar, .bottom-bar { justify-content: space-between; gap: 16px; }
+    .brand { gap: 12px; }
+    .brand-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, .35);
+      border-radius: 5px;
+      color: #141719;
+      background: var(--orange);
+      font-family: Impact, "Arial Narrow", sans-serif;
+      font-size: 14px;
+      font-style: italic;
+      font-weight: 900;
+      letter-spacing: -.04em;
+      transform: skew(-7deg);
+    }
+
+    .brand-copy strong, .brand-copy span { display: block; }
+    .brand-copy strong { font-size: 12px; letter-spacing: .03em; }
+    .brand-copy span, .status, .progress-label {
+      color: rgba(255, 248, 233, .79);
+      font-size: 10px;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    .brand-copy span { margin-top: 3px; font-size: 9px; }
+    .status { gap: 8px; margin-left: 9px; letter-spacing: .08em; }
+    .status::before {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--orange);
+      box-shadow: 0 0 12px rgba(255, 101, 0, .85);
+      content: "";
+    }
+
+    .hud-actions { gap: 9px; pointer-events: auto; }
+    .icon-button {
+      display: grid;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      color: var(--paper);
+      background: rgba(18, 20, 22, .58);
+      font-size: 17px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: background .18s ease, transform .18s ease;
+    }
+
+    .icon-button:hover { background: rgba(18, 20, 22, .84); transform: translateY(-1px); }
+    .icon-button:focus-visible, .action:focus-visible, .dpad button:focus-visible { outline: 2px solid #fff3be; outline-offset: 3px; }
+    #bike-viewer-button { width: 48px; font-size: 11px; font-weight: 800; letter-spacing: .04em; }
+
+    .progress {
+      min-width: 90px;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 1px;
+      padding: 3px 4px 0 10px;
+    }
+
+    .progress strong { color: var(--orange); font-size: 24px; font-weight: 800; line-height: 1; }
+    .progress strong span { color: rgba(255, 248, 233, .62); font-size: 17px; }
+    .progress-label { margin-top: 4px; font-size: 8px; letter-spacing: .16em; }
+
+    .speed-readout {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      padding: 0 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .speed-readout strong { color: var(--orange); font-size: 22px; font-style: italic; line-height: 1; }
+    .speed-readout span { color: rgba(255, 248, 233, .78); font-size: 8px; font-weight: 700; letter-spacing: .12em; }
+
+    .bottom-bar { align-items: flex-end; }
+    .ride-panel { display: grid; max-width: 290px; gap: 6px; }
+    .ride-hint {
+      max-width: 290px;
+      padding: 9px 13px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: rgba(18, 20, 22, .55);
+      border-left: 3px solid var(--orange);
+      color: rgba(255, 248, 233, .7);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      backdrop-filter: blur(9px);
+    }
+    .race-stats {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 8px 11px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      color: rgba(255, 248, 233, .72);
+      background: rgba(18, 20, 22, .72);
+      font-size: 9px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      backdrop-filter: blur(9px);
+    }
+
+    .race-stats strong { color: var(--orange); font-size: 12px; }
+    .track-status { color: #8ed3ad; }
+    .track-status.is-offroad { color: #ff755f; }
+
+    .location {
+      padding: 9px 13px;
+      border-radius: 4px;
+      color: rgba(255, 248, 233, .9);
+      background: rgba(18, 20, 22, .55);
+      font-size: 10px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      backdrop-filter: blur(9px);
+    }
+
+    .screen {
+      position: fixed;
+      z-index: 4;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: rgba(8, 10, 12, .58);
+      opacity: 1;
+      transition: opacity .25s ease, visibility .25s ease;
+    }
+
+    .screen[hidden] { display: none; }
+    .screen.is-closing { visibility: hidden; opacity: 0; }
+
+    .bike-viewer {
+      display: block;
+      padding: 0;
+      overflow: hidden;
+      background: rgba(7, 10, 12, .24);
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .bike-viewer.is-dragging { cursor: grabbing; }
+    body.bike-viewing .hud { visibility: hidden; }
+    .viewer-topbar {
+      position: absolute;
+      inset: max(20px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) auto max(22px, env(safe-area-inset-left));
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      pointer-events: none;
+    }
+
+    .viewer-title, .viewer-instructions {
+      padding: 11px 14px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+    }
+
+    .viewer-title strong, .viewer-title span { display: block; }
+    .viewer-title strong { color: var(--orange); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
+    .viewer-title span { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .viewer-topbar .action { pointer-events: auto; }
+    .viewer-instructions {
+      position: absolute;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      left: 50%;
+      color: var(--paper);
+      font-size: 10px;
+      letter-spacing: .12em;
+      text-align: center;
+      text-transform: uppercase;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+
+    .card {
+      width: min(580px, 100%);
+      max-height: min(90vh, 760px);
+      overflow: auto;
+      padding: clamp(24px, 4vw, 38px);
+      position: relative;
+      border: 1px solid rgba(255, 101, 0, .42);
+      border-radius: 8px;
+      color: var(--paper);
+      background: linear-gradient(145deg, rgba(28, 30, 32, .98), rgba(15, 17, 19, .98));
+      box-shadow: 0 24px 90px rgba(0, 0, 0, .56);
+      backdrop-filter: blur(18px);
+      animation: card-in .38s cubic-bezier(.2, .75, .2, 1) both;
+    }
+
+    .card::before {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: var(--orange);
+      content: "";
+    }
+
+    .card-kicker {
+      margin: 0 0 13px;
+      color: var(--orange);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+    }
+
+    .card h1, .card h2 {
+      margin: 0;
+      font-family: Impact, "Arial Narrow", "Franklin Gothic Condensed", sans-serif;
+      font-size: clamp(36px, 7vw, 58px);
+      font-style: italic;
+      font-weight: 900;
+      letter-spacing: -.025em;
+      line-height: .96;
+      text-transform: uppercase;
+    }
+
+    .card h2 { font-size: clamp(30px, 5vw, 40px); }
+    .card-copy { margin: 13px 0 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .card-copy p { margin: 0 0 12px; }
+    .card-copy p:last-child { margin-bottom: 0; }
+
+    .facts, .tags, .link-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .fact, .tag, .text-link {
+      padding: 8px 11px;
+      border: 1px solid rgba(255, 255, 255, .16);
+      border-radius: 999px;
+      color: rgba(255, 248, 233, .91);
+      background: rgba(255, 255, 255, .05);
+      font-size: 11px;
+    }
+
+    .fact strong { color: var(--orange); font-weight: 700; }
+    .share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .share-actions .action { min-height: 38px; }
+    .share-status { margin: 8px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+    .share-status:empty { display: none; }
+    .tag { color: #e0e1df; font-size: 10px; }
+    .text-link { text-decoration: none; }
+    .text-link:hover { border-color: var(--orange); color: #fff; }
+    .timeline { display: grid; gap: 16px; margin: 23px 0 0; padding: 0; list-style: none; }
+    .timeline li { padding-left: 17px;     border-left: 2px solid rgba(255, 101, 0, .65); }
+    .timeline strong, .timeline span { display: block; }
+    .timeline strong { font-size: 13px; font-weight: 650; }
+    .timeline span { margin-top: 4px; color: #b8bcbe; font-size: 11px; line-height: 1.55; }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .action {
+      display: inline-flex;
+      min-height: 43px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 17px;
+      border: 0;
+      border-radius: 4px;
+      color: #161819;
+      background: var(--orange);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-decoration: none;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: filter .2s ease, transform .2s ease;
+    }
+
+    .action:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .action.secondary { border: 1px solid rgba(255,255,255,.25); color: var(--paper); background: transparent; }
+    .card-step { color: rgba(255,255,255,.55); font-size: 10px; letter-spacing: .13em; text-transform: uppercase; }
+
+    .dpad {
+      display: none;
+      grid-template: repeat(2, 44px) / repeat(3, 44px);
+      gap: 5px;
+      pointer-events: auto;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .dpad button {
+      border: 1px solid rgba(255,255,255,.26);
+      border-radius: 6px;
+      color: white;
+      background: rgba(18, 20, 22, .76);
+      font-size: 18px;
+      border-color: rgba(255, 101, 0, .55);
+      backdrop-filter: blur(8px);
+      touch-action: none;
+    }
+
+    .dpad [data-move="forward"] { grid-area: 1 / 2; }
+    .dpad [data-move="left"] { grid-area: 2 / 1; }
+    .dpad [data-move="back"] { grid-area: 2 / 2; }
+    .dpad [data-move="right"] { grid-area: 2 / 3; }
+
+    .toast {
+      position: fixed;
+      z-index: 3;
+      left: 50%;
+      bottom: 86px;
+      max-width: min(90vw, 420px);
+      padding: 10px 15px;
+      border: 1px solid rgba(255,101,0,.62);
+      border-radius: 4px;
+      color: var(--paper);
+      background: rgba(18, 20, 22, .92);
+      font-size: 12px;
+      text-align: center;
+      transform: translate(-50%, 8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease, transform .2s ease;
+      backdrop-filter: blur(10px);
+    }
+
+    .toast.is-visible { transform: translate(-50%, 0); opacity: 1; }
+
+    .replay-controls {
+      position: fixed;
+      z-index: 3;
+      top: max(78px, calc(env(safe-area-inset-top) + 58px));
+      left: 50%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 7px 8px 7px 12px;
+      border: 1px solid rgba(255, 101, 0, .62);
+      border-radius: 6px;
+      background: rgba(18, 20, 22, .9);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, .22);
+      transform: translateX(-50%);
+      backdrop-filter: blur(10px);
+      white-space: nowrap;
+    }
+
+    .replay-controls[hidden] { display: none; }
+    .replay-label {
+      color: var(--paper);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .replay-label::before {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      margin-right: 8px;
+      border-radius: 50%;
+      background: var(--orange);
+      box-shadow: 0 0 10px rgba(255, 101, 0, .8);
+      content: "";
+    }
+    .replay-controls .action { min-height: 31px; padding: 5px 10px; font-size: 9px; }
+
+    @keyframes card-in {
+      from { transform: translateY(12px) scale(.985); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    @media (max-width: 680px) {
+      .screen:not(.bike-viewer) { padding: 12px; }
+      .card {
+        max-height: calc(100vh - 24px);
+        max-height: calc(100dvh - 24px);
+        padding: 22px;
+      }
+      .card-kicker { margin-bottom: 10px; }
+      .card h1 { font-size: clamp(30px, 9.5vw, 40px); }
+      .card-copy { margin-top: 10px; font-size: 12px; line-height: 1.55; }
+      .card-copy p { margin-bottom: 8px; }
+      .facts, .tags, .link-list { gap: 6px; margin-top: 12px; }
+      .fact, .tag, .text-link { padding: 7px 9px; font-size: 10px; }
+      .card-footer { gap: 10px; margin-top: 14px; }
+      .card-step { font-size: 8px; letter-spacing: .09em; }
+      .hud { padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+      .brand-mark { width: 33px; height: 33px; font-size: 12px; }
+      .brand-copy strong { font-size: 10px; }
+      .brand-copy span { font-size: 8px; }
+      .status { display: none; }
+      .icon-button { width: 36px; height: 36px; border-radius: 6px; }
+      #bike-viewer-button { position: fixed; top: 60px; right: 14px; width: 42px; height: 36px; }
+      .progress { min-width: 52px; padding-left: 3px; }
+      .progress strong { font-size: 20px; }
+      .progress strong span { font-size: 14px; }
+      .progress-label { font-size: 7px; }
+      .speed-readout { gap: 2px; padding: 0 3px; }
+      .speed-readout strong { font-size: 17px; }
+      .speed-readout span { font-size: 7px; }
+      .bottom-bar { align-items: flex-end; }
+      .ride-panel { max-width: 190px; }
+      .ride-hint { max-width: 190px; padding: 9px 10px; font-size: 8px; }
+      .race-stats { gap: 5px 9px; padding: 7px 8px; font-size: 8px; }
+      .race-stats strong { font-size: 10px; }
+      .location { display: none; }
+      .dpad { display: grid; }
+      .toast { bottom: 116px; }
+      .replay-controls { top: max(84px, calc(env(safe-area-inset-top) + 58px)); gap: 8px; }
+      .replay-label { font-size: 8px; letter-spacing: .08em; }
+      .card-footer { align-items: flex-start; flex-direction: column-reverse; }
+      .card-step { align-self: flex-end; }
+      .viewer-topbar { inset: max(14px, env(safe-area-inset-top)) 14px auto; }
+      .viewer-title { padding: 9px 11px; }
+      .viewer-title strong { font-size: 11px; }
+      .viewer-title span { font-size: 9px; }
+      .viewer-instructions { bottom: max(14px, env(safe-area-inset-bottom)); font-size: 8px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
 </head>
 <body>
-  <!-- ===== NAVIGATION ===== -->
-  <header class="nav" id="nav">
-    <div class="nav__inner container">
-      <a href="#" class="nav__logo" aria-label="Home">
-        <span class="nav__logo-text">BPS</span>
-        <span class="nav__logo-dot"></span>
-      </a>
+  <canvas id="game-canvas" tabindex="0" aria-label="Playable 3D motorcycle racing portfolio"></canvas>
 
-      <nav class="nav__links" id="navLinks" aria-label="Main navigation">
-        <a href="#about" class="nav__link">About</a>
-        <a href="#experience" class="nav__link">Experience</a>
-        <a href="#skills" class="nav__link">Skills</a>
-        <a href="#certifications" class="nav__link">Certifications</a>
-        <a href="#contact" class="nav__link">Contact</a>
-      </nav>
-
-      <div class="nav__actions">
-        <a href="https://drive.google.com/file/d/your-resume-link/view" target="_blank" rel="noopener" class="btn btn--sm btn--ghost">
-          Resume
-          <i data-lucide="external-link" class="icon icon--xs"></i>
-        </a>
-        <button class="nav__hamburger" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
-          <span></span>
-          <span></span>
-          <span></span>
-        </button>
+  <div class="hud" aria-label="Portfolio game controls">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">BPS</div>
+        <div class="brand-copy">
+          <strong>Bhanu Pratap Singh</strong>
+          <span>Platform engineering · Race day</span>
+        </div>
+        <div class="status">Open to opportunities</div>
       </div>
-    </div>
-  </header>
+      <div class="hud-actions">
+        <button class="icon-button" id="bike-viewer-button" type="button" aria-label="Inspect motorcycle in 360 degrees" title="Inspect motorcycle in 360 degrees">360°</button>
+        <button class="icon-button" id="help-button" type="button" aria-label="How to play" title="How to play">i</button>
+        <button class="icon-button" id="fullscreen-button" type="button" aria-label="Toggle fullscreen" title="Toggle fullscreen">⛶</button>
+        <div class="speed-readout" aria-label="Current speed">
+          <strong id="speed-value">000</strong><span>KM/H</span>
+        </div>
+        <div class="progress" aria-live="polite">
+          <strong><span id="board-count">01</span><span> / 14</span></strong>
+          <div class="progress-label">Ad boards</div>
+        </div>
+      </div>
+    </header>
 
-  <!-- ===== MOBILE MENU ===== -->
-  <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
-    <div class="mobile-menu__inner">
-      <a href="#about" class="mobile-menu__link">About</a>
-      <a href="#experience" class="mobile-menu__link">Experience</a>
-      <a href="#skills" class="mobile-menu__link">Skills</a>
-      <a href="#certifications" class="mobile-menu__link">Certifications</a>
-      <a href="#contact" class="mobile-menu__link">Contact</a>
-      <div class="mobile-menu__divider"></div>
-      <a href="https://drive.google.com/file/d/your-resume-link/view" target="_blank" rel="noopener" class="btn btn--primary btn--full">
-        Download Resume
-        <i data-lucide="download" class="icon icon--sm"></i>
-      </a>
-    </div>
+    <footer class="bottom-bar">
+      <div class="ride-panel">
+        <div class="ride-hint">WASD / arrows · Steer to stay on track</div>
+        <div class="race-stats" aria-label="Race score and distance">
+          <span>Score <strong id="score-value">000000</strong></span>
+          <span>Distance <strong id="distance-value">0.00</strong> km</span>
+          <span class="track-status" id="track-status" aria-live="polite">ON TRACK</span>
+        </div>
+      </div>
+      <div class="location" id="location-label">Mountain circuit · Endless run</div>
+      <div class="dpad" aria-label="Touch riding controls">
+        <button type="button" data-move="forward" aria-label="Ride forward">↑</button>
+        <button type="button" data-move="left" aria-label="Steer left">←</button>
+        <button type="button" data-move="back" aria-label="Ride backward">↓</button>
+        <button type="button" data-move="right" aria-label="Steer right">→</button>
+      </div>
+    </footer>
   </div>
 
-  <main>
-    <!-- ===== HERO ===== -->
-    <section class="hero" id="hero">
-      <div class="hero__glow" id="heroGlow" aria-hidden="true"></div>
-      <div class="hero__noise" aria-hidden="true"></div>
-
-      <div class="hero__content container">
-        <div class="hero__badge reveal" data-delay="0">
-          <span class="hero__badge-dot"></span>
-          Available for opportunities
-        </div>
-
-        <h1 class="hero__title reveal" data-delay="1">
-          I build platforms that make
-          <span class="text-gradient">engineering teams faster</span>
-        </h1>
-
-        <p class="hero__subtitle reveal" data-delay="2">
-          Lead Platform Engineer at S&P Global with 10+ years architecting 
-          cloud-native platforms, developer tooling, and AI-assisted development 
-          experiences at enterprise scale.
-        </p>
-
-        <div class="hero__actions reveal" data-delay="3">
-          <a href="#contact" class="btn btn--primary btn--lg btn--sheen">
-            Let's connect
-            <i data-lucide="arrow-right" class="icon icon--sm"></i>
-          </a>
-          <a href="#experience" class="btn btn--ghost btn--lg">
-            View my work
-          </a>
-        </div>
-
-        <div class="hero__stats reveal" data-delay="4">
-          <div class="hero__stat">
-            <span class="hero__stat-number">10+</span>
-            <span class="hero__stat-label">Years Experience</span>
-          </div>
-          <div class="hero__stat-divider"></div>
-          <div class="hero__stat">
-            <span class="hero__stat-number">6</span>
-            <span class="hero__stat-label">Companies</span>
-          </div>
-          <div class="hero__stat-divider"></div>
-          <div class="hero__stat">
-            <span class="hero__stat-number">9</span>
-            <span class="hero__stat-label">Certifications</span>
-          </div>
-          <div class="hero__stat-divider"></div>
-          <div class="hero__stat">
-            <span class="hero__stat-number">5</span>
-            <span class="hero__stat-label">AWS Certs</span>
-          </div>
-        </div>
+  <section class="screen" id="welcome-screen" aria-labelledby="welcome-title">
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <p class="card-kicker">Platform engineering · Bengaluru, India</p>
+      <h1 id="welcome-title">Like the ride? Let’s build what’s next.</h1>
+      <div class="card-copy">
+        <p>Hi, I’m Bhanu—a platform engineer who helps teams ship faster with reliable cloud platforms and better developer workflows.</p>
+        <p>If this experience caught your eye, let’s talk. I’m open to opportunities where I can help your team scale with confidence.</p>
       </div>
-
-      <div class="hero__scroll-indicator reveal" data-delay="5">
-        <div class="hero__scroll-line"></div>
-        <span>scroll</span>
+      <div class="facts">
+        <span class="fact"><strong>10+</strong> years in engineering</span>
+        <span class="fact"><strong>6</strong> companies</span>
+        <span class="fact"><strong>9</strong> certifications</span>
       </div>
-    </section>
-
-    <!-- ===== ABOUT ===== -->
-    <section class="section" id="about">
-      <div class="container">
-        <div class="section__header reveal">
-          <span class="eyebrow">About me</span>
-          <h2 class="section__title">Platform engineering leader<br>turning complexity into <span class="text-gradient">developer velocity</span></h2>
-        </div>
-
-        <div class="about__grid">
-          <div class="about__content reveal" data-delay="1">
-            <p class="about__text">
-              I'm a platform engineering leader specializing in Developer Experience (DevEx) and cloud-native 
-              infrastructure at <strong>S&P Global</strong>. Over the past decade, I've progressed from Linux/Cloud 
-              engineering through DevOps consulting to leading platform enablement for global engineering organizations.
-            </p>
-            <p class="about__text">
-              My work sits at the intersection of <strong>infrastructure automation</strong>, <strong>developer tooling</strong>, 
-              and <strong>AI-assisted development</strong>. I design and operate Internal Developer Platforms using Backstage and Port, 
-              drive adoption of GitHub Copilot and AI coding agents, and architect CI/CD pipelines that serve thousands of developers 
-              across GitHub Enterprise Cloud, Azure DevOps, and GitLab.
-            </p>
-            <p class="about__text">
-              I believe the best platforms are invisible — they eliminate friction, enforce best practices by default, 
-              and let engineers focus on what matters: shipping great software.
-            </p>
-          </div>
-
-          <div class="about__details reveal" data-delay="2">
-            <div class="about__detail-card">
-              <div class="about__detail-icon">
-                <i data-lucide="map-pin" class="icon"></i>
-              </div>
-              <div>
-                <span class="about__detail-label">Based in</span>
-                <span class="about__detail-value">Bengaluru, India</span>
-              </div>
-            </div>
-            <div class="about__detail-card">
-              <div class="about__detail-icon">
-                <i data-lucide="building-2" class="icon"></i>
-              </div>
-              <div>
-                <span class="about__detail-label">Currently at</span>
-                <span class="about__detail-value">S&P Global</span>
-              </div>
-            </div>
-            <div class="about__detail-card">
-              <div class="about__detail-icon">
-                <i data-lucide="graduation-cap" class="icon"></i>
-              </div>
-              <div>
-                <span class="about__detail-label">Education</span>
-                <span class="about__detail-value">ICFAI University, Tripura</span>
-              </div>
-            </div>
-            <div class="about__detail-card">
-              <div class="about__detail-icon">
-                <i data-lucide="sparkles" class="icon"></i>
-              </div>
-              <div>
-                <span class="about__detail-label">Focus</span>
-                <span class="about__detail-value">DevEx & AI-Assisted Dev</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== EXPERIENCE ===== -->
-    <section class="section section--alt" id="experience">
-      <div class="container">
-        <div class="section__header reveal">
-          <span class="eyebrow">Career journey</span>
-          <h2 class="section__title">A decade of building platforms<br>that <span class="text-gradient">scale engineering</span></h2>
-        </div>
-
-        <div class="timeline">
-          <!-- S&P Global - Current -->
-          <div class="timeline__item reveal" data-delay="1">
-            <div class="timeline__marker">
-              <div class="timeline__dot timeline__dot--active"></div>
-            </div>
-            <div class="timeline__card">
-              <div class="timeline__header">
-                <div>
-                  <span class="timeline__badge timeline__badge--current">Current</span>
-                  <h3 class="timeline__role">Lead Platform Engineer</h3>
-                  <span class="timeline__company">S&P Global</span>
-                </div>
-                <span class="timeline__date">Mar 2024 — Present</span>
-              </div>
-              <ul class="timeline__highlights">
-                <li>Design and maintain CI/CD pipelines across GitHub Enterprise Cloud, Azure DevOps, and GitHub Actions hosted runners</li>
-                <li>Own AI-assisted development tooling: GitHub Copilot, Cursor IDE, developer agents, and MCP integrations — driving adoption across engineering teams</li>
-                <li>Build Internal Developer Portal using Backstage and Port with self-service workflows, service catalogs, and golden paths</li>
-                <li>Architect data pipelines and platform telemetry on Databricks for developer productivity analytics</li>
-                <li>Spearhead migrations from GitLab, Azure DevOps, and Jenkins to GitHub Enterprise</li>
-                <li>Deliver training on GitHub Actions, Copilot, Action Importer, and platform best practices</li>
-              </ul>
-              <div class="timeline__tags">
-                <span class="tag">GitHub Enterprise</span>
-                <span class="tag">Backstage</span>
-                <span class="tag">Copilot</span>
-                <span class="tag">AWS</span>
-                <span class="tag">Databricks</span>
-                <span class="tag">Kubernetes</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- S&P Global - Previous -->
-          <div class="timeline__item reveal" data-delay="1">
-            <div class="timeline__marker">
-              <div class="timeline__dot"></div>
-            </div>
-            <div class="timeline__card">
-              <div class="timeline__header">
-                <div>
-                  <h3 class="timeline__role">Software Engineer III</h3>
-                  <span class="timeline__company">S&P Global <span class="text-muted">(IHS Markit)</span></span>
-                </div>
-                <span class="timeline__date">Feb 2022 — Feb 2024</span>
-              </div>
-              <ul class="timeline__highlights">
-                <li>Led platform engineering initiatives supporting enterprise development teams and cloud-native workloads</li>
-                <li>Designed reusable cloud platform capabilities improving developer self-service and infrastructure consistency</li>
-                <li>Drove CI/CD modernization, engineering standards, and delivery automation</li>
-                <li>Partnered with security and architecture teams to implement secure-by-default cloud patterns</li>
-              </ul>
-              <div class="timeline__tags">
-                <span class="tag">Azure DevOps</span>
-                <span class="tag">Terraform</span>
-                <span class="tag">AWS</span>
-                <span class="tag">CI/CD</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- HCL Technologies -->
-          <div class="timeline__item reveal" data-delay="1">
-            <div class="timeline__marker">
-              <div class="timeline__dot"></div>
-            </div>
-            <div class="timeline__card">
-              <div class="timeline__header">
-                <div>
-                  <h3 class="timeline__role">Technical Lead</h3>
-                  <span class="timeline__company">HCL Technologies</span>
-                </div>
-                <span class="timeline__date">Jun 2021 — Feb 2022</span>
-              </div>
-              <ul class="timeline__highlights">
-                <li>Led technical delivery for DevOps and platform engineering initiatives for enterprise clients</li>
-                <li>Designed and implemented CI/CD pipelines and automation frameworks</li>
-                <li>Mentored junior engineers on cloud infrastructure, DevOps practices, and automation</li>
-              </ul>
-              <div class="timeline__tags">
-                <span class="tag">DevOps</span>
-                <span class="tag">CI/CD</span>
-                <span class="tag">Mentoring</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- FIS -->
-          <div class="timeline__item reveal" data-delay="1">
-            <div class="timeline__marker">
-              <div class="timeline__dot"></div>
-            </div>
-            <div class="timeline__card">
-              <div class="timeline__header">
-                <div>
-                  <h3 class="timeline__role">Systems Programmer III</h3>
-                  <span class="timeline__company">FIS</span>
-                </div>
-                <span class="timeline__date">Feb 2020 — May 2021</span>
-              </div>
-              <ul class="timeline__highlights">
-                <li>Developed system-level automation and deployment pipelines for financial services</li>
-                <li>Implemented infrastructure automation and configuration management solutions</li>
-                <li>Ensured compliance with security and regulatory requirements in finserv</li>
-              </ul>
-              <div class="timeline__tags">
-                <span class="tag">Automation</span>
-                <span class="tag">FinServ</span>
-                <span class="tag">Security</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Capgemini -->
-          <div class="timeline__item reveal" data-delay="1">
-            <div class="timeline__marker">
-              <div class="timeline__dot"></div>
-            </div>
-            <div class="timeline__card">
-              <div class="timeline__header">
-                <div>
-                  <h3 class="timeline__role">AWS DevOps Consultant</h3>
-                  <span class="timeline__company">Capgemini</span>
-                </div>
-                <span class="timeline__date">Sep 2018 — Feb 2020</span>
-              </div>
-              <ul class="timeline__highlights">
-                <li>Delivered AWS cloud solutions and DevOps consulting for enterprise clients</li>
-                <li>Designed cloud infrastructure using EC2, S3, Lambda, CloudFormation</li>
-                <li>Built CI/CD pipelines and automation frameworks to accelerate delivery</li>
-              </ul>
-              <div class="timeline__tags">
-                <span class="tag">AWS</span>
-                <span class="tag">Consulting</span>
-                <span class="tag">CloudFormation</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Wipro -->
-          <div class="timeline__item reveal" data-delay="1">
-            <div class="timeline__marker">
-              <div class="timeline__dot"></div>
-            </div>
-            <div class="timeline__card">
-              <div class="timeline__header">
-                <div>
-                  <h3 class="timeline__role">Linux / Cloud Engineer</h3>
-                  <span class="timeline__company">Wipro Limited</span>
-                </div>
-                <span class="timeline__date">Jun 2014 — Aug 2018</span>
-              </div>
-              <ul class="timeline__highlights">
-                <li>Administered Linux environments (Red Hat, SLES, Ubuntu) for enterprise infrastructure</li>
-                <li>Implemented AWS solutions: EC2, S3, Lambda, DynamoDB, OpsWorks, Elastic Beanstalk</li>
-                <li>Developed automation scripts using Python and Bash for infrastructure provisioning</li>
-                <li>Achieved AWS Developer and SysOps certifications, establishing cloud expertise</li>
-              </ul>
-              <div class="timeline__tags">
-                <span class="tag">Linux</span>
-                <span class="tag">AWS</span>
-                <span class="tag">Python</span>
-                <span class="tag">Bash</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== SKILLS ===== -->
-    <section class="section" id="skills">
-      <div class="container">
-        <div class="section__header reveal">
-          <span class="eyebrow">Technical expertise</span>
-          <h2 class="section__title">The tools and technologies<br>I <span class="text-gradient">work with daily</span></h2>
-        </div>
-
-        <div class="skills__grid">
-          <!-- Platforms & Infrastructure -->
-          <div class="skill-card reveal" data-delay="1">
-            <div class="skill-card__icon">
-              <i data-lucide="cloud" class="icon icon--lg"></i>
-            </div>
-            <h3 class="skill-card__title">Platforms & Infrastructure</h3>
-            <p class="skill-card__desc">Cloud-native infrastructure at enterprise scale</p>
-            <div class="skill-card__tags">
-              <span class="skill-tag">AWS</span>
-              <span class="skill-tag">GCP</span>
-              <span class="skill-tag">Kubernetes</span>
-              <span class="skill-tag">Docker</span>
-              <span class="skill-tag">Terraform</span>
-              <span class="skill-tag">EKS / ECS</span>
-              <span class="skill-tag">Lambda</span>
-              <span class="skill-tag">CloudFormation</span>
-              <span class="skill-tag">CDK</span>
-            </div>
-          </div>
-
-          <!-- CI/CD & DevOps -->
-          <div class="skill-card reveal" data-delay="2">
-            <div class="skill-card__icon">
-              <i data-lucide="git-branch" class="icon icon--lg"></i>
-            </div>
-            <h3 class="skill-card__title">CI/CD & DevOps</h3>
-            <p class="skill-card__desc">Pipelines, automation, and delivery systems</p>
-            <div class="skill-card__tags">
-              <span class="skill-tag">GitHub Actions</span>
-              <span class="skill-tag">GitHub Enterprise</span>
-              <span class="skill-tag">Azure DevOps</span>
-              <span class="skill-tag">GitLab</span>
-              <span class="skill-tag">Jenkins</span>
-              <span class="skill-tag">Hosted Runners</span>
-            </div>
-          </div>
-
-          <!-- Developer Experience -->
-          <div class="skill-card reveal" data-delay="3">
-            <div class="skill-card__icon">
-              <i data-lucide="layout-dashboard" class="icon icon--lg"></i>
-            </div>
-            <h3 class="skill-card__title">Developer Experience</h3>
-            <p class="skill-card__desc">Internal platforms and self-service workflows</p>
-            <div class="skill-card__tags">
-              <span class="skill-tag">Backstage</span>
-              <span class="skill-tag">Port</span>
-              <span class="skill-tag">IDP</span>
-              <span class="skill-tag">Service Catalogs</span>
-              <span class="skill-tag">Golden Paths</span>
-              <span class="skill-tag">Self-Service</span>
-            </div>
-          </div>
-
-          <!-- AI-Assisted Development -->
-          <div class="skill-card skill-card--featured reveal" data-delay="4">
-            <div class="skill-card__icon">
-              <i data-lucide="bot" class="icon icon--lg"></i>
-            </div>
-            <h3 class="skill-card__title">AI-Assisted Development</h3>
-            <p class="skill-card__desc">Driving the future of developer productivity</p>
-            <div class="skill-card__tags">
-              <span class="skill-tag">GitHub Copilot</span>
-              <span class="skill-tag">Cursor IDE</span>
-              <span class="skill-tag">Developer Agents</span>
-              <span class="skill-tag">MCP</span>
-            </div>
-          </div>
-
-          <!-- Security & Quality -->
-          <div class="skill-card reveal" data-delay="5">
-            <div class="skill-card__icon">
-              <i data-lucide="shield-check" class="icon icon--lg"></i>
-            </div>
-            <h3 class="skill-card__title">Security & Quality</h3>
-            <p class="skill-card__desc">Secure-by-default patterns and code quality</p>
-            <div class="skill-card__tags">
-              <span class="skill-tag">SonarQube</span>
-              <span class="skill-tag">CodeQL</span>
-              <span class="skill-tag">DevSecOps</span>
-              <span class="skill-tag">Wiz</span>
-              <span class="skill-tag">Container Security</span>
-            </div>
-          </div>
-
-          <!-- Data & Automation -->
-          <div class="skill-card reveal" data-delay="6">
-            <div class="skill-card__icon">
-              <i data-lucide="terminal" class="icon icon--lg"></i>
-            </div>
-            <h3 class="skill-card__title">Data & Automation</h3>
-            <p class="skill-card__desc">Analytics pipelines and tooling automation</p>
-            <div class="skill-card__tags">
-              <span class="skill-tag">Python</span>
-              <span class="skill-tag">Bash</span>
-              <span class="skill-tag">Databricks</span>
-              <span class="skill-tag">Power BI</span>
-              <span class="skill-tag">ServiceNow</span>
-              <span class="skill-tag">JFrog Artifactory</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== CERTIFICATIONS ===== -->
-    <section class="section section--alt" id="certifications">
-      <div class="container">
-        <div class="section__header reveal">
-          <span class="eyebrow">Credentials</span>
-          <h2 class="section__title">Industry certifications that<br><span class="text-gradient">validate expertise</span></h2>
-        </div>
-
-        <div class="certs__grid">
-          <div class="cert-card cert-card--pro reveal" data-delay="1">
-            <div class="cert-card__level">Professional</div>
-            <div class="cert-card__icon">
-              <svg viewBox="0 0 40 40" class="cert-card__aws-icon" aria-hidden="true">
-                <rect rx="8" width="40" height="40" fill="#232F3E"/>
-                <text x="20" y="25" text-anchor="middle" fill="#FF9900" font-size="14" font-weight="700">AWS</text>
-              </svg>
-            </div>
-            <h3 class="cert-card__title">Solutions Architect</h3>
-            <span class="cert-card__issuer">Amazon Web Services</span>
-          </div>
-
-          <div class="cert-card cert-card--pro reveal" data-delay="2">
-            <div class="cert-card__level">Professional</div>
-            <div class="cert-card__icon">
-              <svg viewBox="0 0 40 40" class="cert-card__aws-icon" aria-hidden="true">
-                <rect rx="8" width="40" height="40" fill="#232F3E"/>
-                <text x="20" y="25" text-anchor="middle" fill="#FF9900" font-size="14" font-weight="700">AWS</text>
-              </svg>
-            </div>
-            <h3 class="cert-card__title">DevOps Engineer</h3>
-            <span class="cert-card__issuer">Amazon Web Services</span>
-          </div>
-
-          <div class="cert-card reveal" data-delay="3">
-            <div class="cert-card__level">Expert</div>
-            <div class="cert-card__icon">
-              <svg viewBox="0 0 40 40" class="cert-card__k8s-icon" aria-hidden="true">
-                <rect rx="8" width="40" height="40" fill="#326CE5"/>
-                <text x="20" y="25" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">K8s</text>
-              </svg>
-            </div>
-            <h3 class="cert-card__title">Certified Kubernetes Administrator</h3>
-            <span class="cert-card__issuer">CNCF / Linux Foundation</span>
-          </div>
-
-          <div class="cert-card reveal" data-delay="4">
-            <div class="cert-card__level">Associate</div>
-            <div class="cert-card__icon">
-              <svg viewBox="0 0 40 40" class="cert-card__tf-icon" aria-hidden="true">
-                <rect rx="8" width="40" height="40" fill="#7B42BC"/>
-                <text x="20" y="25" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">TF</text>
-              </svg>
-            </div>
-            <h3 class="cert-card__title">Terraform Associate</h3>
-            <span class="cert-card__issuer">HashiCorp</span>
-          </div>
-
-          <div class="cert-card reveal" data-delay="5">
-            <div class="cert-card__level">Associate</div>
-            <div class="cert-card__icon">
-              <svg viewBox="0 0 40 40" class="cert-card__aws-icon" aria-hidden="true">
-                <rect rx="8" width="40" height="40" fill="#232F3E"/>
-                <text x="20" y="25" text-anchor="middle" fill="#FF9900" font-size="14" font-weight="700">AWS</text>
-              </svg>
-            </div>
-            <h3 class="cert-card__title">Solutions Architect</h3>
-            <span class="cert-card__issuer">Amazon Web Services</span>
-          </div>
-
-          <div class="cert-card reveal" data-delay="6">
-            <div class="cert-card__level">Associate</div>
-            <div class="cert-card__icon">
-              <svg viewBox="0 0 40 40" class="cert-card__aws-icon" aria-hidden="true">
-                <rect rx="8" width="40" height="40" fill="#232F3E"/>
-                <text x="20" y="25" text-anchor="middle" fill="#FF9900" font-size="14" font-weight="700">AWS</text>
-              </svg>
-            </div>
-            <h3 class="cert-card__title">SysOps Administrator</h3>
-            <span class="cert-card__issuer">Amazon Web Services</span>
-          </div>
-
-          <div class="cert-card reveal" data-delay="7">
-            <div class="cert-card__level">Associate</div>
-            <div class="cert-card__icon">
-              <svg viewBox="0 0 40 40" class="cert-card__aws-icon" aria-hidden="true">
-                <rect rx="8" width="40" height="40" fill="#232F3E"/>
-                <text x="20" y="25" text-anchor="middle" fill="#FF9900" font-size="14" font-weight="700">AWS</text>
-              </svg>
-            </div>
-            <h3 class="cert-card__title">Developer</h3>
-            <span class="cert-card__issuer">Amazon Web Services</span>
-          </div>
-
-          <div class="cert-card reveal" data-delay="8">
-            <div class="cert-card__level">Associate</div>
-            <div class="cert-card__icon">
-              <svg viewBox="0 0 40 40" class="cert-card__gcp-icon" aria-hidden="true">
-                <rect rx="8" width="40" height="40" fill="#4285F4"/>
-                <text x="20" y="25" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">GCP</text>
-              </svg>
-            </div>
-            <h3 class="cert-card__title">Associate Cloud Engineer</h3>
-            <span class="cert-card__issuer">Google Cloud</span>
-          </div>
-
-          <div class="cert-card reveal" data-delay="9">
-            <div class="cert-card__level">Specialty</div>
-            <div class="cert-card__icon">
-              <svg viewBox="0 0 40 40" aria-hidden="true">
-                <rect rx="8" width="40" height="40" fill="#6B21A8"/>
-                <text x="20" y="25" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">AI</text>
-              </svg>
-            </div>
-            <h3 class="cert-card__title">AI For Everyone</h3>
-            <span class="cert-card__issuer">S&P Global</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== CONTACT ===== -->
-    <section class="section" id="contact">
-      <div class="container">
-        <div class="contact__content">
-          <div class="section__header reveal">
-            <span class="eyebrow">Get in touch</span>
-            <h2 class="section__title contact__title">
-              Have a project in mind?<br>
-              <span class="text-gradient">Let's build it together.</span>
-            </h2>
-          </div>
-
-          <p class="contact__text reveal" data-delay="1">
-            I'm always interested in discussing platform engineering, developer experience, 
-            cloud architecture, and AI-assisted development opportunities. Whether you have a 
-            question or just want to say hi — my inbox is open.
-          </p>
-
-          <div class="contact__links reveal" data-delay="2">
-            <a href="mailto:bpsb97@gmail.com" class="contact__link-card">
-              <div class="contact__link-icon">
-                <i data-lucide="mail" class="icon"></i>
-              </div>
-              <div>
-                <span class="contact__link-label">Email</span>
-                <span class="contact__link-value">bpsb97@gmail.com</span>
-              </div>
-              <i data-lucide="arrow-up-right" class="icon icon--sm contact__link-arrow"></i>
-            </a>
-
-            <a href="https://linkedin.com/in/psarz" target="_blank" rel="noopener" class="contact__link-card">
-              <div class="contact__link-icon">
-                <i data-lucide="linkedin" class="icon"></i>
-              </div>
-              <div>
-                <span class="contact__link-label">LinkedIn</span>
-                <span class="contact__link-value">linkedin.com/in/psarz</span>
-              </div>
-              <i data-lucide="arrow-up-right" class="icon icon--sm contact__link-arrow"></i>
-            </a>
-
-            <a href="https://github.com/psarz" target="_blank" rel="noopener" class="contact__link-card">
-              <div class="contact__link-icon">
-                <i data-lucide="github" class="icon"></i>
-              </div>
-              <div>
-                <span class="contact__link-label">GitHub</span>
-                <span class="contact__link-value">github.com/psarz</span>
-              </div>
-              <i data-lucide="arrow-up-right" class="icon icon--sm contact__link-arrow"></i>
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- ===== FOOTER ===== -->
-  <footer class="footer">
-    <div class="container footer__inner">
-      <div class="footer__left">
-        <span class="nav__logo-text">BPS</span>
-        <span class="footer__copy">&copy; <span id="footerYear"></span> Bhanu Pratap Singh Bhadauria</span>
-      </div>
-      <div class="footer__links">
-        <a href="https://github.com/psarz" target="_blank" rel="noopener" aria-label="GitHub">
-          <i data-lucide="github" class="icon icon--sm"></i>
-        </a>
-        <a href="https://linkedin.com/in/psarz" target="_blank" rel="noopener" aria-label="LinkedIn">
-          <i data-lucide="linkedin" class="icon icon--sm"></i>
-        </a>
-        <a href="mailto:bpsb97@gmail.com" aria-label="Email">
-          <i data-lucide="mail" class="icon icon--sm"></i>
-        </a>
+      <nav class="link-list" aria-label="Portfolio links">
+        <a class="text-link" href="https://linkedin.com/in/psarz" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+        <a class="text-link" href="https://github.com/psarz" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a class="text-link" href="mailto:bpsb97@gmail.com">Email ↗</a>
+      </nav>
+      <div class="card-footer">
+        <button class="action" id="start-button" type="button" autofocus>Start riding <span aria-hidden="true">↗</span></button>
+        <span class="card-step">WASD / arrows · Touch controls · 360° bike view</span>
       </div>
     </div>
-  </footer>
+  </section>
 
-  <!-- Back to top -->
-  <button class="back-to-top" id="backToTop" aria-label="Back to top">
-    <i data-lucide="chevron-up" class="icon icon--sm"></i>
-  </button>
+  <section class="screen" id="help-screen" aria-labelledby="help-title" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <p class="card-kicker">Race briefing</p>
+      <h2 id="help-title">How to ride</h2>
+      <div class="card-copy">
+        <p>Use <strong>W A S D</strong> or the arrow keys to ride. On a phone, use the arrows in the lower-right corner.</p>
+        <p>The road keeps going. Each overhead board carries the next line of my portfolio, from career highlights to skills and contact links.</p>
+        <p>Hold forward to accelerate up to <strong>299 km/h</strong>. Release to coast; hold back to brake or reverse.</p>
+        <p>Steer through bends to stay on the asphalt. On-road distance earns points; off-road riding drains them, and staying off track too long ends the run.</p>
+        <p>The third-person crash replay starts automatically after a fall. Skip it with the button or Escape.</p>
+        <p>Select <strong>360°</strong> to pause and inspect the motorcycle. Drag to rotate it and scroll to zoom.</p>
+      </div>
+      <div class="card-footer">
+        <span class="card-step">Tip: press Escape to close this briefing</span>
+        <button class="action" id="close-help-button" type="button">Back to the ride</button>
+      </div>
+    </div>
+  </section>
 
-  <script src="script.js"></script>
+  <section class="screen" id="game-over-screen" aria-labelledby="game-over-title" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="game-over-title">
+      <p class="card-kicker">Race over</p>
+      <h2 id="game-over-title">Lost balance</h2>
+      <div class="card-copy">
+        <p>You left the asphalt and couldn’t recover. Steer through the bends to keep the bike upright.</p>
+      </div>
+      <div class="facts">
+        <span class="fact">Run score <strong id="final-score">000000</strong></span>
+        <span class="fact">Personal best <strong id="best-score">000000</strong></span>
+        <span class="fact">Distance <strong id="final-distance">0.00 km</strong></span>
+      </div>
+      <div class="share-actions" aria-label="Share your personal best">
+        <button class="action secondary" id="share-instagram" type="button" aria-label="Share your personal best on Instagram">Instagram ↗</button>
+        <a class="action secondary" id="share-facebook" href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Share your personal best on Facebook">Facebook ↗</a>
+      </div>
+      <p class="share-status" id="share-status" role="status" aria-live="polite"></p>
+      <div class="card-footer">
+        <span class="card-step">Balance left and right to stay on the racing line</span>
+        <button class="action" id="restart-button" type="button">Ride again <span aria-hidden="true">↗</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen bike-viewer" id="bike-viewer" role="dialog" aria-modal="true" aria-labelledby="viewer-title" hidden>
+    <div class="viewer-topbar">
+      <div class="viewer-title">
+        <strong id="viewer-title">1390 · 360° view</strong>
+        <span>Drag to inspect the bike</span>
+      </div>
+      <button class="action secondary" id="close-bike-viewer" type="button">Back to the ride</button>
+    </div>
+    <div class="viewer-instructions">Drag to rotate · Scroll to zoom · Esc to close</div>
+  </section>
+
+  <aside class="replay-controls" id="crash-replay" aria-label="Crash highlights replay" hidden>
+    <span class="replay-label">Crash highlights · Third person</span>
+    <button class="action secondary" id="skip-replay" type="button">Skip</button>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./scripts/game.js"></script>
 </body>
 </html>
