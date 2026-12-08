@@ -17,7 +17,16 @@ const portfolioLines = [
   'LINKEDIN · GITHUB · BPSB97@GMAIL.COM'
 ];
 
-const MAX_SPEED_KMH = 299;
+const MAX_SPEED_KMH = 500;
+const START_SPEED_LIMIT_KMH = 435;
+const SPEED_LIMIT_STEP_KMH = 10;
+const SPEED_BURST_PER_LEVEL_KMH = 10;
+const BASE_ACCELERATION_KMH_PER_SECOND = 100;
+const ACCELERATION_STEP_KMH_PER_SECOND = 10;
+const MAX_ACCELERATION_LEVEL = 5;
+const SCORE_PER_DIFFICULTY_LEVEL = 500;
+const CURVE_PRESSURE_PER_LEVEL = .1;
+const REPLAY_SLOW_MOTION_RATE = .5;
 const BEST_SCORE_STORAGE_KEY = 'bps-race-day-best-score';
 const PUBLIC_PORTFOLIO_URL = 'https://psarz.github.io/';
 
@@ -52,6 +61,295 @@ function getPortfolioShareUrl() {
   return PUBLIC_PORTFOLIO_URL;
 }
 
+function drawScoreCardScene(context) {
+  const x = 88;
+  const y = 610;
+  const width = 904;
+  const height = 260;
+  const radius = 16;
+
+  context.save();
+  context.beginPath();
+  context.moveTo(x + radius, y);
+  context.arcTo(x + width, y, x + width, y + height, radius);
+  context.arcTo(x + width, y + height, x, y + height, radius);
+  context.arcTo(x, y + height, x, y, radius);
+  context.arcTo(x, y, x + width, y, radius);
+  context.closePath();
+  context.clip();
+
+  const sky = context.createLinearGradient(0, y, 0, y + height);
+  sky.addColorStop(0, '#9bb1b6');
+  sky.addColorStop(.58, '#607579');
+  sky.addColorStop(1, '#3f514d');
+  context.fillStyle = sky;
+  context.fillRect(x, y, width, height);
+
+  const sun = context.createRadialGradient(x + 760, y + 55, 2, x + 760, y + 55, 54);
+  sun.addColorStop(0, 'rgba(255, 202, 130, .72)');
+  sun.addColorStop(1, 'rgba(255, 202, 130, 0)');
+  context.fillStyle = sun;
+  context.fillRect(x + 700, y, 120, 115);
+
+  context.fillStyle = '#51615d';
+  context.beginPath();
+  context.moveTo(x, y + 150);
+  context.lineTo(x + 108, y + 68);
+  context.lineTo(x + 190, y + 143);
+  context.lineTo(x + 310, y + 48);
+  context.lineTo(x + 428, y + 145);
+  context.lineTo(x + 548, y + 79);
+  context.lineTo(x + 688, y + 153);
+  context.lineTo(x + 814, y + 66);
+  context.lineTo(x + width, y + 145);
+  context.lineTo(x + width, y + height);
+  context.lineTo(x, y + height);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = '#53674f';
+  context.beginPath();
+  context.moveTo(x, y + 164);
+  context.bezierCurveTo(x + 210, y + 128, x + 266, y + 189, x + 430, y + 163);
+  context.bezierCurveTo(x + 625, y + 128, x + 751, y + 185, x + width, y + 144);
+  context.lineTo(x + width, y + height);
+  context.lineTo(x, y + height);
+  context.closePath();
+  context.fill();
+
+  const road = new Path2D();
+  road.moveTo(x + 35, y + 282);
+  road.bezierCurveTo(x + 150, y + 188, x + 300, y + 190, x + 408, y + 204);
+  road.bezierCurveTo(x + 510, y + 216, x + 581, y + 224, x + 667, y + 174);
+  road.bezierCurveTo(x + 740, y + 130, x + 812, y + 130, x + 918, y + 165);
+  context.lineCap = 'round';
+  context.setLineDash([]);
+  context.lineWidth = 146;
+  context.strokeStyle = '#ece8dc';
+  context.stroke(road);
+  context.setLineDash([22, 18]);
+  context.lineWidth = 136;
+  context.strokeStyle = '#ff6500';
+  context.stroke(road);
+  context.setLineDash([]);
+  context.lineWidth = 120;
+  context.strokeStyle = '#292f32';
+  context.stroke(road);
+  context.setLineDash([18, 22]);
+  context.lineWidth = 4;
+  context.strokeStyle = 'rgba(245, 245, 242, .56)';
+  context.stroke(road);
+  context.setLineDash([]);
+
+  context.fillStyle = 'rgba(8, 11, 12, .48)';
+  context.beginPath();
+  context.ellipse(x + 754, y + 238, 154, 16, 0, 0, Math.PI * 2);
+  context.fill();
+
+  const drawWheel = (wheelX, wheelY) => {
+    context.fillStyle = '#111416';
+    context.beginPath();
+    context.arc(wheelX, wheelY, 38, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = '#596263';
+    context.lineWidth = 4;
+    context.beginPath();
+    context.arc(wheelX, wheelY, 34, 0, Math.PI * 2);
+    context.stroke();
+    context.strokeStyle = '#c2c8c6';
+    context.lineWidth = 4;
+    context.beginPath();
+    context.arc(wheelX, wheelY, 27, 0, Math.PI * 2);
+    context.stroke();
+    context.strokeStyle = '#899291';
+    context.lineWidth = 2;
+    for (let spoke = 0; spoke < 10; spoke += 1) {
+      const angle = spoke * Math.PI / 5;
+      context.beginPath();
+      context.moveTo(wheelX, wheelY);
+      context.lineTo(wheelX + Math.cos(angle) * 25, wheelY + Math.sin(angle) * 25);
+      context.stroke();
+    }
+    context.strokeStyle = '#a4acab';
+    context.lineWidth = 3;
+    context.beginPath();
+    context.arc(wheelX, wheelY, 18, 0, Math.PI * 2);
+    context.stroke();
+    context.fillStyle = '#d1d5d2';
+    context.beginPath();
+    context.arc(wheelX, wheelY, 6, 0, Math.PI * 2);
+    context.fill();
+  };
+
+  const rearWheelX = x + 645;
+  const frontWheelX = x + 854;
+  const wheelY = y + 208;
+  drawWheel(rearWheelX, wheelY);
+  drawWheel(frontWheelX, wheelY);
+
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  context.strokeStyle = '#252b2d';
+  context.lineWidth = 14;
+  context.beginPath();
+  context.moveTo(rearWheelX, wheelY);
+  context.lineTo(x + 754, y + 181);
+  context.lineTo(x + 814, y + 151);
+  context.lineTo(frontWheelX - 8, wheelY - 4);
+  context.stroke();
+
+  context.strokeStyle = '#d15a08';
+  context.lineWidth = 5;
+  context.beginPath();
+  context.moveTo(rearWheelX + 4, wheelY - 3);
+  context.lineTo(x + 748, y + 174);
+  context.lineTo(x + 789, y + 190);
+  context.lineTo(x + 814, y + 151);
+  context.lineTo(x + 741, y + 151);
+  context.lineTo(rearWheelX + 4, wheelY - 3);
+  context.moveTo(x + 741, y + 151);
+  context.lineTo(x + 748, y + 174);
+  context.closePath();
+  context.stroke();
+
+  context.fillStyle = '#353c3e';
+  context.beginPath();
+  context.moveTo(x + 731, y + 165);
+  context.lineTo(x + 775, y + 160);
+  context.lineTo(x + 795, y + 188);
+  context.lineTo(x + 773, y + 198);
+  context.lineTo(x + 738, y + 188);
+  context.closePath();
+  context.fill();
+  context.strokeStyle = '#687172';
+  context.lineWidth = 3;
+  for (let fin = 0; fin < 4; fin += 1) {
+    context.beginPath();
+    context.moveTo(x + 741, y + 173 + fin * 5);
+    context.lineTo(x + 778, y + 169 + fin * 5);
+    context.stroke();
+  }
+
+  context.strokeStyle = '#9da6a5';
+  context.lineWidth = 9;
+  context.beginPath();
+  context.moveTo(x + 778, y + 182);
+  context.lineTo(x + 828, y + 186);
+  context.lineTo(x + 842, y + 196);
+  context.stroke();
+  context.strokeStyle = '#e0e3de';
+  context.lineWidth = 3;
+  context.beginPath();
+  context.moveTo(x + 786, y + 180);
+  context.lineTo(x + 827, y + 183);
+  context.stroke();
+
+  context.fillStyle = '#171b1d';
+  context.beginPath();
+  context.moveTo(x + 682, y + 141);
+  context.lineTo(x + 706, y + 132);
+  context.lineTo(x + 742, y + 137);
+  context.lineTo(x + 756, y + 149);
+  context.lineTo(x + 709, y + 154);
+  context.closePath();
+  context.fill();
+
+  const tank = context.createLinearGradient(x + 742, y + 130, x + 824, y + 175);
+  tank.addColorStop(0, '#ff8731');
+  tank.addColorStop(.55, '#ff6500');
+  tank.addColorStop(1, '#cb4100');
+  context.fillStyle = tank;
+  context.beginPath();
+  context.moveTo(x + 735, y + 146);
+  context.lineTo(x + 755, y + 130);
+  context.lineTo(x + 797, y + 126);
+  context.lineTo(x + 824, y + 144);
+  context.lineTo(x + 815, y + 166);
+  context.lineTo(x + 784, y + 174);
+  context.lineTo(x + 746, y + 164);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = '#d94a00';
+  context.beginPath();
+  context.moveTo(x + 747, y + 159);
+  context.lineTo(x + 780, y + 169);
+  context.lineTo(x + 773, y + 185);
+  context.lineTo(x + 737, y + 177);
+  context.closePath();
+  context.fill();
+  context.strokeStyle = 'rgba(255, 215, 176, .8)';
+  context.lineWidth = 3;
+  context.beginPath();
+  context.moveTo(x + 757, y + 135);
+  context.lineTo(x + 791, y + 132);
+  context.lineTo(x + 806, y + 145);
+  context.stroke();
+
+  context.fillStyle = '#161a1c';
+  context.beginPath();
+  context.moveTo(x + 808, y + 142);
+  context.lineTo(x + 837, y + 137);
+  context.lineTo(x + 860, y + 151);
+  context.lineTo(x + 852, y + 178);
+  context.lineTo(x + 820, y + 173);
+  context.closePath();
+  context.fill();
+  context.fillStyle = '#eef1eb';
+  context.beginPath();
+  context.moveTo(x + 845, y + 153);
+  context.lineTo(x + 857, y + 156);
+  context.lineTo(x + 850, y + 165);
+  context.lineTo(x + 841, y + 162);
+  context.closePath();
+  context.fill();
+  context.fillStyle = '#ff6500';
+  context.beginPath();
+  context.moveTo(x + 831, y + 164);
+  context.lineTo(x + 849, y + 169);
+  context.lineTo(x + 842, y + 184);
+  context.lineTo(x + 821, y + 181);
+  context.closePath();
+  context.fill();
+
+  context.strokeStyle = '#1b2022';
+  context.lineWidth = 13;
+  context.beginPath();
+  context.moveTo(x + 818, y + 149);
+  context.lineTo(frontWheelX - 5, wheelY - 4);
+  context.moveTo(x + 828, y + 148);
+  context.lineTo(frontWheelX + 3, wheelY - 1);
+  context.stroke();
+  context.strokeStyle = '#bbc2c0';
+  context.lineWidth = 4;
+  context.beginPath();
+  context.moveTo(x + 819, y + 151);
+  context.lineTo(frontWheelX - 5, wheelY - 4);
+  context.moveTo(x + 829, y + 150);
+  context.lineTo(frontWheelX + 3, wheelY - 1);
+  context.stroke();
+
+  context.strokeStyle = '#171b1d';
+  context.lineWidth = 7;
+  context.beginPath();
+  context.moveTo(x + 814, y + 142);
+  context.lineTo(x + 829, y + 126);
+  context.lineTo(x + 852, y + 129);
+  context.moveTo(x + 831, y + 132);
+  context.lineTo(x + 824, y + 122);
+  context.stroke();
+  context.fillStyle = 'rgba(31, 39, 42, .88)';
+  context.beginPath();
+  context.moveTo(x + 829, y + 136);
+  context.lineTo(x + 835, y + 112);
+  context.lineTo(x + 850, y + 119);
+  context.lineTo(x + 853, y + 140);
+  context.closePath();
+  context.fill();
+
+  context.restore();
+}
+
 function createScoreShareImage(score) {
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
@@ -84,6 +382,8 @@ function createScoreShareImage(score) {
   context.font = '800 31px Arial, sans-serif';
   context.fillText('POINTS  ·  CAN YOU BEAT IT?', 92, 552);
 
+  drawScoreCardScene(context);
+
   context.fillStyle = '#c1c4c5';
   context.font = '600 26px Arial, sans-serif';
   context.fillText('RIDE THE PORTFOLIO. MEET THE ENGINEER.', 88, 912);
@@ -110,6 +410,17 @@ function downloadScoreShareImage(image) {
   downloadLink.click();
   downloadLink.remove();
   window.setTimeout(() => URL.revokeObjectURL(imageUrl), 1000);
+}
+
+function canShareScoreCard(image) {
+  if (typeof navigator.share !== 'function') return false;
+  if (typeof navigator.canShare !== 'function') return true;
+  try {
+    return navigator.canShare({ files: [image] });
+  } catch (error) {
+    console.error('Unable to check score-card sharing support.', error);
+    return false;
+  }
 }
 
 const colors = {
@@ -268,8 +579,8 @@ function setAdvertisementLine(board, line, number) {
   board.number = number;
 }
 
-function setDashboardSpeed(dashboard, speed) {
-  if (dashboard.displayedSpeed === speed) return;
+function setDashboardSpeed(dashboard, speed, speedLimit = MAX_SPEED_KMH) {
+  if (dashboard.displayedSpeed === speed && dashboard.displayedSpeedLimit === speedLimit) return;
   const { context, texture, canvas } = dashboard;
   context.fillStyle = '#101416';
   context.fillRect(0, 0, canvas.width, canvas.height);
@@ -280,7 +591,7 @@ function setDashboardSpeed(dashboard, speed) {
   context.fillText('BPS  /  SPEED', 15, 36);
   context.textAlign = 'right';
   context.font = '700 16px Arial, sans-serif';
-  context.fillText(`MAX ${MAX_SPEED_KMH}`, 240, 36);
+  context.fillText(`MAX ${speedLimit}`, 240, 36);
   context.textAlign = 'left';
   context.fillStyle = '#ff6500';
   context.font = '900 62px Arial, sans-serif';
@@ -290,6 +601,7 @@ function setDashboardSpeed(dashboard, speed) {
   context.fillText('KM/H', 148, 101);
   texture.needsUpdate = true;
   dashboard.displayedSpeed = speed;
+  dashboard.displayedSpeedLimit = speedLimit;
 }
 
 function createAvatar(scene) {
@@ -523,9 +835,10 @@ function createAvatar(scene) {
     canvas: dashboardCanvas,
     context: dashboardContext,
     texture: dashboardTexture,
-    displayedSpeed: null
+    displayedSpeed: null,
+    displayedSpeedLimit: null
   };
-  setDashboardSpeed(dashboard, 0);
+  setDashboardSpeed(dashboard, 0, START_SPEED_LIMIT_KMH);
   const dashboardFace = new THREE.Mesh(
     new THREE.PlaneGeometry(.31, .155),
     new THREE.MeshBasicMaterial({ map: dashboardTexture })
@@ -886,6 +1199,10 @@ export function createPortfolioGame() {
   const bikeViewerCamera = new THREE.PerspectiveCamera(43, window.innerWidth / window.innerHeight, .1, 40);
   const keys = new Set();
   const touchKeys = new Set();
+  let gyroSteeringEnabled = false;
+  let gyroSteeringTarget = 0;
+  let gyroSteering = 0;
+  let gyroNeutralAngle = null;
   const clock = new THREE.Clock();
   const bikeViewerTarget = new THREE.Vector3(0, 1.03, -.48);
   const replayCameraOffset = new THREE.Vector3();
@@ -898,6 +1215,7 @@ export function createPortfolioGame() {
   let lateralOffset = 0;
   let vehicleSpeedKmh = 0;
   let raceScore = 0;
+  let difficultyLevel = 0;
   let bestScore = readBestScore();
   let distanceKm = 0;
   let wasOffRoad = false;
@@ -911,6 +1229,7 @@ export function createPortfolioGame() {
   let replayElapsed = 0;
   let replayDuration = 0;
   let replayFrameIndex = 0;
+  let replaySlowMotionStart = 0;
   const replayFrames = [];
   let nextBoardNumber = 0;
   let started = false;
@@ -936,11 +1255,22 @@ export function createPortfolioGame() {
   const finalDistance = document.querySelector('#final-distance');
   const restartButton = document.querySelector('#restart-button');
   const shareInstagramButton = document.querySelector('#share-instagram');
-  const shareFacebookLink = document.querySelector('#share-facebook');
+  const shareFacebookButton = document.querySelector('#share-facebook');
   const shareStatus = document.querySelector('#share-status');
+  const gyroToggle = document.querySelector('#gyro-toggle');
   const gameCanvas = document.querySelector('#game-canvas');
 
   const REPLAY_SECONDS = 6.5;
+  const REPLAY_CAMERA_FOV = 58;
+
+  function getSpeedLimitKmh() {
+    return Math.min(MAX_SPEED_KMH, START_SPEED_LIMIT_KMH + difficultyLevel * SPEED_LIMIT_STEP_KMH);
+  }
+
+  function getAccelerationKmhPerSecond() {
+    return BASE_ACCELERATION_KMH_PER_SECOND
+      + Math.min(difficultyLevel, MAX_ACCELERATION_LEVEL) * ACCELERATION_STEP_KMH_PER_SECOND;
+  }
 
   function keepDialogFocus(dialog) {
     dialog.addEventListener('keydown', (event) => {
@@ -968,6 +1298,59 @@ export function createPortfolioGame() {
     toastTimeout = setTimeout(() => toast.classList.remove('is-visible'), 2200);
   }
 
+  function handleDeviceOrientation(event) {
+    if (!gyroSteeringEnabled || !Number.isFinite(event.gamma)) return;
+    if (gyroNeutralAngle === null) {
+      gyroNeutralAngle = event.gamma;
+      return;
+    }
+    gyroSteeringTarget = THREE.MathUtils.clamp((event.gamma - gyroNeutralAngle) / 22, -1, 1);
+  }
+
+  async function toggleGyroSteering() {
+    if (gyroSteeringEnabled) {
+      gyroSteeringEnabled = false;
+      gyroSteeringTarget = 0;
+      gyroSteering = 0;
+      gyroNeutralAngle = null;
+      window.removeEventListener('deviceorientation', handleDeviceOrientation);
+      gyroToggle.setAttribute('aria-pressed', 'false');
+      gyroToggle.setAttribute('aria-label', 'Enable tilt steering');
+      gyroToggle.textContent = 'Gyro · Off';
+      showToast('Tilt steering off. Use the arrows to steer.');
+      return;
+    }
+
+    const orientationApi = window.DeviceOrientationEvent;
+    if (!orientationApi) {
+      showToast('Tilt steering is not supported on this device. Use the arrows.');
+      return;
+    }
+
+    if (typeof orientationApi.requestPermission === 'function') {
+      try {
+        const permission = await orientationApi.requestPermission();
+        if (permission !== 'granted') {
+          showToast('Motion access was not granted. Use the arrows to steer.');
+          return;
+        }
+      } catch (error) {
+        console.error('Unable to request motion access for tilt steering.', error);
+        showToast('Could not enable tilt steering. Check motion permissions.');
+        return;
+      }
+    }
+
+    gyroSteeringEnabled = true;
+    gyroSteeringTarget = 0;
+    gyroNeutralAngle = null;
+    window.addEventListener('deviceorientation', handleDeviceOrientation, { passive: true });
+    gyroToggle.setAttribute('aria-pressed', 'true');
+    gyroToggle.setAttribute('aria-label', 'Disable tilt steering');
+    gyroToggle.textContent = 'Gyro · On';
+    showToast('Tilt steering on. Hold level, then tilt left or right.');
+  }
+
   function startCrash() {
     if (crashing || gameOver) return;
     crashing = true;
@@ -987,7 +1370,9 @@ export function createPortfolioGame() {
       heading: avatar.group.rotation.y,
       bikeRotation: [avatar.bike.rotation.x, avatar.bike.rotation.y, avatar.bike.rotation.z],
       wheelRotations: avatar.wheels.map((wheel) => wheel.rotation.x),
-      speed: Math.round(Math.abs(vehicleSpeedKmh))
+      speed: Math.round(Math.abs(vehicleSpeedKmh)),
+      speedLimit: getSpeedLimitKmh(),
+      crashing
     });
     const earliestTime = replayClock - REPLAY_SECONDS;
     while (replayFrames.length > 2 && replayFrames[1].time < earliestTime) replayFrames.shift();
@@ -1015,11 +1400,6 @@ export function createPortfolioGame() {
     gameOver = true;
     finalScore.textContent = scoreValue.textContent;
     finalDistance.textContent = `${distanceValue.textContent} km`;
-    const shareUrl = getPortfolioShareUrl();
-    const facebookUrl = new URL('https://www.facebook.com/sharer/sharer.php');
-    facebookUrl.searchParams.set('u', shareUrl);
-    facebookUrl.searchParams.set('quote', scoreShareMessage(bestScore));
-    shareFacebookLink.href = facebookUrl.href;
     gameOverScreen.hidden = false;
     restartButton.focus();
   }
@@ -1035,17 +1415,7 @@ export function createPortfolioGame() {
       return;
     }
 
-    let canShareImage = typeof navigator.share === 'function';
-    if (canShareImage && typeof navigator.canShare === 'function') {
-      try {
-        canShareImage = navigator.canShare({ files: [scoreImage] });
-      } catch (error) {
-        console.error('Unable to check score-card sharing support.', error);
-        canShareImage = false;
-      }
-    }
-
-    if (canShareImage) {
+    if (canShareScoreCard(scoreImage)) {
       try {
         navigator.share({
           files: [scoreImage],
@@ -1067,6 +1437,45 @@ export function createPortfolioGame() {
     downloadInstagramCard(scoreImage);
   }
 
+  async function sharePersonalBestOnFacebook() {
+    shareStatus.textContent = '';
+    let scoreImage;
+    try {
+      scoreImage = createScoreShareImage(bestScore);
+    } catch (error) {
+      console.error('Unable to create the personal-best score card.', error);
+      shareStatus.textContent = 'Could not create your score card. Please try sharing again.';
+      return;
+    }
+
+    if (canShareScoreCard(scoreImage)) {
+      try {
+        await navigator.share({
+          files: [scoreImage],
+          title: 'My personal best · Race Day Portfolio',
+          text: `${scoreShareMessage(bestScore)} ${getPortfolioShareUrl()}`
+        });
+        shareStatus.textContent = 'Share sheet opened. Choose Facebook to share the score card and portfolio link.';
+        return;
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+        console.error('Unable to share the score card from this browser.', error);
+      }
+    }
+
+    try {
+      downloadScoreShareImage(scoreImage);
+      const facebookUrl = new URL('https://www.facebook.com/sharer/sharer.php');
+      facebookUrl.searchParams.set('u', getPortfolioShareUrl());
+      facebookUrl.searchParams.set('quote', scoreShareMessage(bestScore));
+      window.open(facebookUrl.href, '_blank', 'noopener,noreferrer');
+      shareStatus.textContent = 'Score card downloaded. Attach the PNG in Facebook to share it with the portfolio link.';
+    } catch (error) {
+      console.error('Unable to prepare the Facebook score-card share.', error);
+      shareStatus.textContent = 'Could not prepare your Facebook post. Please try sharing again.';
+    }
+  }
+
   function downloadInstagramCard(scoreImage) {
     try {
       downloadScoreShareImage(scoreImage);
@@ -1085,12 +1494,18 @@ export function createPortfolioGame() {
     replaying = true;
     replayElapsed = 0;
     replayFrameIndex = 0;
-    replayDuration = replayFrames[replayFrames.length - 1].time - replayFrames[0].time;
+    const firstFrameTime = replayFrames[0].time;
+    const lastFrameTime = replayFrames[replayFrames.length - 1].time;
+    const firstCrashFrame = replayFrames.find((frame) => frame.crashing);
+    replaySlowMotionStart = firstCrashFrame ? firstCrashFrame.time : lastFrameTime;
+    const normalDuration = replaySlowMotionStart - firstFrameTime;
+    const slowMotionDuration = (lastFrameTime - replaySlowMotionStart) / REPLAY_SLOW_MOTION_RATE;
+    replayDuration = normalDuration + slowMotionDuration;
     avatar.body.visible = true;
     avatar.head.visible = true;
     avatar.bike.getObjectByName('firstPersonHands').visible = false;
     crashReplayControls.hidden = false;
-    camera.fov = 64;
+    camera.fov = REPLAY_CAMERA_FOV;
     camera.updateProjectionMatrix();
   }
 
@@ -1101,7 +1516,12 @@ export function createPortfolioGame() {
 
   function updateCrashReplay(delta) {
     replayElapsed = Math.min(replayDuration, replayElapsed + delta);
-    const targetTime = replayFrames[0].time + replayElapsed;
+    const replayStartTime = replayFrames[0].time;
+    const slowMotionStartElapsed = replaySlowMotionStart - replayStartTime;
+    const targetTime = replayElapsed <= slowMotionStartElapsed
+      ? replayStartTime + replayElapsed
+      : replaySlowMotionStart
+        + (replayElapsed - slowMotionStartElapsed) * REPLAY_SLOW_MOTION_RATE;
     while (
       replayFrameIndex < replayFrames.length - 2
       && replayFrames[replayFrameIndex + 1].time < targetTime
@@ -1127,7 +1547,8 @@ export function createPortfolioGame() {
       wheel.rotation.x = interpolateAngle(from.wheelRotations[index], to.wheelRotations[index], amount);
     });
     speedValue.textContent = String(Math.round(THREE.MathUtils.lerp(from.speed, to.speed, amount))).padStart(3, '0');
-    setDashboardSpeed(avatar.dashboard, Number(speedValue.textContent));
+    const speedLimit = Math.round(THREE.MathUtils.lerp(from.speedLimit, to.speedLimit, amount));
+    setDashboardSpeed(avatar.dashboard, Number(speedValue.textContent), speedLimit);
 
     if (replayElapsed >= replayDuration) finishCrashReplay();
   }
@@ -1141,6 +1562,20 @@ export function createPortfolioGame() {
     if (active && offRoad) raceScore = Math.max(0, raceScore - 180 * delta);
     else if (active) raceScore += travelledKm * 1000;
 
+    let difficultyIncreased = false;
+    const reachedDifficultyLevel = Math.floor(raceScore / SCORE_PER_DIFFICULTY_LEVEL);
+    if (active && reachedDifficultyLevel > difficultyLevel) {
+      const newLevels = reachedDifficultyLevel - difficultyLevel;
+      difficultyLevel = reachedDifficultyLevel;
+      if (vehicleSpeedKmh > 0) {
+        vehicleSpeedKmh = Math.min(
+          getSpeedLimitKmh(),
+          vehicleSpeedKmh + newLevels * SPEED_BURST_PER_LEVEL_KMH
+        );
+      }
+      difficultyIncreased = true;
+    }
+
     const displayedScore = String(Math.floor(raceScore)).padStart(6, '0');
     if (scoreValue.textContent !== displayedScore) scoreValue.textContent = displayedScore;
     const displayedDistance = distanceKm.toFixed(2);
@@ -1151,6 +1586,9 @@ export function createPortfolioGame() {
       trackStatus.classList.toggle('is-offroad', offRoad);
       if (active) showToast(offRoad ? 'Off track — score is draining.' : 'Back on track — score is building.');
       wasOffRoad = offRoad;
+    }
+    if (difficultyIncreased) {
+      showToast(`Difficulty up · Level ${difficultyLevel + 1} · Max ${getSpeedLimitKmh()} km/h`);
     }
   }
 
@@ -1183,12 +1621,14 @@ export function createPortfolioGame() {
     replayElapsed = 0;
     replayDuration = 0;
     replayFrameIndex = 0;
+    replaySlowMotionStart = 0;
     replayFrames.length = 0;
     crashReplayControls.hidden = true;
     offRoadDuration = 0;
     lateralOffset = 0;
     vehicleSpeedKmh = 0;
     raceScore = 0;
+    difficultyLevel = 0;
     distanceKm = 0;
     wasOffRoad = false;
     nextBoardNumber = 0;
@@ -1207,7 +1647,7 @@ export function createPortfolioGame() {
     boardCounter.textContent = '01';
     trackStatus.textContent = 'ON TRACK';
     trackStatus.classList.remove('is-offroad');
-    setDashboardSpeed(avatar.dashboard, 0);
+    setDashboardSpeed(avatar.dashboard, 0, getSpeedLimitKmh());
     toast.classList.remove('is-visible');
     toast.textContent = '';
     clearTimeout(toastTimeout);
@@ -1229,6 +1669,7 @@ export function createPortfolioGame() {
   restartButton.addEventListener('click', restartRace);
   skipReplayButton.addEventListener('click', finishCrashReplay);
   shareInstagramButton.addEventListener('click', sharePersonalBestOnInstagram);
+  shareFacebookButton.addEventListener('click', sharePersonalBestOnFacebook);
 
   helpButton.addEventListener('click', () => {
     if (crashing || replaying || gameOver) return;
@@ -1336,6 +1777,9 @@ export function createPortfolioGame() {
   window.addEventListener('blur', () => {
     keys.clear();
     touchKeys.clear();
+    gyroSteeringTarget = 0;
+    gyroSteering = 0;
+    gyroNeutralAngle = null;
   });
   const releaseTouchMovement = () => touchKeys.clear();
   window.addEventListener('pointerup', releaseTouchMovement, true);
@@ -1358,10 +1802,11 @@ export function createPortfolioGame() {
       button.addEventListener(type, () => touchKeys.delete(key));
     });
   });
+  gyroToggle.addEventListener('click', toggleGyroSteering);
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
-    camera.fov = replaying ? 64 : window.innerWidth < 680 ? 80 : 76;
+    camera.fov = replaying ? REPLAY_CAMERA_FOV : window.innerWidth < 680 ? 80 : 76;
     camera.updateProjectionMatrix();
     bikeViewerCamera.aspect = window.innerWidth / window.innerHeight;
     bikeViewerCamera.updateProjectionMatrix();
@@ -1374,10 +1819,14 @@ export function createPortfolioGame() {
   const firstPersonOffset = new THREE.Vector3();
 
   function updateAvatar(delta, moveX, moveZ, active) {
+    const speedLimit = getSpeedLimitKmh();
     if (!active) {
       vehicleSpeedKmh = 0;
     } else if (moveZ < 0) {
-      vehicleSpeedKmh = Math.min(MAX_SPEED_KMH, vehicleSpeedKmh + 100 * -moveZ * delta);
+      vehicleSpeedKmh = Math.min(
+        speedLimit,
+        vehicleSpeedKmh + getAccelerationKmhPerSecond() * -moveZ * delta
+      );
     } else if (moveZ > 0) {
       vehicleSpeedKmh = Math.max(-60, vehicleSpeedKmh - 180 * moveZ * delta);
     } else if (vehicleSpeedKmh > 0) {
@@ -1386,14 +1835,15 @@ export function createPortfolioGame() {
       vehicleSpeedKmh = Math.min(0, vehicleSpeedKmh + 42 * delta);
     }
 
-    const speed = Math.min(MAX_SPEED_KMH, Math.round(Math.abs(vehicleSpeedKmh)));
+    const speed = Math.min(speedLimit, Math.round(Math.abs(vehicleSpeedKmh)));
     speedValue.textContent = String(speed).padStart(3, '0');
-    setDashboardSpeed(avatar.dashboard, speed);
+    setDashboardSpeed(avatar.dashboard, speed, speedLimit);
     if (active) {
       const previousZ = avatar.group.position.z;
       avatar.group.position.z -= vehicleSpeedKmh / 13 * delta;
-      lateralOffset -= trackCenterX(avatar.group.position.z) - trackCenterX(previousZ);
-      const steeringSpeed = 2 + Math.abs(vehicleSpeedKmh) / MAX_SPEED_KMH * 7;
+      const curvePressure = 1 + difficultyLevel * CURVE_PRESSURE_PER_LEVEL;
+      lateralOffset -= (trackCenterX(avatar.group.position.z) - trackCenterX(previousZ)) * curvePressure;
+      const steeringSpeed = 2 + Math.abs(vehicleSpeedKmh) / speedLimit * 7;
       lateralOffset += moveX * steeringSpeed * delta;
     }
     avatar.group.position.x = trackCenterX(avatar.group.position.z) + lateralOffset;
@@ -1428,6 +1878,10 @@ export function createPortfolioGame() {
     if (gameActive) {
       if (keys.has('a') || keys.has('arrowleft') || touchKeys.has('a')) moveX -= 1;
       if (keys.has('d') || keys.has('arrowright') || touchKeys.has('d')) moveX += 1;
+      if (gyroSteeringEnabled) {
+        gyroSteering = THREE.MathUtils.damp(gyroSteering, gyroSteeringTarget, 8, delta);
+        if (moveX === 0) moveX = gyroSteering;
+      }
       if (keys.has('w') || keys.has('arrowup') || touchKeys.has('w')) moveZ -= 1;
       if (keys.has('s') || keys.has('arrowdown') || touchKeys.has('s')) moveZ += 1;
       const length = Math.hypot(moveX, moveZ) || 1;
@@ -1458,18 +1912,18 @@ export function createPortfolioGame() {
       renderer.render(bikeViewerScene, bikeViewerCamera);
     } else if (replaying || (gameOver && crashing)) {
       const heading = avatar.group.rotation.y;
-      replayCameraOffset.set(0, 3.25, 8.2).applyAxisAngle(THREE.Object3D.DEFAULT_UP, heading);
+      replayCameraOffset.set(2.2, 2.5, 6.2).applyAxisAngle(THREE.Object3D.DEFAULT_UP, heading);
       cameraTarget.set(
         avatar.group.position.x + replayCameraOffset.x,
-        avatar.group.position.y + 3.25,
+        avatar.group.position.y + replayCameraOffset.y,
         avatar.group.position.z + replayCameraOffset.z
       );
       replayLookTarget.set(
-        avatar.group.position.x,
-        avatar.group.position.y + .85,
-        avatar.group.position.z
+        avatar.group.position.x - Math.sin(heading) * 1.4,
+        avatar.group.position.y + .95,
+        avatar.group.position.z - Math.cos(heading) * 1.4
       );
-      camera.position.lerp(cameraTarget, 1 - Math.exp(-delta * 4.5));
+      camera.position.lerp(cameraTarget, 1 - Math.exp(-delta * 6));
       camera.lookAt(replayLookTarget);
       renderer.render(scene, camera);
     } else {

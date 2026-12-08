@@ -118,7 +118,7 @@
     }
 
     .icon-button:hover { background: rgba(18, 20, 22, .84); transform: translateY(-1px); }
-    .icon-button:focus-visible, .action:focus-visible, .dpad button:focus-visible { outline: 2px solid #fff3be; outline-offset: 3px; }
+    .icon-button:focus-visible, .action:focus-visible, .dpad button:focus-visible, .steering-controls button:focus-visible, .gyro-toggle:focus-visible { outline: 2px solid #fff3be; outline-offset: 3px; }
     #bike-viewer-button { width: 48px; font-size: 11px; font-weight: 800; letter-spacing: .04em; }
 
     .progress {
@@ -362,7 +362,7 @@
 
     .dpad {
       display: none;
-      grid-template: repeat(2, 44px) / repeat(3, 44px);
+      grid-template: repeat(2, 44px) / 44px;
       gap: 5px;
       pointer-events: auto;
       touch-action: none;
@@ -370,7 +370,7 @@
       -webkit-user-select: none;
     }
 
-    .dpad button {
+    .dpad button, .steering-controls button {
       border: 1px solid rgba(255,255,255,.26);
       border-radius: 6px;
       color: white;
@@ -381,10 +381,58 @@
       touch-action: none;
     }
 
-    .dpad [data-move="forward"] { grid-area: 1 / 2; }
-    .dpad [data-move="left"] { grid-area: 2 / 1; }
-    .dpad [data-move="back"] { grid-area: 2 / 2; }
-    .dpad [data-move="right"] { grid-area: 2 / 3; }
+    .steering-controls {
+      position: fixed;
+      z-index: 3;
+      left: 50%;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      display: none;
+      gap: 8px;
+      transform: translateX(-50%);
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    .steering-controls button {
+      width: 52px;
+      height: 52px;
+      font-size: 22px;
+    }
+
+    .mobile-controls {
+      position: fixed;
+      z-index: 3;
+      right: max(14px, env(safe-area-inset-right));
+      bottom: max(14px, env(safe-area-inset-bottom));
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .gyro-toggle {
+      width: 82px;
+      min-height: 32px;
+      padding: 0 4px;
+      border: 1px solid rgba(255,255,255,.26);
+      border-radius: 6px;
+      color: var(--paper);
+      background: rgba(18, 20, 22, .82);
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    .gyro-toggle[aria-pressed="true"] {
+      border-color: var(--orange);
+      color: #ff9a5c;
+    }
+
+    .dpad [data-move="forward"] { grid-area: 1 / 1; }
+    .dpad [data-move="back"] { grid-area: 2 / 1; }
 
     .toast {
       position: fixed;
@@ -480,14 +528,18 @@
       .speed-readout { gap: 2px; padding: 0 3px; }
       .speed-readout strong { font-size: 17px; }
       .speed-readout span { font-size: 7px; }
-      .bottom-bar { align-items: flex-end; }
+      .bottom-bar { align-items: flex-end; padding-bottom: 90px; }
       .ride-panel { max-width: 190px; }
       .ride-hint { max-width: 190px; padding: 9px 10px; font-size: 8px; }
       .race-stats { gap: 5px 9px; padding: 7px 8px; font-size: 8px; }
       .race-stats strong { font-size: 10px; }
       .location { display: none; }
+      .ride-panel { min-width: 0; }
+      .ride-hint { max-width: 100%; }
+      .mobile-controls { display: flex; align-items: center; }
       .dpad { display: grid; }
-      .toast { bottom: 116px; }
+      .steering-controls { display: flex; }
+      .toast { bottom: max(240px, calc(env(safe-area-inset-bottom) + 220px)); }
       .replay-controls { top: max(84px, calc(env(safe-area-inset-top) + 58px)); gap: 8px; }
       .replay-label { font-size: 8px; letter-spacing: .08em; }
       .card-footer { align-items: flex-start; flex-direction: column-reverse; }
@@ -548,13 +600,19 @@
         </div>
       </div>
       <div class="location" id="location-label">Mountain circuit · Endless run</div>
-      <div class="dpad" aria-label="Touch riding controls">
-        <button type="button" data-move="forward" aria-label="Ride forward">↑</button>
-        <button type="button" data-move="left" aria-label="Steer left">←</button>
-        <button type="button" data-move="back" aria-label="Ride backward">↓</button>
-        <button type="button" data-move="right" aria-label="Steer right">→</button>
-      </div>
     </footer>
+  </div>
+
+  <div class="mobile-controls" role="group" aria-label="Mobile riding controls">
+    <button class="gyro-toggle" id="gyro-toggle" type="button" aria-pressed="false" aria-label="Enable tilt steering">Gyro · Off</button>
+    <div class="dpad" role="group" aria-label="Throttle and brake controls">
+      <button type="button" data-move="forward" aria-label="Ride forward">↑</button>
+      <button type="button" data-move="back" aria-label="Ride backward">↓</button>
+    </div>
+  </div>
+  <div class="steering-controls" role="group" aria-label="Left and right steering">
+    <button type="button" data-move="left" aria-label="Steer left">←</button>
+    <button type="button" data-move="right" aria-label="Steer right">→</button>
   </div>
 
   <section class="screen" id="welcome-screen" aria-labelledby="welcome-title">
@@ -587,10 +645,10 @@
       <p class="card-kicker">Race briefing</p>
       <h2 id="help-title">How to ride</h2>
       <div class="card-copy">
-        <p>Use <strong>W A S D</strong> or the arrow keys to ride. On a phone, use the arrows in the lower-right corner.</p>
+        <p>Use <strong>W A S D</strong> or the arrow keys to ride. On a phone, steer with the left/right buttons at the bottom center and use the right-side buttons to accelerate or brake. You can also enable tilt steering.</p>
         <p>The road keeps going. Each overhead board carries the next line of my portfolio, from career highlights to skills and contact links.</p>
-        <p>Hold forward to accelerate up to <strong>299 km/h</strong>. Release to coast; hold back to brake or reverse.</p>
-        <p>Steer through bends to stay on the asphalt. On-road distance earns points; off-road riding drains them, and staying off track too long ends the run.</p>
+        <p>Hold forward to accelerate. Your speed limit starts at <strong>435 km/h</strong> and climbs toward <strong>500 km/h</strong> as you gain difficulty levels; acceleration and track motion rise with it. Release to coast; hold back to brake or reverse.</p>
+        <p>Steer through bends to stay on the asphalt. Every 500 points, cornering pressure increases, so you'll need to steer more actively. On-road distance earns points; off-road riding drains them, and staying off track too long ends the run.</p>
         <p>The third-person crash replay starts automatically after a fall. Skip it with the button or Escape.</p>
         <p>Select <strong>360°</strong> to pause and inspect the motorcycle. Drag to rotate it and scroll to zoom.</p>
       </div>
@@ -615,7 +673,7 @@
       </div>
       <div class="share-actions" aria-label="Share your personal best">
         <button class="action secondary" id="share-instagram" type="button" aria-label="Share your personal best on Instagram">Instagram ↗</button>
-        <a class="action secondary" id="share-facebook" href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Share your personal best on Facebook">Facebook ↗</a>
+        <button class="action secondary" id="share-facebook" type="button" aria-label="Share your personal best on Facebook with the score card and portfolio link">Facebook ↗</button>
       </div>
       <p class="share-status" id="share-status" role="status" aria-live="polite"></p>
       <div class="card-footer">
@@ -637,7 +695,7 @@
   </section>
 
   <aside class="replay-controls" id="crash-replay" aria-label="Crash highlights replay" hidden>
-    <span class="replay-label">Crash highlights · Third person</span>
+    <span class="replay-label">Crash replay · Third person · Slow-mo fall</span>
     <button class="action secondary" id="skip-replay" type="button">Skip</button>
   </aside>
 
