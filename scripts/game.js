@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=32';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=32';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=42';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=42';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -630,29 +630,8 @@ function setAdvertisementLine(board, line, number) {
   board.number = number;
 }
 
-function setDashboardSpeed(dashboard, speed, speedLimit = MAX_SPEED_KMH) {
-  if (dashboard.displayedSpeed === speed && dashboard.displayedSpeedLimit === speedLimit) return;
-  const { context, texture, canvas } = dashboard;
-  context.fillStyle = '#101416';
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.fillStyle = '#ff6500';
-  context.fillRect(0, 0, canvas.width, 8);
-  context.fillStyle = '#d7dcda';
-  context.font = '700 22px Arial, sans-serif';
-  context.fillText('BPS  /  SPEED', 15, 36);
-  context.textAlign = 'right';
-  context.font = '700 16px Arial, sans-serif';
-  context.fillText(`MAX ${speedLimit}`, 240, 36);
-  context.textAlign = 'left';
-  context.fillStyle = '#ff6500';
-  context.font = '900 62px Arial, sans-serif';
-  context.fillText(String(speed).padStart(3, '0'), 15, 105);
-  context.fillStyle = '#eef1ef';
-  context.font = '700 20px Arial, sans-serif';
-  context.fillText('KM/H', 148, 101);
-  texture.needsUpdate = true;
-  dashboard.displayedSpeed = speed;
-  dashboard.displayedSpeedLimit = speedLimit;
+function setDashboardSpeed(motorcycle, speed, speedLimit = MAX_SPEED_KMH) {
+  motorcycle?.setDashboardSpeed(speed, speedLimit);
 }
 
 function createInlineFourEngineSound() {
@@ -704,28 +683,9 @@ function createAvatar(scene, styleId = 'streetfighter', existingGroup = null) {
   motorcycle.head.visible = false;
   motorcycle.firstPersonHands.visible = true;
 
-  const dashboardCanvas = document.createElement('canvas');
-  dashboardCanvas.width = 256;
-  dashboardCanvas.height = 128;
-  const dashboardContext = dashboardCanvas.getContext('2d');
-  const dashboardTexture = new THREE.CanvasTexture(dashboardCanvas);
-  dashboardTexture.colorSpace = THREE.SRGBColorSpace;
-  const dashboard = {
-    canvas: dashboardCanvas,
-    context: dashboardContext,
-    texture: dashboardTexture,
-    displayedSpeed: null,
-    displayedSpeedLimit: null
-  };
-  setDashboardSpeed(dashboard, 0, START_SPEED_LIMIT_KMH);
-  const dashboardFace = new THREE.Mesh(
-    new THREE.PlaneGeometry(.31, .155),
-    new THREE.MeshBasicMaterial({ map: dashboardTexture })
-  );
-  dashboardFace.name = 'dashboard-display';
-  dashboardFace.position.set(0, 1.05, -.93);
-  dashboardFace.rotation.x = -.24;
-  bike.add(dashboardFace);
+  // The factory's instrument-display is the live dash (ADV tablet sits
+  // high under the windscreen; the others sit at the triple clamp).
+  setDashboardSpeed(motorcycle, 0, START_SPEED_LIMIT_KMH);
 
   const numberPlateCanvas = document.createElement('canvas');
   numberPlateCanvas.width = 256;
@@ -751,7 +711,7 @@ function createAvatar(scene, styleId = 'streetfighter', existingGroup = null) {
     motorcycle,
     body: motorcycle.rider,
     head: motorcycle.head,
-    dashboard,
+    dashboard: motorcycle.dashboard,
     wheels: [motorcycle.rearWheel, motorcycle.frontWheel],
     numberPlate: { context: plateContext, texture: numberPlateTexture }
   };
@@ -1123,7 +1083,6 @@ export function createPortfolioGame() {
       handsVisible: avatarModel.bike.getObjectByName('firstPersonHands').visible
     };
     avatarModel.motorcycle.dispose();
-    avatarModel.dashboard.texture.dispose();
     avatarModel.numberPlate.texture.dispose();
 
     const replacement = createAvatar(avatarModel.group, styleId, avatarModel.group);
@@ -1161,7 +1120,7 @@ export function createPortfolioGame() {
     document.querySelectorAll('[data-bike-style]').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.bikeStyle === style.id));
     });
-    setDashboardSpeed(avatar.dashboard, Number(speedValue.textContent), getSpeedLimitKmh());
+    setDashboardSpeed(avatar.motorcycle, Number(speedValue.textContent), getSpeedLimitKmh());
     try {
       window.localStorage.setItem(MOTORCYCLE_STYLE_STORAGE_KEY, style.id);
     } catch (error) {
@@ -1550,7 +1509,7 @@ export function createPortfolioGame() {
     });
     speedValue.textContent = String(Math.round(THREE.MathUtils.lerp(from.speed, to.speed, amount))).padStart(3, '0');
     const speedLimit = Math.round(THREE.MathUtils.lerp(from.speedLimit, to.speedLimit, amount));
-    setDashboardSpeed(avatar.dashboard, Number(speedValue.textContent), speedLimit);
+    setDashboardSpeed(avatar.motorcycle, Number(speedValue.textContent), speedLimit);
 
     if (replayElapsed >= replayDuration) finishCrashReplay();
   }
@@ -1649,7 +1608,7 @@ export function createPortfolioGame() {
     boardCounter.textContent = '01';
     trackStatus.textContent = 'ON TRACK';
     trackStatus.classList.remove('is-offroad');
-    setDashboardSpeed(avatar.dashboard, 0, getSpeedLimitKmh());
+    setDashboardSpeed(avatar.motorcycle, 0, getSpeedLimitKmh());
     toast.classList.remove('is-visible');
     toast.textContent = '';
     clearTimeout(toastTimeout);
@@ -1860,7 +1819,7 @@ export function createPortfolioGame() {
 
     const speed = Math.min(speedLimit, Math.round(Math.abs(vehicleSpeedKmh)));
     speedValue.textContent = String(speed).padStart(3, '0');
-    setDashboardSpeed(avatar.dashboard, speed, speedLimit);
+    setDashboardSpeed(avatar.motorcycle, speed, speedLimit);
     if (active) {
       const previousZ = avatar.group.position.z;
       avatar.group.position.z -= vehicleSpeedKmh / 13 * delta;
@@ -1941,7 +1900,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=32');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=42');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
