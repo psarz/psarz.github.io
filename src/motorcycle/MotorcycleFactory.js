@@ -502,12 +502,18 @@ class MotorcycleV2 {
             // Step riser between rider and pillion levels.
             addBox(this.bodyPanels, [0.36, 0.05, 0.06], [0, spec.seatHeight + 0.03, 0.55], black, 'seat-step-riser', [-0.15, 0, 0]);
             const tailSections = [
-                { z: 0.62, width: 0.2, height: 0.06, centerY: spec.seatHeight + 0.04 },
-                { z: 0.78, width: 0.19, height: 0.1, centerY: spec.seatHeight + 0.05 },
-                { z: 0.92, width: 0.13, height: 0.11, centerY: spec.seatHeight + 0.04 },
-                { z: 1.0, width: 0.035, height: 0.05, centerY: spec.seatHeight + 0.02 }
+                { z: 0.6, width: 0.2, height: 0.055, centerY: spec.seatHeight + 0.05 },
+                { z: 0.74, width: 0.2, height: 0.09, centerY: spec.seatHeight + 0.09 },
+                { z: 0.88, width: 0.16, height: 0.11, centerY: spec.seatHeight + 0.13 },
+                { z: 0.98, width: 0.1, height: 0.09, centerY: spec.seatHeight + 0.16 },
+                { z: 1.04, width: 0.03, height: 0.05, centerY: spec.seatHeight + 0.17 }
             ];
             addMesh(this.bodyPanels, makeLoftGeometry(tailSections, 28), paint, 'tailCowl');
+            // Sharp upswept tail tip with a full-width LED strip, like the
+            // reference bike — plus a dark undertail wedge.
+            addBox(this.bodyPanels, [0.2, 0.045, 0.1], [0, spec.seatHeight + 0.17, 1.0], paint, 'tail-tip', [0.18, 0, 0]);
+            addBox(this.bodyPanels, [0.17, 0.03, 0.02], [0, spec.seatHeight + 0.175, 1.045], makeMaterial(0xe84b35, { emissive: 0xc22e1a, emissiveIntensity: 1.1 }), 'tail-led-strip', [0.18, 0, 0]);
+            addBox(this.bodyPanels, [0.24, 0.14, 0.3], [0, spec.seatHeight - 0.08, 0.82], black, 'undertail-wedge', [0.22, 0, 0]);
         } else {
             const seatSections = [
                 { z: 0.17, width: 0.12, height: 0.045, centerY: spec.seatHeight + 0.045 },
@@ -721,18 +727,31 @@ class MotorcycleV2 {
         const spring = makeMaterial(0xd29a3b, { metalness: 0.74, roughness: 0.32 });
         const pivot = [0, 0.54, 0.12];
         const axle = [0, this.specs.rearWheelRadius, this.specs.wheelbase / 2];
-        for (const side of [-1, 1]) {
-            addBeam(this.swingarm, [side * 0.09, -0.03, -0.06], [side * 0.1, axle[1] - pivot[1], axle[2] - pivot[2]], 0.035, black, `swingarm-rail-${side}`);
-            addBeam(this.swingarm, [side * 0.1, -0.01, 0], [side * 0.1, -0.01, 0.2], 0.052, spring, `axle-adjuster-${side}`);
-            addSidePanel(
-                this.swingarm,
-                side,
-                [[-0.04, -0.02], [0.12, 0.13], [0.48, 0.09], [0.64, -0.08], [0.28, -0.16]],
-                0.018,
-                black,
-                `swingarm-side-plate-${side}`,
-                0.11
-            );
+        const isSingleSided = this.specs.id === 'adventureTourer';
+        if (isSingleSided) {
+            // Single-sided swingarm: one sculpted arm on the right carrying
+            // the axle, leaving the left side of the wheel fully exposed.
+            const armProfile = [[-0.06, -0.04], [0.1, 0.12], [0.42, 0.1], [0.62, -0.04], [0.3, -0.15]];
+            addSidePanel(this.swingarm, 1, armProfile, 0.055, black, 'swingarm-single-arm', 0.13);
+            addBeam(this.swingarm, [0.14, -0.02, -0.04], [0.15, axle[1] - pivot[1], axle[2] - pivot[2]], 0.04, black, 'swingarm-rail');
+            addBeam(this.swingarm, [0.15, -0.01, 0], [0.15, -0.01, 0.2], 0.05, spring, 'axle-adjuster');
+            // Exposed hub carrier + axle nut on the open left side.
+            addMesh(this.swingarm, new THREE.CylinderGeometry(0.055, 0.055, 0.05, 18), makeMaterial(0x9da3a4, { metalness: 0.9, roughness: 0.25 }), 'rear-hub-carrier', [-0.12, axle[1] - pivot[1], axle[2] - pivot[2]]).rotation.z = Math.PI / 2;
+            addMesh(this.swingarm, new THREE.CylinderGeometry(0.028, 0.028, 0.04, 6), makeMaterial(0x6d7375, { metalness: 0.9, roughness: 0.3 }), 'rear-axle-nut', [-0.16, axle[1] - pivot[1], axle[2] - pivot[2]]).rotation.z = Math.PI / 2;
+        } else {
+            for (const side of [-1, 1]) {
+                addBeam(this.swingarm, [side * 0.09, -0.03, -0.06], [side * 0.1, axle[1] - pivot[1], axle[2] - pivot[2]], 0.035, black, `swingarm-rail-${side}`);
+                addBeam(this.swingarm, [side * 0.1, -0.01, 0], [side * 0.1, -0.01, 0.2], 0.052, spring, `axle-adjuster-${side}`);
+                addSidePanel(
+                    this.swingarm,
+                    side,
+                    [[-0.04, -0.02], [0.12, 0.13], [0.48, 0.09], [0.64, -0.08], [0.28, -0.16]],
+                    0.018,
+                    black,
+                    `swingarm-side-plate-${side}`,
+                    0.11
+                );
+            }
         }
         addBeam(this.swingarm, [-0.1, axle[1] - pivot[1], axle[2] - pivot[2]], [0.1, axle[1] - pivot[1], axle[2] - pivot[2]], 0.035, black, 'swingarm-axle');
         const sprocketMaterial = makeMaterial(0x9da3a4, { metalness: 0.88, roughness: 0.28 });
@@ -948,13 +967,21 @@ class MotorcycleV2 {
         if (isAdvBars) {
             addBox(this.lights, [0.1, 0.045, 0.03], [0, 0.86, -1.06], dark, 'headlight-center-brow');
         }
-        const tailLightShape = new THREE.Shape();
-        tailLightShape.moveTo(-0.1, 0.035);
-        tailLightShape.quadraticCurveTo(0, 0.065, 0.1, 0.035);
-        tailLightShape.lineTo(0.075, -0.035);
-        tailLightShape.quadraticCurveTo(0, -0.055, -0.075, -0.035);
-        tailLightShape.closePath();
-        addMesh(this.lights, new THREE.ShapeGeometry(tailLightShape, 16), makeMaterial(0xe84b35, { emissive: 0xa32619, emissiveIntensity: 0.75, side: THREE.DoubleSide }), 'tail-light', [0, this.specs.seatHeight + 0.08, 0.95]);
+        if (this.specs.id === 'adventureTourer') {
+            // Full-width horizontal LED tail strip on the upswept tail tip.
+            addBox(this.lights, [0.19, 0.035, 0.02], [0, this.specs.seatHeight + 0.175, 1.05], makeMaterial(0xe84b35, { emissive: 0xc22e1a, emissiveIntensity: 1.2 }), 'tail-light', [0.18, 0, 0]);
+            for (let slat = 0; slat < 3; slat++) {
+                addBox(this.lights, [0.18, 0.008, 0.012], [0, this.specs.seatHeight + 0.145 - slat * 0.018, 1.04 - slat * 0.004], dark, `tail-slat-${slat + 1}`, [0.18, 0, 0]);
+            }
+        } else {
+            const tailLightShape = new THREE.Shape();
+            tailLightShape.moveTo(-0.1, 0.035);
+            tailLightShape.quadraticCurveTo(0, 0.065, 0.1, 0.035);
+            tailLightShape.lineTo(0.075, -0.035);
+            tailLightShape.quadraticCurveTo(0, -0.055, -0.075, -0.035);
+            tailLightShape.closePath();
+            addMesh(this.lights, new THREE.ShapeGeometry(tailLightShape, 16), makeMaterial(0xe84b35, { emissive: 0xa32619, emissiveIntensity: 0.75, side: THREE.DoubleSide }), 'tail-light', [0, this.specs.seatHeight + 0.08, 0.95]);
+        }
         const isAdventure = this.specs.id === 'adventureTourer';
         const displayCanvas = document.createElement('canvas');
         displayCanvas.width = isAdventure ? 512 : 256;
