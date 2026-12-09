@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=71';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=71';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=73';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=73';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -1435,8 +1435,8 @@ export function createPortfolioGame() {
     );
   }
 
-  const REPLAY_SECONDS = 2;
-  const REPLAY_DURATION_SECONDS = 2;
+  const REPLAY_SECONDS = 4;
+  const REPLAY_DURATION_SECONDS = 3.2;
   const REPLAY_CAMERA_FOV = 58;
   // Full-circuit map: the whole loop centreline, uniformly scaled to fit
   // the panel (true plan shape). Precomputed once from the spline.
@@ -1863,7 +1863,7 @@ export function createPortfolioGame() {
     crashDirection = lateralOffset >= 0 ? 1 : -1;
     keys.clear();
     clearTouchInput();
-    showToast('Balance lost — race over.');
+    showToast('Off track — losing balance…');
   }
 
   function captureReplayFrame(delta) {
@@ -1904,6 +1904,19 @@ export function createPortfolioGame() {
     gameOver = true;
     finalScore.textContent = scoreValue.textContent;
     finalDistance.textContent = `${distanceValue.textContent} km`;
+    // Race-aware crash summary: where you were when the run ended.
+    const standings = getRaceStandings();
+    const playerIndex = standings.findIndex((entry) => entry.isPlayer);
+    const crashPosition = document.querySelector('#crash-position');
+    const crashTime = document.querySelector('#crash-time');
+    if (crashPosition) crashPosition.textContent = `P${playerIndex + 1}`;
+    if (crashTime) crashTime.textContent = formatRaceTime(raceClock);
+    const crashCopy = document.querySelector('#crash-copy');
+    if (crashCopy) {
+      crashCopy.textContent = playerFinished
+        ? 'You had already finished — the run ends here. Race again to beat your best time.'
+        : `You went off the asphalt in P${playerIndex + 1} after ${formatRaceTime(raceClock)}. Stay on the racing line and pick your way past rivals.`;
+    }
     gameOverScreen.hidden = false;
     restartButton.focus();
   }
@@ -2006,6 +2019,9 @@ export function createPortfolioGame() {
     avatar.head.visible = true;
     avatar.bike.getObjectByName('firstPersonHands').visible = false;
     crashReplayControls.hidden = false;
+    const replayLabel = crashReplayControls.querySelector('.replay-label');
+    if (replayLabel) replayLabel.textContent = 'Crash highlight · Slow-mo fall';
+    showToast('Crash highlight — watch the fall.');
     camera.fov = REPLAY_CAMERA_FOV;
     camera.updateProjectionMatrix();
   }
@@ -2673,7 +2689,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=71');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=73');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -2781,7 +2797,9 @@ export function createPortfolioGame() {
       renderer.render(bikeViewerScene, bikeViewerCamera);
     } else if (replaying || (gameOver && crashing)) {
       const heading = avatar.group.rotation.y;
-      replayCameraOffset.set(3, 3.4, 9).applyAxisAngle(THREE.Object3D.DEFAULT_UP, heading);
+      // Bike nose faces local -Z: forward = (-sin, 0, -cos). Put the
+      // camera ahead-right of the bike looking back at the fall.
+      replayCameraOffset.set(2.2, 1.7, -4.6).applyAxisAngle(THREE.Object3D.DEFAULT_UP, heading);
       cameraTarget.set(
         avatar.group.position.x + replayCameraOffset.x,
         avatar.group.position.y + replayCameraOffset.y,

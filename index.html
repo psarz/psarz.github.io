@@ -861,7 +861,7 @@
         <p>Each overhead board carries the next line of my portfolio, from career highlights to skills and contact links.</p>
         <p>Hold forward to accelerate. Your speed limit starts at <strong>435 km/h</strong> and climbs toward <strong>500 km/h</strong> as you gain difficulty levels; acceleration and track motion rise with it. Release to coast; hold back to brake or reverse.</p>
         <p>The circuit winds through tighter, linked bends. Steer to stay on the asphalt and pick your way past rivals; every 500 points, cornering pressure increases, so you'll need to balance more actively. On-road distance earns points; off-road riding drains them, and staying off track too long ends the run.</p>
-        <p>The third-person crash replay starts automatically after a fall. Skip it with the button or Escape.</p>
+        <p>A third-person crash highlight replays the fall in slow motion automatically. Skip it with the button or Escape.</p>
         <p>Select <strong>360°</strong> to pause and inspect the motorcycle. Drag to rotate it and scroll to zoom.</p>
       </div>
       <div class="card-footer">
@@ -894,11 +894,13 @@
   <section class="screen" id="game-over-screen" aria-labelledby="game-over-title" hidden>
     <div class="card" role="dialog" aria-modal="true" aria-labelledby="game-over-title">
       <p class="card-kicker">Race over</p>
-      <h2 id="game-over-title">Lost balance</h2>
+      <h2 id="game-over-title">Off the track</h2>
       <div class="card-copy">
-        <p>You left the asphalt and couldn’t recover. Steer through the bends to keep the bike upright.</p>
+        <p id="crash-copy">You left the asphalt and couldn’t recover. Stay on the racing line and pick your way past rivals.</p>
       </div>
       <div class="facts">
+        <span class="fact">Position <strong id="crash-position">P6</strong></span>
+        <span class="fact">Race time <strong id="crash-time">0:00.0</strong></span>
         <span class="fact">Run score <strong id="final-score">000000</strong></span>
         <span class="fact">Personal best <strong id="best-score">000000</strong></span>
         <span class="fact">Distance <strong id="final-distance">0.00 km</strong></span>
@@ -944,11 +946,11 @@
   </section>
 
   <aside class="replay-controls" id="crash-replay" aria-label="Crash highlights replay" hidden>
-    <span class="replay-label">Crash highlight · 2 sec · Slow-mo fall</span>
+    <span class="replay-label">Crash highlight · Slow-mo fall</span>
     <button class="action secondary" id="skip-replay" type="button">Skip</button>
   </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./scripts/game.js?v=71"></script>
+  <script type="module" src="./scripts/game.js?v=73"></script>
 </body>
 </html>
