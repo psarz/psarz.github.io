@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=44';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=44';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=45';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=45';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -846,16 +847,23 @@ export function createPortfolioGame() {
     return;
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
+  // Image-based lighting so paint, chrome, gold forks and rubber read as
+  // real materials instead of flat toy plastic.
+  const pmremGenerator = new THREE.PMREMGenerator(renderer);
+  const environmentTexture = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xb9d1da);
+  scene.environment = environmentTexture;
+  scene.environmentIntensity = 0.55;
   scene.fog = new THREE.Fog(0xb9d1da, 86, 165);
 
   const camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, .05, 160);
@@ -888,7 +896,9 @@ export function createPortfolioGame() {
   const advertisementBoards = Array.from({ length: 4 }, () => createAdvertisementBoard(scene));
   const bikeViewerScene = new THREE.Scene();
   bikeViewerScene.background = new THREE.Color(0x15191d);
-  bikeViewerScene.add(new THREE.HemisphereLight(0xe5edf2, 0x34383b, 2.1));
+  bikeViewerScene.environment = environmentTexture;
+  bikeViewerScene.environmentIntensity = 0.9;
+  bikeViewerScene.add(new THREE.HemisphereLight(0xe5edf2, 0x34383b, 1.2));
   const viewerKeyLight = new THREE.DirectionalLight(0xffead2, 3.2);
   viewerKeyLight.position.set(-4, 7, 5);
   viewerKeyLight.castShadow = true;
@@ -1901,7 +1911,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=44');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=45');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(

@@ -39,7 +39,16 @@ const SPEC_ALIASES = Object.freeze({
 });
 
 function makeMaterial(color, options = {}) {
-    return new THREE.MeshStandardMaterial({ color, roughness: 0.66, ...options });
+    return new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05, envMapIntensity: 0.85, ...options });
+}
+
+function makeCarPaint(color, options = {}) {
+    return new THREE.MeshPhysicalMaterial({
+        color, metalness: 0.15, roughness: 0.32,
+        clearcoat: 1, clearcoatRoughness: 0.08,
+        envMapIntensity: 1.15,
+        ...options
+    });
 }
 
 function drawInstrumentDisplay(dashboard, speed, speedLimit) {
@@ -419,20 +428,11 @@ class MotorcycleV2 {
 
     _buildBodywork() {
         const spec = this.specs;
-        const paint = new THREE.MeshPhysicalMaterial({
-            color: spec.primaryColor, metalness: 0.24, roughness: 0.24,
-            clearcoat: 1, clearcoatRoughness: 0.15
-        });
-        const fairing = new THREE.MeshPhysicalMaterial({
-            color: spec.fairingColor, metalness: 0.16, roughness: 0.27,
-            clearcoat: 0.9, clearcoatRoughness: 0.18, side: THREE.DoubleSide
-        });
-        const accent = new THREE.MeshPhysicalMaterial({
-            color: spec.accentColor, metalness: 0.22, roughness: 0.3,
-            clearcoat: 0.85, clearcoatRoughness: 0.2
-        });
-        const black = makeMaterial(0x171b1d, { roughness: 0.84 });
-        const carbon = makeMaterial(0x202526, { metalness: 0.18, roughness: 0.72 });
+        const paint = makeCarPaint(spec.primaryColor);
+        const fairing = makeCarPaint(spec.fairingColor, { side: THREE.DoubleSide });
+        const accent = makeCarPaint(spec.accentColor, { roughness: 0.38 });
+        const black = makeMaterial(0x171b1d, { roughness: 0.82, metalness: 0.08, envMapIntensity: 0.5 });
+        const carbon = makeMaterial(0x202526, { metalness: 0.35, roughness: 0.45, envMapIntensity: 0.9 });
 
         const isAdvTank = spec.id === 'adventureTourer';
         const tankSections = isAdvTank
@@ -637,13 +637,10 @@ class MotorcycleV2 {
     }
 
     _buildFrontEnd() {
-        const chrome = makeMaterial(0xc4c9c9, { metalness: 0.9, roughness: 0.2 });
-        const black = makeMaterial(0x252a2b, { metalness: 0.72, roughness: 0.34 });
-        const gold = makeMaterial(0xb88b40, { metalness: 0.86, roughness: 0.22 });
-        const fender = new THREE.MeshPhysicalMaterial({
-            color: this.specs.fullFairing ? this.specs.primaryColor : 0x24292a,
-            metalness: 0.26, roughness: 0.34, clearcoat: 0.75, clearcoatRoughness: 0.2
-        });
+        const chrome = makeMaterial(0xd6dbdd, { metalness: 1.0, roughness: 0.12, envMapIntensity: 1.3 });
+        const black = makeMaterial(0x252a2b, { metalness: 0.75, roughness: 0.32, envMapIntensity: 1.0 });
+        const gold = makeMaterial(0xc9973f, { metalness: 1.0, roughness: 0.24, envMapIntensity: 1.25 });
+        const fender = makeCarPaint(this.specs.fullFairing ? this.specs.primaryColor : 0x24292a, { roughness: 0.36 });
         const forkTop = 0.91;
         for (const side of [-1, 1]) {
             const forkX = side * 0.13;
@@ -731,11 +728,11 @@ class MotorcycleV2 {
 
     _buildWheels() {
         const tireTexture = makeTireTexture();
-        const rubber = makeMaterial(0x242626, { map: tireTexture, bumpMap: tireTexture, bumpScale: 0.008, roughness: 0.94 });
-        const sidewall = makeMaterial(0x202425, { roughness: 0.88 });
-        const rim = makeMaterial(this.specs.rimColor, { metalness: 0.58, roughness: 0.3 });
-        const hub = makeMaterial(0x383e40, { metalness: 0.82, roughness: 0.28 });
-        const rotorMetal = makeMaterial(0xaeb3b4, { metalness: 0.9, roughness: 0.22 });
+        const rubber = makeMaterial(0x1d1f20, { map: tireTexture, bumpMap: tireTexture, bumpScale: 0.012, roughness: 0.96, metalness: 0.0, envMapIntensity: 0.35 });
+        const sidewall = makeMaterial(0x1a1c1d, { roughness: 0.92, metalness: 0.0, envMapIntensity: 0.3 });
+        const rim = makeMaterial(this.specs.rimColor, { metalness: 0.85, roughness: 0.28, envMapIntensity: 1.1 });
+        const hub = makeMaterial(0x3a4043, { metalness: 0.9, roughness: 0.3, envMapIntensity: 1.0 });
+        const rotorMetal = makeMaterial(0xc2c7c9, { metalness: 1.0, roughness: 0.18, envMapIntensity: 1.3 });
         const spec = this.specs;
 
         for (const [wheel, radius, width, label] of [
