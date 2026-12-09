@@ -26,9 +26,48 @@ const ACCELERATION_STEP_KMH_PER_SECOND = 10;
 const MAX_ACCELERATION_LEVEL = 5;
 const SCORE_PER_DIFFICULTY_LEVEL = 500;
 const CURVE_PRESSURE_PER_LEVEL = .1;
-const REPLAY_SLOW_MOTION_RATE = .5;
+const REPLAY_SLOW_MOTION_RATE = .75;
 const BEST_SCORE_STORAGE_KEY = 'bps-race-day-best-score';
+const MOTORCYCLE_STYLE_STORAGE_KEY = 'bps-race-day-motorcycle-style';
 const PUBLIC_PORTFOLIO_URL = 'https://psarz.github.io/';
+const MOTORCYCLE_STYLES = [
+  {
+    id: 'streetfighter',
+    name: 'Streetfighter',
+    model: '1390',
+    number: '1390',
+    primary: 0xff6500,
+    fairing: 0xe4e4df,
+    accent: 0xc53026,
+    helmet: 0xff6900,
+    bodywork: 'naked',
+    windshield: [1, 1]
+  },
+  {
+    id: 'circuit-racer',
+    name: 'Circuit Racer',
+    model: 'RR',
+    number: 'RR',
+    primary: 0xc9362c,
+    fairing: 0xe8e8e2,
+    accent: 0x182126,
+    helmet: 0xc9362c,
+    bodywork: 'race',
+    windshield: [1.12, 1.08]
+  },
+  {
+    id: 'adventure-tourer',
+    name: 'Adventure Tourer',
+    model: 'ADV',
+    number: 'ADV',
+    primary: 0x167d91,
+    fairing: 0x26373b,
+    accent: 0xe5b34a,
+    helmet: 0x167d91,
+    bodywork: 'adventure',
+    windshield: [1.5, 1.45]
+  }
+];
 
 function readBestScore() {
   try {
@@ -41,6 +80,16 @@ function readBestScore() {
     console.error('Unable to read the saved personal-best score.', error);
   }
   return 0;
+}
+
+function readMotorcycleStyle() {
+  try {
+    const storedStyle = window.localStorage.getItem(MOTORCYCLE_STYLE_STORAGE_KEY);
+    return MOTORCYCLE_STYLES.find((style) => style.id === storedStyle) ?? MOTORCYCLE_STYLES[0];
+  } catch (error) {
+    console.error('Unable to read the saved motorcycle choice.', error);
+    return MOTORCYCLE_STYLES[0];
+  }
 }
 
 function formatScore(score) {
@@ -772,6 +821,7 @@ function createAvatar(scene) {
       depthWrite: false
     })
   );
+  windshield.name = 'bikeWindshield';
   windshield.position.set(0, 1.02, -1.47);
   windshield.rotation.x = -.28;
   windshield.renderOrder = 2;
@@ -780,6 +830,7 @@ function createAvatar(scene) {
     new THREE.BufferGeometry().setFromPoints(windshieldShape.getPoints(8)),
     new THREE.LineBasicMaterial({ color: 0xc6edf1, transparent: true, opacity: .88 })
   );
+  windshieldEdge.name = 'bikeWindshieldEdge';
   windshieldEdge.position.copy(windshield.position);
   windshieldEdge.rotation.copy(windshield.rotation);
   windshieldEdge.renderOrder = 3;
@@ -935,6 +986,64 @@ function createAvatar(scene) {
     bike.add(plate);
   });
 
+  const trackFairings = new THREE.Group();
+  trackFairings.name = 'trackFairings';
+  const trackPanelShape = new THREE.Shape();
+  trackPanelShape.moveTo(-.48, -.12);
+  trackPanelShape.lineTo(-.32, .16);
+  trackPanelShape.lineTo(.18, .22);
+  trackPanelShape.lineTo(.5, .02);
+  trackPanelShape.lineTo(.18, -.21);
+  trackPanelShape.lineTo(-.2, -.25);
+  trackPanelShape.closePath();
+  [-1, 1].forEach((side) => {
+    const panel = new THREE.Mesh(
+      new THREE.ShapeGeometry(trackPanelShape),
+      fairingWhite
+    );
+    panel.position.set(side * .39, .66, -1.02);
+    panel.rotation.y = side * Math.PI / 2;
+    panel.castShadow = true;
+    trackFairings.add(panel);
+    const winglet = new THREE.Mesh(
+      new THREE.BoxGeometry(.2, .055, .3),
+      fairingRed
+    );
+    winglet.position.set(side * .47, .62, -1.34);
+    winglet.rotation.y = side * .14;
+    trackFairings.add(winglet);
+  });
+  trackFairings.visible = false;
+  bike.add(trackFairings);
+
+  const adventureAccessories = new THREE.Group();
+  adventureAccessories.name = 'adventureAccessories';
+  [-1, 1].forEach((side) => {
+    const pannier = box(
+      adventureAccessories,
+      [.22, .3, .42],
+      [side * .52, .75, .12],
+      fairingWhite
+    );
+    pannier.name = 'touringPannier';
+    const pannierStripe = box(
+      adventureAccessories,
+      [.015, .045, .3],
+      [side * .635, .77, .12],
+      fairingRed
+    );
+    pannierStripe.name = 'touringPannierStripe';
+    const handGuard = box(
+      adventureAccessories,
+      [.26, .035, .12],
+      [side * .49, 1.08, -1.25],
+      fairingRed
+    );
+    handGuard.rotation.z = side * -.08;
+  });
+  adventureAccessories.visible = false;
+  bike.add(adventureAccessories);
+
   const riderBody = new THREE.Group();
   riderBody.position.set(0, .98, -.38);
   riderBody.rotation.x = -.42;
@@ -1014,7 +1123,10 @@ function createAvatar(scene) {
     body: riderBody,
     head: riderHead,
     dashboard,
-    wheels: [rearWheel, frontWheel]
+    wheels: [rearWheel, frontWheel],
+    paintMaterials: { primary: frameMaterial, fairing: fairingWhite, accent: fairingRed, helmet },
+    styleParts: { trackFairings, adventureAccessories, windshield },
+    numberPlate: { context: plateContext, texture: numberPlateTexture }
   };
 }
 
@@ -1232,7 +1344,10 @@ export function createPortfolioGame() {
   bikeViewerScene.add(viewerBike);
   const bikeViewerCamera = new THREE.PerspectiveCamera(43, window.innerWidth / window.innerHeight, .1, 40);
   const keys = new Set();
-  const touchKeys = new Set();
+  let touchPointerId = null;
+  let touchOrigin = null;
+  let touchMoveX = 0;
+  let touchMoveZ = 0;
   let gyroSteeringEnabled = false;
   let gyroSteeringTarget = 0;
   let gyroSteering = 0;
@@ -1251,6 +1366,7 @@ export function createPortfolioGame() {
   let raceScore = 0;
   let difficultyLevel = 0;
   let bestScore = readBestScore();
+  let selectedMotorcycleStyle = readMotorcycleStyle();
   let distanceKm = 0;
   let wasOffRoad = false;
   let offRoadDuration = 0;
@@ -1278,6 +1394,7 @@ export function createPortfolioGame() {
   const crashReplayControls = document.querySelector('#crash-replay');
   const skipReplayButton = document.querySelector('#skip-replay');
   const bikeViewerScreen = document.querySelector('#bike-viewer');
+  const bikeViewerTitle = document.querySelector('#viewer-title');
   const helpButton = document.querySelector('#help-button');
   const bikeViewerButton = document.querySelector('#bike-viewer-button');
   const engineSoundToggle = document.querySelector('#engine-audio-toggle');
@@ -1295,9 +1412,11 @@ export function createPortfolioGame() {
   const shareFacebookButton = document.querySelector('#share-facebook');
   const shareStatus = document.querySelector('#share-status');
   const gyroToggle = document.querySelector('#gyro-toggle');
+  const touchStick = document.querySelector('#touch-stick');
   const gameCanvas = document.querySelector('#game-canvas');
 
-  const REPLAY_SECONDS = 6.5;
+  const REPLAY_SECONDS = 2;
+  const REPLAY_DURATION_SECONDS = 2;
   const REPLAY_CAMERA_FOV = 58;
 
   function getSpeedLimitKmh() {
@@ -1308,6 +1427,47 @@ export function createPortfolioGame() {
     return BASE_ACCELERATION_KMH_PER_SECOND
       + Math.min(difficultyLevel, MAX_ACCELERATION_LEVEL) * ACCELERATION_STEP_KMH_PER_SECOND;
   }
+
+  function applyMotorcycleStyle(style, announce = false) {
+    selectedMotorcycleStyle = style;
+    avatar.paintMaterials.primary.color.setHex(style.primary);
+    avatar.paintMaterials.fairing.color.setHex(style.fairing);
+    avatar.paintMaterials.accent.color.setHex(style.accent);
+    avatar.paintMaterials.helmet.color.setHex(style.helmet);
+
+    [avatar.bike, viewerBike].forEach((bike) => {
+      bike.getObjectByName('trackFairings').visible = style.bodywork === 'race';
+      bike.getObjectByName('adventureAccessories').visible = style.bodywork === 'adventure';
+      bike.getObjectByName('bikeWindshield').scale.set(...style.windshield);
+      bike.getObjectByName('bikeWindshieldEdge').scale.set(...style.windshield);
+    });
+
+    const { context, texture } = avatar.numberPlate;
+    context.fillStyle = '#171a1c';
+    context.fillRect(0, 0, 256, 128);
+    context.fillStyle = `#${style.primary.toString(16).padStart(6, '0')}`;
+    context.fillRect(0, 0, 256, 12);
+    context.fillStyle = '#ffffff';
+    context.font = `900 ${style.number.length > 3 ? 62 : 76}px system-ui, sans-serif`;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(style.number, 128, 74);
+    texture.needsUpdate = true;
+
+    bikeViewerTitle.textContent = `${style.model} · 360° view`;
+    document.querySelectorAll('[data-bike-style]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.bikeStyle === style.id));
+    });
+    setDashboardSpeed(avatar.dashboard, Number(speedValue.textContent), getSpeedLimitKmh());
+    try {
+      window.localStorage.setItem(MOTORCYCLE_STYLE_STORAGE_KEY, style.id);
+    } catch (error) {
+      console.error('Unable to save the selected motorcycle.', error);
+    }
+    if (announce) showToast(`${style.name} selected.`);
+  }
+
+  applyMotorcycleStyle(selectedMotorcycleStyle);
 
   function keepDialogFocus(dialog) {
     dialog.addEventListener('keydown', (event) => {
@@ -1333,6 +1493,35 @@ export function createPortfolioGame() {
     toast.classList.add('is-visible');
     clearTimeout(toastTimeout);
     toastTimeout = setTimeout(() => toast.classList.remove('is-visible'), 2200);
+  }
+
+  function clearTouchInput(pointerId = null) {
+    if (pointerId !== null && pointerId !== touchPointerId) return;
+    touchPointerId = null;
+    touchOrigin = null;
+    touchMoveX = 0;
+    touchMoveZ = 0;
+    touchStick.classList.remove('is-active');
+    touchStick.style.removeProperty('--touch-x');
+    touchStick.style.removeProperty('--touch-y');
+  }
+
+  function updateTouchInput(event) {
+    if (event.pointerId !== touchPointerId || !touchOrigin) return;
+    const radius = 72;
+    const deadZone = .12;
+    const deltaX = event.clientX - touchOrigin.x;
+    const deltaY = event.clientY - touchOrigin.y;
+    const normalizeAxis = (delta) => {
+      const axis = THREE.MathUtils.clamp(delta / radius, -1, 1);
+      return Math.abs(axis) < deadZone
+        ? 0
+        : Math.sign(axis) * (Math.abs(axis) - deadZone) / (1 - deadZone);
+    };
+    touchMoveX = normalizeAxis(deltaX);
+    touchMoveZ = normalizeAxis(deltaY);
+    touchStick.style.setProperty('--touch-x', `${THREE.MathUtils.clamp(deltaX, -42, 42)}px`);
+    touchStick.style.setProperty('--touch-y', `${THREE.MathUtils.clamp(deltaY, -42, 42)}px`);
   }
 
   function updateEngineSoundToggle() {
@@ -1463,7 +1652,7 @@ export function createPortfolioGame() {
     crashProgress = 0;
     crashDirection = lateralOffset >= 0 ? 1 : -1;
     keys.clear();
-    touchKeys.clear();
+    clearTouchInput();
     showToast('Balance lost — race over.');
   }
 
@@ -1599,13 +1788,10 @@ export function createPortfolioGame() {
     replaying = true;
     replayElapsed = 0;
     replayFrameIndex = 0;
-    const firstFrameTime = replayFrames[0].time;
     const lastFrameTime = replayFrames[replayFrames.length - 1].time;
     const firstCrashFrame = replayFrames.find((frame) => frame.crashing);
     replaySlowMotionStart = firstCrashFrame ? firstCrashFrame.time : lastFrameTime;
-    const normalDuration = replaySlowMotionStart - firstFrameTime;
-    const slowMotionDuration = (lastFrameTime - replaySlowMotionStart) / REPLAY_SLOW_MOTION_RATE;
-    replayDuration = normalDuration + slowMotionDuration;
+    replayDuration = REPLAY_DURATION_SECONDS;
     avatar.body.visible = true;
     avatar.head.visible = true;
     avatar.bike.getObjectByName('firstPersonHands').visible = false;
@@ -1622,11 +1808,18 @@ export function createPortfolioGame() {
   function updateCrashReplay(delta) {
     replayElapsed = Math.min(replayDuration, replayElapsed + delta);
     const replayStartTime = replayFrames[0].time;
-    const slowMotionStartElapsed = replaySlowMotionStart - replayStartTime;
-    const targetTime = replayElapsed <= slowMotionStartElapsed
-      ? replayStartTime + replayElapsed
-      : replaySlowMotionStart
-        + (replayElapsed - slowMotionStartElapsed) * REPLAY_SLOW_MOTION_RATE;
+    const lastFrameTime = replayFrames[replayFrames.length - 1].time;
+    const approachDuration = replaySlowMotionStart - replayStartTime;
+    const crashDuration = lastFrameTime - replaySlowMotionStart;
+    const slowMotionDuration = crashDuration / REPLAY_SLOW_MOTION_RATE;
+    const approachPlaybackDuration = Math.max(0, replayDuration - slowMotionDuration);
+    const targetTime = replayElapsed <= approachPlaybackDuration && approachPlaybackDuration > 0
+      ? replayStartTime + (replayElapsed / approachPlaybackDuration) * approachDuration
+      : replaySlowMotionStart + THREE.MathUtils.clamp(
+        (replayElapsed - approachPlaybackDuration) / slowMotionDuration,
+        0,
+        1
+      ) * crashDuration;
     while (
       replayFrameIndex < replayFrames.length - 2
       && replayFrames[replayFrameIndex + 1].time < targetTime
@@ -1760,7 +1953,7 @@ export function createPortfolioGame() {
     paused = false;
     started = true;
     keys.clear();
-    touchKeys.clear();
+    clearTouchInput();
     gameCanvas.focus();
   }
 
@@ -1775,6 +1968,16 @@ export function createPortfolioGame() {
   restartButton.addEventListener('click', restartRace);
   skipReplayButton.addEventListener('click', finishCrashReplay);
   engineSoundToggle.addEventListener('click', toggleEngineSound);
+  document.querySelectorAll('[data-bike-style]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const style = MOTORCYCLE_STYLES.find((candidate) => candidate.id === button.dataset.bikeStyle);
+      if (!style) {
+        console.error('Ignoring an unknown motorcycle selection.', button.dataset.bikeStyle);
+        return;
+      }
+      if (style.id !== selectedMotorcycleStyle.id) applyMotorcycleStyle(style, true);
+    });
+  });
   shareInstagramButton.addEventListener('click', sharePersonalBestOnInstagram);
   shareFacebookButton.addEventListener('click', sharePersonalBestOnFacebook);
 
@@ -1782,7 +1985,7 @@ export function createPortfolioGame() {
     if (crashing || replaying || gameOver) return;
     paused = true;
     keys.clear();
-    touchKeys.clear();
+    clearTouchInput();
     helpScreen.hidden = false;
     document.querySelector('#close-help-button').focus();
   });
@@ -1791,7 +1994,7 @@ export function createPortfolioGame() {
     if (crashing || replaying || gameOver) return;
     paused = true;
     keys.clear();
-    touchKeys.clear();
+    clearTouchInput();
     bikeViewerOpen = true;
     bikeViewerScreen.hidden = false;
     document.body.classList.add('bike-viewing');
@@ -1883,32 +2086,35 @@ export function createPortfolioGame() {
   window.addEventListener('keyup', (event) => keys.delete(event.key.toLowerCase()));
   window.addEventListener('blur', () => {
     keys.clear();
-    touchKeys.clear();
+    clearTouchInput();
     gyroSteeringTarget = 0;
     gyroSteering = 0;
     gyroNeutralAngle = null;
   });
-  const releaseTouchMovement = () => touchKeys.clear();
-  window.addEventListener('pointerup', releaseTouchMovement, true);
-  window.addEventListener('pointercancel', releaseTouchMovement, true);
-
-  const movementKey = {
-    forward: 'w',
-    back: 's',
-    left: 'a',
-    right: 'd'
-  };
-  document.querySelectorAll('[data-move]').forEach((button) => {
-    const key = movementKey[button.dataset.move];
-    button.addEventListener('pointerdown', (event) => {
-      event.preventDefault();
-      if (!paused && started && helpScreen.hidden) touchKeys.add(key);
-      button.setPointerCapture(event.pointerId);
-    });
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((type) => {
-      button.addEventListener(type, () => touchKeys.delete(key));
-    });
+  gameCanvas.addEventListener('pointerdown', (event) => {
+    if (
+      event.button !== 0
+      || !event.isPrimary
+      || touchPointerId !== null
+      || paused
+      || !started
+      || !helpScreen.hidden
+      || bikeViewerOpen
+      || crashing
+      || gameOver
+      || event.target.closest('button, a, input, select, textarea, .screen:not([hidden]), #crash-replay')
+    ) return;
+    event.preventDefault();
+    touchPointerId = event.pointerId;
+    touchOrigin = { x: event.clientX, y: event.clientY };
+    touchStick.style.left = `${touchOrigin.x}px`;
+    touchStick.style.top = `${touchOrigin.y}px`;
+    touchStick.classList.add('is-active');
+    updateTouchInput(event);
   });
+  window.addEventListener('pointermove', updateTouchInput, { passive: true });
+  window.addEventListener('pointerup', (event) => clearTouchInput(event.pointerId));
+  window.addEventListener('pointercancel', (event) => clearTouchInput(event.pointerId));
   gyroToggle.addEventListener('click', toggleGyroSteering);
 
   window.addEventListener('resize', () => {
@@ -1983,14 +2189,16 @@ export function createPortfolioGame() {
     let moveZ = 0;
     const gameActive = !paused && started && helpScreen.hidden && !bikeViewerOpen && !crashing && !gameOver;
     if (gameActive) {
-      if (keys.has('a') || keys.has('arrowleft') || touchKeys.has('a')) moveX -= 1;
-      if (keys.has('d') || keys.has('arrowright') || touchKeys.has('d')) moveX += 1;
+      moveX = touchMoveX;
+      moveZ = touchMoveZ;
+      if (keys.has('a') || keys.has('arrowleft')) moveX -= 1;
+      if (keys.has('d') || keys.has('arrowright')) moveX += 1;
       if (gyroSteeringEnabled) {
         gyroSteering = THREE.MathUtils.damp(gyroSteering, gyroSteeringTarget, 8, delta);
         if (moveX === 0) moveX = gyroSteering;
       }
-      if (keys.has('w') || keys.has('arrowup') || touchKeys.has('w')) moveZ -= 1;
-      if (keys.has('s') || keys.has('arrowdown') || touchKeys.has('s')) moveZ += 1;
+      if (keys.has('w') || keys.has('arrowup')) moveZ -= 1;
+      if (keys.has('s') || keys.has('arrowdown')) moveZ += 1;
       const length = Math.hypot(moveX, moveZ) || 1;
       moveX /= length;
       moveZ /= length;

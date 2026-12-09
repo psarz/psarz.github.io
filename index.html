@@ -118,7 +118,7 @@
     }
 
     .icon-button:hover { background: rgba(18, 20, 22, .84); transform: translateY(-1px); }
-    .icon-button:focus-visible, .action:focus-visible, .dpad button:focus-visible, .steering-controls button:focus-visible, .gyro-toggle:focus-visible { outline: 2px solid #fff3be; outline-offset: 3px; }
+    .icon-button:focus-visible, .action:focus-visible, .gyro-toggle:focus-visible, .bike-choice:focus-visible { outline: 2px solid #fff3be; outline-offset: 3px; }
     #bike-viewer-button { width: 48px; font-size: 11px; font-weight: 800; letter-spacing: .04em; }
     #engine-audio-toggle[aria-pressed="false"] { color: rgba(255, 248, 233, .52); }
 
@@ -220,6 +220,51 @@
 
     .bike-viewer.is-dragging { cursor: grabbing; }
     body.bike-viewing .hud { visibility: hidden; }
+    .bike-picker { margin-top: 18px; }
+    .bike-picker-label {
+      margin: 0 0 8px;
+      color: rgba(255, 255, 255, .64);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .bike-picker-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .bike-choice {
+      display: grid;
+      min-width: 0;
+      gap: 5px;
+      padding: 9px;
+      border: 1px solid rgba(255, 255, 255, .17);
+      border-radius: 5px;
+      color: var(--paper);
+      background: rgba(18, 20, 22, .72);
+      text-align: left;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: border-color .16s ease, background .16s ease;
+    }
+
+    .bike-choice:hover { background: rgba(34, 37, 39, .92); }
+    .bike-choice[aria-pressed="true"] { border-color: var(--orange); background: rgba(255, 101, 0, .13); }
+    .bike-choice-name { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; }
+    .bike-choice-detail { color: rgba(255, 255, 255, .55); font-size: 8px; letter-spacing: .04em; }
+    .bike-swatch { width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: var(--bike-color); }
+
+    .bike-picker--viewer {
+      position: absolute;
+      z-index: 1;
+      bottom: max(62px, calc(env(safe-area-inset-bottom) + 56px));
+      left: 50%;
+      width: min(580px, calc(100vw - 28px));
+      margin: 0;
+      transform: translateX(-50%);
+      pointer-events: auto;
+    }
+
+    .bike-picker--viewer .bike-picker-options { padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: rgba(18, 20, 22, .78); backdrop-filter: blur(10px); }
+    .bike-picker--viewer .bike-picker-label { margin-left: 2px; color: var(--paper); text-shadow: 0 1px 5px #000; }
     .viewer-topbar {
       position: absolute;
       inset: max(20px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) auto max(22px, env(safe-area-inset-left));
@@ -361,45 +406,6 @@
     .action.secondary { border: 1px solid rgba(255,255,255,.25); color: var(--paper); background: transparent; }
     .card-step { color: rgba(255,255,255,.55); font-size: 10px; letter-spacing: .13em; text-transform: uppercase; }
 
-    .dpad {
-      display: none;
-      grid-template: repeat(2, 44px) / 44px;
-      gap: 5px;
-      pointer-events: auto;
-      touch-action: none;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
-    .dpad button, .steering-controls button {
-      border: 1px solid rgba(255,255,255,.26);
-      border-radius: 6px;
-      color: white;
-      background: rgba(18, 20, 22, .76);
-      font-size: 18px;
-      border-color: rgba(255, 101, 0, .55);
-      backdrop-filter: blur(8px);
-      touch-action: none;
-    }
-
-    .steering-controls {
-      position: fixed;
-      z-index: 3;
-      left: 50%;
-      bottom: max(14px, env(safe-area-inset-bottom));
-      display: none;
-      gap: 8px;
-      transform: translateX(-50%);
-      pointer-events: auto;
-      touch-action: none;
-    }
-
-    .steering-controls button {
-      width: 52px;
-      height: 52px;
-      font-size: 22px;
-    }
-
     .mobile-controls {
       position: fixed;
       z-index: 3;
@@ -409,6 +415,36 @@
       flex-direction: column;
       gap: 6px;
       pointer-events: auto;
+    }
+
+    .touch-ride-hint { display: none; }
+
+    .touch-stick {
+      position: fixed;
+      z-index: 2;
+      display: none;
+      width: 112px;
+      height: 112px;
+      border: 1px solid rgba(255, 255, 255, .48);
+      border-radius: 50%;
+      background: rgba(18, 20, 22, .2);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      backdrop-filter: blur(2px);
+    }
+
+    .touch-stick.is-active { display: block; }
+
+    .touch-stick span {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 38px;
+      height: 38px;
+      border: 1px solid rgba(255, 255, 255, .7);
+      border-radius: 50%;
+      background: rgba(255, 101, 0, .8);
+      transform: translate(calc(-50% + var(--touch-x, 0px)), calc(-50% + var(--touch-y, 0px)));
     }
 
     .gyro-toggle {
@@ -431,9 +467,6 @@
       border-color: var(--orange);
       color: #ff9a5c;
     }
-
-    .dpad [data-move="forward"] { grid-area: 1 / 1; }
-    .dpad [data-move="back"] { grid-area: 2 / 1; }
 
     .toast {
       position: fixed;
@@ -515,6 +548,13 @@
       .fact, .tag, .text-link { padding: 7px 9px; font-size: 10px; }
       .card-footer { gap: 10px; margin-top: 14px; }
       .card-step { font-size: 8px; letter-spacing: .09em; }
+      .bike-picker { margin-top: 12px; }
+      .bike-picker-label { margin-bottom: 6px; font-size: 8px; }
+      .bike-picker-options { gap: 5px; }
+      .bike-choice { gap: 4px; padding: 7px 6px; }
+      .bike-choice-name { gap: 4px; font-size: 8px; }
+      .bike-choice-detail { font-size: 7px; }
+      .bike-picker--viewer { bottom: max(62px, calc(env(safe-area-inset-bottom) + 56px)); }
       .hud { padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
       .brand-mark { width: 33px; height: 33px; font-size: 12px; }
       .brand-copy strong { font-size: 10px; }
@@ -539,9 +579,9 @@
       .ride-panel { min-width: 0; }
       .ride-hint { max-width: 100%; }
       .mobile-controls { display: flex; align-items: center; }
-      .dpad { display: grid; }
-      .steering-controls { display: flex; }
-      .toast { bottom: max(240px, calc(env(safe-area-inset-bottom) + 220px)); }
+      .desktop-ride-hint { display: none; }
+      .touch-ride-hint { display: inline; }
+      .toast { bottom: max(100px, calc(env(safe-area-inset-bottom) + 84px)); }
       .replay-controls { top: max(84px, calc(env(safe-area-inset-top) + 58px)); gap: 8px; }
       .replay-label { font-size: 8px; letter-spacing: .08em; }
       .card-footer { align-items: flex-start; flex-direction: column-reverse; }
@@ -595,7 +635,10 @@
 
     <footer class="bottom-bar">
       <div class="ride-panel">
-        <div class="ride-hint">WASD / arrows · Steer to stay on track</div>
+        <div class="ride-hint">
+          <span class="desktop-ride-hint">WASD / arrows or click + drag · steer / accelerate / brake</span>
+          <span class="touch-ride-hint">Touch and drag · steer / accelerate / brake</span>
+        </div>
         <div class="race-stats" aria-label="Race score and distance">
           <span>Score <strong id="score-value">000000</strong></span>
           <span>Distance <strong id="distance-value">0.00</strong> km</span>
@@ -608,15 +651,8 @@
 
   <div class="mobile-controls" role="group" aria-label="Mobile riding controls">
     <button class="gyro-toggle" id="gyro-toggle" type="button" aria-pressed="false" aria-label="Enable tilt steering">Gyro · Off</button>
-    <div class="dpad" role="group" aria-label="Throttle and brake controls">
-      <button type="button" data-move="forward" aria-label="Ride forward">↑</button>
-      <button type="button" data-move="back" aria-label="Ride backward">↓</button>
-    </div>
   </div>
-  <div class="steering-controls" role="group" aria-label="Left and right steering">
-    <button type="button" data-move="left" aria-label="Steer left">←</button>
-    <button type="button" data-move="right" aria-label="Steer right">→</button>
-  </div>
+  <div class="touch-stick" id="touch-stick" aria-hidden="true"><span></span></div>
 
   <section class="screen" id="welcome-screen" aria-labelledby="welcome-title">
     <div class="card" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
@@ -636,9 +672,26 @@
         <a class="text-link" href="https://github.com/psarz" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
         <a class="text-link" href="mailto:bpsb97@gmail.com">Email ↗</a>
       </nav>
+      <div class="bike-picker" role="group" aria-label="Choose your motorcycle">
+        <p class="bike-picker-label">Choose your motorcycle</p>
+        <div class="bike-picker-options">
+          <button class="bike-choice" type="button" data-bike-style="streetfighter" aria-pressed="true" style="--bike-color:#ff6500">
+            <span class="bike-choice-name"><span class="bike-swatch" aria-hidden="true"></span>Streetfighter</span>
+            <span class="bike-choice-detail">Naked · 1390</span>
+          </button>
+          <button class="bike-choice" type="button" data-bike-style="circuit-racer" aria-pressed="false" style="--bike-color:#c9362c">
+            <span class="bike-choice-name"><span class="bike-swatch" aria-hidden="true"></span>Circuit Racer</span>
+            <span class="bike-choice-detail">Full fairing · RR</span>
+          </button>
+          <button class="bike-choice" type="button" data-bike-style="adventure-tourer" aria-pressed="false" style="--bike-color:#167d91">
+            <span class="bike-choice-name"><span class="bike-swatch" aria-hidden="true"></span>Adventure</span>
+            <span class="bike-choice-detail">Touring · ADV</span>
+          </button>
+        </div>
+      </div>
       <div class="card-footer">
         <button class="action" id="start-button" type="button" autofocus>Start riding <span aria-hidden="true">↗</span></button>
-        <span class="card-step">WASD / arrows · Touch controls · 360° bike view</span>
+        <span class="card-step">WASD / arrows · Touch and drag anywhere · 360° bike view</span>
       </div>
     </div>
   </section>
@@ -648,7 +701,7 @@
       <p class="card-kicker">Race briefing</p>
       <h2 id="help-title">How to ride</h2>
       <div class="card-copy">
-        <p>Use <strong>W A S D</strong> or the arrow keys to ride. On a phone, steer with the left/right buttons at the bottom center and use the right-side buttons to accelerate or brake. You can also enable tilt steering.</p>
+        <p>Use <strong>W A S D</strong> or the arrow keys to ride. On a phone, touch and drag anywhere on the ride screen: drag left/right to steer, up to accelerate, and down to brake. You can also enable tilt steering.</p>
         <p>Inline-four engine audio starts with the ride. Use the sound button to mute or unmute it.</p>
         <p>The road keeps going. Each overhead board carries the next line of my portfolio, from career highlights to skills and contact links.</p>
         <p>Hold forward to accelerate. Your speed limit starts at <strong>435 km/h</strong> and climbs toward <strong>500 km/h</strong> as you gain difficulty levels; acceleration and track motion rise with it. Release to coast; hold back to brake or reverse.</p>
@@ -695,11 +748,28 @@
       </div>
       <button class="action secondary" id="close-bike-viewer" type="button">Back to the ride</button>
     </div>
+    <div class="bike-picker bike-picker--viewer" role="group" aria-label="Choose your motorcycle">
+      <p class="bike-picker-label">Switch motorcycle</p>
+      <div class="bike-picker-options">
+        <button class="bike-choice" type="button" data-bike-style="streetfighter" aria-pressed="true" style="--bike-color:#ff6500">
+          <span class="bike-choice-name"><span class="bike-swatch" aria-hidden="true"></span>Streetfighter</span>
+          <span class="bike-choice-detail">Naked · 1390</span>
+        </button>
+        <button class="bike-choice" type="button" data-bike-style="circuit-racer" aria-pressed="false" style="--bike-color:#c9362c">
+          <span class="bike-choice-name"><span class="bike-swatch" aria-hidden="true"></span>Circuit Racer</span>
+          <span class="bike-choice-detail">Full fairing · RR</span>
+        </button>
+        <button class="bike-choice" type="button" data-bike-style="adventure-tourer" aria-pressed="false" style="--bike-color:#167d91">
+          <span class="bike-choice-name"><span class="bike-swatch" aria-hidden="true"></span>Adventure</span>
+          <span class="bike-choice-detail">Touring · ADV</span>
+        </button>
+      </div>
+    </div>
     <div class="viewer-instructions">Drag to rotate · Scroll to zoom · Esc to close</div>
   </section>
 
   <aside class="replay-controls" id="crash-replay" aria-label="Crash highlights replay" hidden>
-    <span class="replay-label">Crash replay · Third person · Slow-mo fall</span>
+    <span class="replay-label">Crash highlight · 2 sec · Slow-mo fall</span>
     <button class="action secondary" id="skip-replay" type="button">Skip</button>
   </aside>
 
