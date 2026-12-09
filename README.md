@@ -17,7 +17,7 @@ A modern, responsive portfolio website built with HTML, CSS, and JavaScript.
 
 ## Motorcycle Physics
 
-The ride uses a chase camera so the motorcycle and rider stay in view; the 360° viewer remains available. Rapier 3D is pinned in the import map at `@dimforge/rapier3d-compat@0.17.3` and initializes asynchronously. The physics adapter runs a fixed 60 Hz simulation with raycast suspension while the existing arcade route and score logic remain active. Open the site with `?physicsDebug=1` or press **F3** to show chassis, wheel rays, contact points, suspension lengths, and force vectors.
+The ride uses a first-person cockpit camera at the rider's head — handlebars, mirrors, dash and gloved hands stay in view; the 360° viewer remains available for inspecting the full motorcycle and rider. Rapier 3D is pinned in the import map at `@dimforge/rapier3d-compat@0.17.3` and initializes asynchronously. The physics adapter runs a fixed 60 Hz simulation with raycast suspension while the existing arcade route and score logic remain active. Open the site with `?physicsDebug=1` or press **F3** to show chassis, wheel rays, contact points, suspension lengths, and force vectors.
 
 ## How to Use
 

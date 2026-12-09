@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=5';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=5';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=32';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=32';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -698,9 +698,11 @@ function createAvatar(scene, styleId = 'streetfighter', existingGroup = null) {
 
   const motorcycle = MotorcycleFactory.create(group, styleId);
   const bike = motorcycle.root;
-  motorcycle.rider.visible = true;
-  motorcycle.head.visible = true;
-  motorcycle.firstPersonHands.visible = false;
+  // Cockpit mode: hide the rider's own head/torso (camera sits at the head),
+  // show gloved hands on the bars. The 360° viewer re-enables the full rider.
+  motorcycle.rider.visible = false;
+  motorcycle.head.visible = false;
+  motorcycle.firstPersonHands.visible = true;
 
   const dashboardCanvas = document.createElement('canvas');
   dashboardCanvas.width = 256;
@@ -896,7 +898,7 @@ export function createPortfolioGame() {
   scene.background = new THREE.Color(0xb9d1da);
   scene.fog = new THREE.Fog(0xb9d1da, 86, 165);
 
-  const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, .1, 160);
+  const camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, .05, 160);
   camera.position.set(4.5, 1.95, 16);
 
   scene.add(new THREE.HemisphereLight(0xf4f0e5, 0x635b4d, 1.65));
@@ -1635,11 +1637,11 @@ export function createPortfolioGame() {
     avatar.group.position.set(trackCenterX(12), 0, 12);
     avatar.group.rotation.set(0, trackHeading(12), 0);
     avatar.bike.rotation.set(0, 0, 0);
-    avatar.body.visible = true;
-    avatar.head.visible = true;
-    avatar.bike.getObjectByName('firstPersonHands').visible = false;
+    avatar.body.visible = false;
+    avatar.head.visible = false;
+    avatar.bike.getObjectByName('firstPersonHands').visible = true;
     avatar.wheels.forEach((wheel) => wheel.rotation.set(0, 0, 0));
-    camera.fov = window.innerWidth < 680 ? 70 : 66;
+    camera.fov = window.innerWidth < 680 ? 82 : 76;
     camera.updateProjectionMatrix();
     speedValue.textContent = '000';
     scoreValue.textContent = '000000';
@@ -1821,7 +1823,7 @@ export function createPortfolioGame() {
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
-    camera.fov = replaying ? REPLAY_CAMERA_FOV : window.innerWidth < 680 ? 70 : 66;
+    camera.fov = replaying ? REPLAY_CAMERA_FOV : window.innerWidth < 680 ? 82 : 76;
     camera.updateProjectionMatrix();
     bikeViewerCamera.aspect = window.innerWidth / window.innerHeight;
     bikeViewerCamera.updateProjectionMatrix();
@@ -1830,6 +1832,7 @@ export function createPortfolioGame() {
   }, { passive: true });
 
   const cameraTarget = new THREE.Vector3();
+  let cockpitCameraSnapped = false;
   const lookAtTarget = new THREE.Vector3();
   const firstPersonOffset = new THREE.Vector3();
 
@@ -1890,41 +1893,28 @@ export function createPortfolioGame() {
       });
     }
     if (!crashing) {
-      const lean = THREE.MathUtils.clamp(-heading * 1.4 - moveX * .38, -.65, .65);
+      // Lean only with speed: at a standstill the bike must stay upright,
+      // otherwise the curve term tips it over and it slides left on its own.
+      const speedFactor = THREE.MathUtils.clamp(Math.abs(vehicleSpeedKmh) / 60, 0, 1);
+      const lean = THREE.MathUtils.clamp((-heading * 1.4 - moveX * .38) * speedFactor, -.65, .65);
       avatar.bike.rotation.z = THREE.MathUtils.damp(avatar.bike.rotation.z, lean, 5, delta);
     }
-  }
-
-  function applyPhysicsVisualState(state) {
-    const parent = avatar.bike.parent;
-    parent.updateWorldMatrix(true, false);
-    const localPosition = parent.worldToLocal(new THREE.Vector3(
-      state.position.x,
-      state.position.y,
-      state.position.z
-    ));
-    avatar.bike.position.copy(localPosition);
-
-    const parentRotation = parent.getWorldQuaternion(new THREE.Quaternion()).invert();
-    const physicsRotation = new THREE.Quaternion(
-      state.rotation.x,
-      state.rotation.y,
-      state.rotation.z,
-      state.rotation.w
-    );
-    avatar.bike.quaternion.copy(parentRotation.multiply(physicsRotation));
-    avatar.motorcycle.setSuspension(
-      state.groundContacts.front.compression,
-      state.groundContacts.rear.compression
-    );
   }
 
   function stepMotorcyclePhysics(delta) {
     if (!motorcyclePhysics || bikeViewerOpen || replaying || gameOver) return;
 
+    // Physics only settles the suspension height. Feed Rapier an upright
+    // yaw-only pose (never the visual lean) so the body cannot tip and
+    // slide sideways on its own. X/Z and yaw stay owned by the arcade
+    // movement; only the settled height comes back out.
     const rootPosition = avatar.bike.getWorldPosition(new THREE.Vector3());
-    const rootRotation = avatar.bike.getWorldQuaternion(new THREE.Quaternion());
-    motorcyclePhysics.setRootPose(rootPosition, rootRotation);
+    const yaw = avatar.group.rotation.y;
+    const rootRotation = new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, yaw);
+    motorcyclePhysics.setRootPose(
+      { x: rootPosition.x, y: rootPosition.y, z: rootPosition.z },
+      { x: rootRotation.x, y: rootRotation.y, z: rootRotation.z, w: rootRotation.w }
+    );
     motorcyclePhysics.setControls({
       throttle: 0,
       steering: 0,
@@ -1932,7 +1922,14 @@ export function createPortfolioGame() {
       rearBrake: false
     });
     const { state } = motorcyclePhysics.update(delta);
-    applyPhysicsVisualState(state);
+    // Apply only the settled height; keep arcade X/Z and visual lean.
+    // state.position is world-space; bike.position is local to the avatar
+    // group, so convert through the group's world Y.
+    avatar.bike.position.y = state.position.y - avatar.group.position.y;
+    avatar.motorcycle.setSuspension(
+      state.groundContacts.front.compression,
+      state.groundContacts.rear.compression
+    );
     physicsDebugView?.update();
   }
 
@@ -1944,14 +1941,17 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=5');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=32');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
-      const rotation = avatar.bike.getWorldQuaternion(new THREE.Quaternion());
+      const yawRotation = new THREE.Quaternion().setFromAxisAngle(
+        THREE.Object3D.DEFAULT_UP,
+        avatar.group.rotation.y
+      );
       const dynamics = await MotorcycleDynamics.create({
         motorcycleSpecs: avatar.motorcycle.specs,
         initialPosition: { x: position.x, z: position.z },
-        initialRotation: { x: rotation.x, y: rotation.y, z: rotation.z, w: rotation.w },
+        initialRotation: { x: yawRotation.x, y: yawRotation.y, z: yawRotation.z, w: yawRotation.w },
         groundHeight: -0.065,
         gravity: { x: 0, y: -9.81, z: 0 }
       });
@@ -1961,7 +1961,14 @@ export function createPortfolioGame() {
       }
       motorcyclePhysics = dynamics;
       physicsDebugView = new PhysicsDebugView(scene, motorcyclePhysics, physicsDebugRequested);
-      applyPhysicsVisualState(motorcyclePhysics.update(1 / 60).state);
+      // Settle suspension height only — do not move the bike to the
+      // physics body's world position (arcade movement owns X/Z/yaw).
+      const settled = motorcyclePhysics.update(1 / 60).state;
+      avatar.bike.position.y = settled.position.y - avatar.group.position.y;
+      avatar.motorcycle.setSuspension(
+        settled.groundContacts.front.compression,
+        settled.groundContacts.rear.compression
+      );
     } catch (error) {
       if (buildId === physicsBuildId) {
         console.error('Rapier motorcycle physics could not initialize; the existing ride remains available.', error);
@@ -2040,18 +2047,25 @@ export function createPortfolioGame() {
       camera.lookAt(replayLookTarget);
       renderer.render(scene, camera);
     } else {
+      // Cockpit / first-person: camera at the rider's head, looking over
+      // the tank, bars, mirrors and dash down the road. The bike root is a
+      // child of the avatar group, so its world position is the group
+      // position plus the bike's local offset (lean/suspension height).
       const heading = avatar.group.rotation.y;
-      firstPersonOffset.set(0, 2.15 - .45 * fallAmount, 3.8).applyAxisAngle(THREE.Object3D.DEFAULT_UP, heading);
+      firstPersonOffset.set(0, 2.06 - .45 * fallAmount, 1.7).applyAxisAngle(THREE.Object3D.DEFAULT_UP, heading);
       cameraTarget.set(
-        avatar.group.position.x + firstPersonOffset.x,
-        avatar.group.position.y + firstPersonOffset.y,
-        avatar.group.position.z + firstPersonOffset.z
+        avatar.group.position.x + avatar.bike.position.x + firstPersonOffset.x,
+        avatar.group.position.y + avatar.bike.position.y + firstPersonOffset.y,
+        avatar.group.position.z + avatar.bike.position.z + firstPersonOffset.z
       );
-      camera.position.lerp(cameraTarget, 1 - Math.exp(-delta * 7));
+      if (!cockpitCameraSnapped || camera.position.distanceToSquared(cameraTarget) > 25) {
+        camera.position.copy(cameraTarget);
+        cockpitCameraSnapped = true;
+      } else camera.position.lerp(cameraTarget, 1 - Math.exp(-delta * 18));
       lookAtTarget.set(
-        avatar.group.position.x - Math.sin(heading) * 0.65,
-        avatar.group.position.y + .78 - fallAmount * .35,
-        avatar.group.position.z - Math.cos(heading) * 0.65
+        avatar.group.position.x + avatar.bike.position.x - Math.sin(heading) * 24,
+        avatar.group.position.y + avatar.bike.position.y + 2.08 - fallAmount * .35,
+        avatar.group.position.z + avatar.bike.position.z - Math.cos(heading) * 24
       );
       camera.lookAt(lookAtTarget);
       if (crashing) camera.rotateZ(crashDirection * fallAmount * 1.15);
