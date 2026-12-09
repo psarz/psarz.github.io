@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=89';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=89';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=91';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=91';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -1335,6 +1335,31 @@ function createWorld(scene) {
   return { startLights, barriers };
 }
 
+// Visible viewport size: visualViewport tracks mobile URL-bar collapse,
+// so the canvas never ends up taller than the screen the player sees.
+function getViewportSize() {
+  const viewport = window.visualViewport;
+  return {
+    width: Math.round(viewport?.width || window.innerWidth),
+    height: Math.round(viewport?.height || window.innerHeight)
+  };
+}
+
+// Cap pixel ratio so 3x phones don't pay for 9x the pixels; 1.5 keeps
+// the 3D scene smooth while text/HUD (DOM) stays crisp.
+function getPixelRatioCap() {
+  return Math.min(window.devicePixelRatio || 1, 1.5);
+}
+
+// Wider FOV on narrow/portrait screens so the bike and track edges stay
+// in frame instead of being cropped by the aspect ratio.
+function getCameraFov(width, height) {
+  const aspect = width / Math.max(height, 1);
+  if (aspect < 0.8) return 88;
+  if (aspect < 1.1) return 82;
+  return 76;
+}
+
 export function createPortfolioGame() {
   const canvas = document.querySelector('#game-canvas');
   let renderer;
@@ -1347,8 +1372,9 @@ export function createPortfolioGame() {
     return;
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  const initialViewport = getViewportSize();
+  renderer.setPixelRatio(getPixelRatioCap());
+  renderer.setSize(initialViewport.width, initialViewport.height);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
@@ -1366,7 +1392,12 @@ export function createPortfolioGame() {
   scene.environmentIntensity = 0.55;
   scene.fog = new THREE.Fog(0xb9d1da, 86, 165);
 
-  const camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, .05, 160);
+  const camera = new THREE.PerspectiveCamera(
+    getCameraFov(initialViewport.width, initialViewport.height),
+    initialViewport.width / initialViewport.height,
+    .05,
+    160
+  );
   camera.position.set(4.5, 1.95, 16);
 
   scene.add(new THREE.HemisphereLight(0xf4f0e5, 0x635b4d, 1.65));
@@ -1476,7 +1507,7 @@ export function createPortfolioGame() {
   viewerAvatar.head.visible = false;
   viewerAvatar.bike.getObjectByName('firstPersonHands').visible = false;
   let viewerBike = viewerAvatar.bike;
-  const bikeViewerCamera = new THREE.PerspectiveCamera(43, window.innerWidth / window.innerHeight, .1, 40);
+  const bikeViewerCamera = new THREE.PerspectiveCamera(43, initialViewport.width / initialViewport.height, .1, 40);
 
   // Race-over hero showcase: the Adventure Tourer on a turntable over a
   // mini circuit backdrop (asphalt strip, grass, barriers), rendered to
@@ -2935,7 +2966,8 @@ export function createPortfolioGame() {
         settled.groundContacts.rear.compression
       );
     }
-    camera.fov = window.innerWidth < 680 ? 82 : 76;
+    const restartViewport = getViewportSize();
+    camera.fov = getCameraFov(restartViewport.width, restartViewport.height);
     camera.updateProjectionMatrix();
     speedValue.textContent = '000';
     scoreValue.textContent = '000000';
@@ -3120,15 +3152,19 @@ export function createPortfolioGame() {
   window.addEventListener('pointercancel', (event) => clearTouchInput(event.pointerId));
   gyroToggle.addEventListener('click', toggleGyroSteering);
 
-  window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.fov = replaying ? REPLAY_CAMERA_FOV : window.innerWidth < 680 ? 82 : 76;
+  function handleViewportResize() {
+    const { width, height } = getViewportSize();
+    camera.aspect = width / height;
+    camera.fov = replaying ? REPLAY_CAMERA_FOV : getCameraFov(width, height);
     camera.updateProjectionMatrix();
-    bikeViewerCamera.aspect = window.innerWidth / window.innerHeight;
+    bikeViewerCamera.aspect = width / height;
     bikeViewerCamera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  }, { passive: true });
+    renderer.setPixelRatio(getPixelRatioCap());
+    renderer.setSize(width, height);
+  }
+  window.addEventListener('resize', handleViewportResize, { passive: true });
+  window.visualViewport?.addEventListener('resize', handleViewportResize, { passive: true });
+  window.addEventListener('orientationchange', handleViewportResize, { passive: true });
 
   const cameraTarget = new THREE.Vector3();
   let cockpitCameraSnapped = false;
@@ -3294,7 +3330,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=89');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=91');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -3479,10 +3515,15 @@ export function createPortfolioGame() {
     }
 
     if (bikeViewerOpen) {
-      const horizontalDistance = Math.cos(bikeViewerPitch) * bikeViewerDistance;
+      // Pull the viewer camera back on narrow screens so the whole bike
+      // fits horizontally instead of being cropped by the aspect ratio.
+      const viewerAspect = bikeViewerCamera.aspect || 1;
+      const fitScale = viewerAspect < 1 ? THREE.MathUtils.clamp(1.15 / viewerAspect, 1, 1.9) : 1;
+      const effectiveDistance = bikeViewerDistance * fitScale;
+      const horizontalDistance = Math.cos(bikeViewerPitch) * effectiveDistance;
       bikeViewerCamera.position.set(
         bikeViewerTarget.x + Math.sin(bikeViewerYaw) * horizontalDistance,
-        bikeViewerTarget.y + Math.sin(bikeViewerPitch) * bikeViewerDistance,
+        bikeViewerTarget.y + Math.sin(bikeViewerPitch) * effectiveDistance,
         bikeViewerTarget.z + Math.cos(bikeViewerYaw) * horizontalDistance
       );
       bikeViewerCamera.lookAt(bikeViewerTarget);
