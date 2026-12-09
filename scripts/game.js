@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=42';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=42';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=44';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=44';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -911,8 +911,9 @@ export function createPortfolioGame() {
   bikeViewerScene.add(viewerPlatform);
   const viewerAvatar = createAvatar(bikeViewerScene, selectedMotorcycleStyle.id);
   viewerAvatar.group.position.set(0, 0, 0);
-  viewerAvatar.body.visible = true;
-  viewerAvatar.head.visible = true;
+  // 360° viewer shows the motorcycle on its own — no rider.
+  viewerAvatar.body.visible = false;
+  viewerAvatar.head.visible = false;
   viewerAvatar.bike.getObjectByName('firstPersonHands').visible = false;
   let viewerBike = viewerAvatar.bike;
   const bikeViewerCamera = new THREE.PerspectiveCamera(43, window.innerWidth / window.innerHeight, .1, 40);
@@ -1900,7 +1901,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=42');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=44');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(

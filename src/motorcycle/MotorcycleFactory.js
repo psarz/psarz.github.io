@@ -482,23 +482,51 @@ class MotorcycleV2 {
             });
         }
 
-        const seatSections = [
-            { z: 0.17, width: 0.12, height: 0.045, centerY: spec.seatHeight + 0.045 },
-            { z: 0.28, width: 0.22, height: 0.065, centerY: spec.seatHeight + 0.02 },
-            { z: 0.52, width: 0.24, height: 0.072, centerY: spec.seatHeight },
-            { z: 0.72, width: 0.2, height: 0.062, centerY: spec.seatHeight + 0.025 },
-            { z: 0.83, width: 0.07, height: 0.035, centerY: spec.seatHeight + 0.05 }
-        ];
-        addMesh(this.bodyPanels, makeLoftGeometry(seatSections, 28), black, 'seat');
+        if (spec.id === 'adventureTourer') {
+            // Stepped two-level ADV saddle: wide flat rider section flowing
+            // into a raised pillion, like the reference top-down view.
+            const riderSeatSections = [
+                { z: 0.14, width: 0.1, height: 0.04, centerY: spec.seatHeight + 0.03 },
+                { z: 0.24, width: 0.2, height: 0.055, centerY: spec.seatHeight + 0.015 },
+                { z: 0.42, width: 0.23, height: 0.06, centerY: spec.seatHeight },
+                { z: 0.54, width: 0.22, height: 0.055, centerY: spec.seatHeight + 0.01 }
+            ];
+            addMesh(this.bodyPanels, makeLoftGeometry(riderSeatSections, 28), black, 'seat');
+            const pillionSections = [
+                { z: 0.54, width: 0.2, height: 0.05, centerY: spec.seatHeight + 0.055 },
+                { z: 0.66, width: 0.21, height: 0.065, centerY: spec.seatHeight + 0.07 },
+                { z: 0.8, width: 0.19, height: 0.06, centerY: spec.seatHeight + 0.065 },
+                { z: 0.9, width: 0.08, height: 0.04, centerY: spec.seatHeight + 0.05 }
+            ];
+            addMesh(this.bodyPanels, makeLoftGeometry(pillionSections, 28), black, 'passenger-seat');
+            // Step riser between rider and pillion levels.
+            addBox(this.bodyPanels, [0.36, 0.05, 0.06], [0, spec.seatHeight + 0.03, 0.55], black, 'seat-step-riser', [-0.15, 0, 0]);
+            const tailSections = [
+                { z: 0.62, width: 0.2, height: 0.06, centerY: spec.seatHeight + 0.04 },
+                { z: 0.78, width: 0.19, height: 0.1, centerY: spec.seatHeight + 0.05 },
+                { z: 0.92, width: 0.13, height: 0.11, centerY: spec.seatHeight + 0.04 },
+                { z: 1.0, width: 0.035, height: 0.05, centerY: spec.seatHeight + 0.02 }
+            ];
+            addMesh(this.bodyPanels, makeLoftGeometry(tailSections, 28), paint, 'tailCowl');
+        } else {
+            const seatSections = [
+                { z: 0.17, width: 0.12, height: 0.045, centerY: spec.seatHeight + 0.045 },
+                { z: 0.28, width: 0.22, height: 0.065, centerY: spec.seatHeight + 0.02 },
+                { z: 0.52, width: 0.24, height: 0.072, centerY: spec.seatHeight },
+                { z: 0.72, width: 0.2, height: 0.062, centerY: spec.seatHeight + 0.025 },
+                { z: 0.83, width: 0.07, height: 0.035, centerY: spec.seatHeight + 0.05 }
+            ];
+            addMesh(this.bodyPanels, makeLoftGeometry(seatSections, 28), black, 'seat');
 
-        const tailSections = [
-            { z: 0.56, width: 0.21, height: 0.075, centerY: spec.seatHeight + 0.08 },
-            { z: 0.7, width: 0.2, height: 0.13, centerY: spec.seatHeight + 0.1 },
-            { z: 0.86, width: 0.14, height: 0.14, centerY: spec.seatHeight + 0.08 },
-            { z: 0.99, width: 0.035, height: 0.06, centerY: spec.seatHeight + 0.035 }
-        ];
-        addMesh(this.bodyPanels, makeLoftGeometry(tailSections, 28), paint, 'tailCowl');
-        addBox(this.bodyPanels, [0.32, 0.035, 0.08], [0, spec.seatHeight - 0.05, 0.6], black, 'passenger-seat');
+            const tailSections = [
+                { z: 0.56, width: 0.21, height: 0.075, centerY: spec.seatHeight + 0.08 },
+                { z: 0.7, width: 0.2, height: 0.13, centerY: spec.seatHeight + 0.1 },
+                { z: 0.86, width: 0.14, height: 0.14, centerY: spec.seatHeight + 0.08 },
+                { z: 0.99, width: 0.035, height: 0.06, centerY: spec.seatHeight + 0.035 }
+            ];
+            addMesh(this.bodyPanels, makeLoftGeometry(tailSections, 28), paint, 'tailCowl');
+            addBox(this.bodyPanels, [0.32, 0.035, 0.08], [0, spec.seatHeight - 0.05, 0.6], black, 'passenger-seat');
+        }
         addBox(this.bodyPanels, [0.42, 0.11, 0.46], [0, 0.68, 0.39], fairing, 'under-seat-panels', [-0.08, 0, 0]);
 
         const streetProfile = [
