@@ -664,11 +664,7 @@ class MotorcycleV2 {
                 addBeam(this.frontSuspension, [forkX, 0.06, 0], [forkX, 0.74, 0.015], 0.026, chrome, `fork-stanchion-${side}`);
                 const dustSeal = addMesh(this.frontFork, new THREE.CylinderGeometry(0.052, 0.052, 0.045, 20), black, `fork-seal-${side}`, [forkX, 0.3, 0.025]);
                 dustSeal.rotation.z = Math.PI / 2;
-                // Painted lower fork guard hugging the slider, with a
-                // small amber reflector — as on the reference bike.
-                const guard = addBox(this.frontFork, [0.055, 0.3, 0.085], [side * 0.145, 0.15, 0.005], fender, `fork-guard-${side}`, [-0.06, 0, 0]);
-                guard.castShadow = false;
-                addBox(this.frontFork, [0.016, 0.045, 0.05], [side * 0.175, 0.09, -0.02], makeMaterial(0xffa12d, { emissive: 0xe8750a, emissiveIntensity: 0.35 }), `fork-reflector-${side}`);
+                // Clean gold USD leg — no lower guard block or reflector.
             } else {
                 addBeam(this.frontFork, [forkX, 0.27, 0.025], [forkX, forkTop, -0.015], 0.049, gold, `fork-outer-${side}`);
                 addBeam(this.frontFork, [forkX, 0.04, 0.02], [forkX, 0.34, 0.025], 0.043, black, `fork-lower-slider-${side}`);
@@ -759,14 +755,7 @@ class MotorcycleV2 {
         rearSprocket.rotation.y = Math.PI / 2;
         const frontSprocket = addMesh(this.chassis, new THREE.CylinderGeometry(0.115, 0.115, 0.028, 24), sprocketMaterial, 'front-sprocket', [0.15, 0.33, 0.12]);
         frontSprocket.rotation.z = Math.PI / 2;
-        const chainCurve = new THREE.CatmullRomCurve3([
-            new THREE.Vector3(0.17, 0.39, 0.1),
-            new THREE.Vector3(0.17, 0.34, 0.8),
-            new THREE.Vector3(0.17, 0.25, 0.8),
-            new THREE.Vector3(0.17, 0.25, 0.12),
-            new THREE.Vector3(0.17, 0.39, 0.1)
-        ]);
-        addMesh(this.chassis, new THREE.TubeGeometry(chainCurve, 48, 0.012, 6, false), makeMaterial(0x7d8384, { metalness: 0.84, roughness: 0.3 }), 'drive-chain');
+        // No exposed chain loop — the single-sided arm side stays clean.
         addBeam(this.rearSuspension, [0, 0.78, 0.22], [0, 0.57, 0.31], 0.045, black, 'rear-shock-damper');
         for (let turn = 0; turn < 7; turn++) {
             const y = 0.58 + turn * 0.026;
