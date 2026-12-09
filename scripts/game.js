@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=88';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=88';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=89';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=89';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -1544,6 +1544,17 @@ export function createPortfolioGame() {
   raceoverAvatar.body.visible = false;
   raceoverAvatar.head.visible = false;
   raceoverAvatar.bike.getObjectByName('firstPersonHands').visible = false;
+  const raceoverHeroLabel = document.querySelector('.raceover-hero-label');
+  function showRandomRaceoverBike() {
+    const style = MOTORCYCLE_STYLES[Math.floor(Math.random() * MOTORCYCLE_STYLES.length)];
+    replaceMotorcycle(raceoverAvatar, style.id);
+    raceoverAvatar.body.visible = false;
+    raceoverAvatar.head.visible = false;
+    raceoverAvatar.bike.getObjectByName('firstPersonHands').visible = false;
+    if (raceoverHeroLabel) {
+      raceoverHeroLabel.innerHTML = `${style.name} · <strong>${style.model}</strong>`;
+    }
+  }
   const raceoverCamera = new THREE.PerspectiveCamera(38, 2.4, .1, 60);
   raceoverCamera.position.set(2.9, 1.3, 3.9);
   raceoverCamera.lookAt(0, .8, 0);
@@ -2392,6 +2403,7 @@ export function createPortfolioGame() {
         ? 'You had already finished — the run ends here. Race again to beat your best time.'
         : `You went off the asphalt in P${playerIndex + 1} after ${formatRaceTime(raceClock)}. Stay on the racing line and pick your way past rivals.`;
     }
+    showRandomRaceoverBike();
     gameOverScreen.hidden = false;
     restartButton.focus();
   }
@@ -3282,7 +3294,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=88');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=89');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
