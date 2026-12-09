@@ -398,8 +398,12 @@ export class MotorcycleDynamics {
             z: position.z + centerOffset.z
         }, true);
         this.chassisBody.setRotation(rotation, true);
-        const velocity = this.chassisBody.linvel();
-        this.chassisBody.setLinvel({ x: 0, y: velocity.y, z: 0 }, true);
+        // Zero ALL velocity: the caller teleports the body to the arcade
+        // pose every frame, so any preserved velocity (especially downward
+        // from gravity) accumulates across teleports and the body sinks
+        // through the raycast reach, falling forever.
+        this.chassisBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
+        this.chassisBody.setAngvel({ x: 0, y: 0, z: 0 }, true);
         this.world.updateSceneQueries();
     }
 

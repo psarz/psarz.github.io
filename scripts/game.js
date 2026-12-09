@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=77';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=77';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=82';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=82';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -617,6 +617,46 @@ function trackPointAt(s) {
   };
 }
 
+// Nearest centreline parameter for a world point (coarse-to-fine search
+// over the arc-length table). Used to slope the gravel shoulder.
+function nearestTrackS(x, z) {
+  let bestS = 0;
+  let bestDistance = Infinity;
+  const coarseStep = RACE_LENGTH_M / 240;
+  for (let s = 0; s < RACE_LENGTH_M; s += coarseStep) {
+    const point = trackPointAt(s);
+    const distance = (point.x - x) ** 2 + (point.z - z) ** 2;
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      bestS = s;
+    }
+  }
+  let step = coarseStep;
+  for (let pass = 0; pass < 3; pass++) {
+    step /= 4;
+    for (let candidate = bestS - step * 4; candidate <= bestS + step * 4; candidate += step) {
+      const point = trackPointAt(candidate);
+      const distance = (point.x - x) ** 2 + (point.z - z) ** 2;
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        bestS = candidate;
+      }
+    }
+  }
+  return wrapTrackS(bestS);
+}
+
+// Ground height under the bike: asphalt level on the track, sloping down
+// the gravel shoulder, grass level beyond. The bike's ride height follows
+// this so it never sinks into (or floats above) the verge.
+function surfaceHeightAt(s, lateralOffset) {
+  const distance = Math.abs(lateralOffset);
+  if (distance <= 11) return -.065;
+  if (distance >= 14.4) return -.15;
+  const t = (distance - 11) / 3.4;
+  return THREE.MathUtils.lerp(-.065, -.15, t * t * (3 - 2 * t));
+}
+
 function trackOffsetPosition(s, offset) {
   const point = trackPointAt(s);
   return {
@@ -1065,11 +1105,76 @@ function createAvatar(scene, styleId = 'streetfighter', existingGroup = null) {
   };
 }
 
+function makeGrassTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#5d6b3f';
+  context.fillRect(0, 0, 256, 256);
+  // Mow stripes.
+  for (let stripe = 0; stripe < 4; stripe++) {
+    if (stripe % 2 === 0) continue;
+    context.fillStyle = 'rgba(255,255,240,.07)';
+    context.fillRect(stripe * 64, 0, 64, 256);
+  }
+  // Blade noise.
+  let seed = 424243;
+  for (let blade = 0; blade < 9000; blade++) {
+    seed = (seed * 16807) % 2147483647;
+    const x = seed % 256;
+    seed = (seed * 16807) % 2147483647;
+    const y = seed % 256;
+    seed = (seed * 16807) % 2147483647;
+    const shade = seed % 3;
+    context.fillStyle = shade === 0 ? 'rgba(30,42,18,.5)' : shade === 1 ? 'rgba(140,160,90,.45)' : 'rgba(90,105,55,.5)';
+    context.fillRect(x, y, 1, 2 + (seed % 3));
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(90, 90);
+  texture.anisotropy = 4;
+  return texture;
+}
+
+function makeGravelTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#8a8378';
+  context.fillRect(0, 0, 256, 256);
+  let seed = 987654;
+  for (let stone = 0; stone < 2600; stone++) {
+    seed = (seed * 16807) % 2147483647;
+    const x = seed % 256;
+    seed = (seed * 16807) % 2147483647;
+    const y = seed % 256;
+    seed = (seed * 16807) % 2147483647;
+    const r = 1 + (seed % 3);
+    const tones = ['#6f6a60', '#9a9488', '#7d776c', '#a8a294'];
+    context.fillStyle = tones[seed % tones.length];
+    context.beginPath();
+    context.arc(x, y, r, 0, Math.PI * 2);
+    context.fill();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(6, 1);
+  texture.anisotropy = 4;
+  return texture;
+}
+
 function createWorld(scene) {
-  // Closed-loop circuit: ground covers the whole loop footprint.
+  // Closed-loop circuit: textured grass covers the whole loop footprint.
+  const grassTexture = makeGrassTexture();
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(1100, 1100),
-    makeMaterial(colors.terrain, { flatShading: true })
+    new THREE.MeshStandardMaterial({ map: grassTexture, roughness: 1 })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(0, -.15, 150);
@@ -1119,8 +1224,29 @@ function createWorld(scene) {
   });
 
   createTrackRibbon(scene, 22, 0, asphalt, -.065);
-  createTrackRibbon(scene, 2.8, -13.1, makeMaterial(colors.runOff, { roughness: 1, side: THREE.DoubleSide }), -.06);
-  createTrackRibbon(scene, 3.8, -16.4, turquoiseRunOff, -.055);
+  // Gravel shoulder sloping from the asphalt edge down to the grass, so
+  // the verge reads as one continuous surface instead of a hard step.
+  const gravelMaterial = new THREE.MeshStandardMaterial({
+    map: makeGravelTexture(),
+    roughness: 1,
+    side: THREE.DoubleSide
+  });
+  [-1, 1].forEach((side) => {
+    const shoulder = createTrackRibbon(scene, 3.4, side * 12.7, gravelMaterial, -.1);
+    shoulder.geometry = shoulder.geometry.clone();
+    const positions = shoulder.geometry.getAttribute('position');
+    for (let vertex = 0; vertex < positions.count; vertex++) {
+      const x = positions.getX(vertex);
+      const z = positions.getZ(vertex);
+      const point = trackPointAt(nearestTrackS(x, z));
+      const lateral = (x - point.x) * point.normalX + (z - point.z) * point.normalZ;
+      const edgeDistance = Math.abs(Math.abs(lateral) - 11);
+      const t = THREE.MathUtils.clamp(edgeDistance / 3.4, 0, 1);
+      positions.setY(vertex, THREE.MathUtils.lerp(-.065, -.15, t * t * (3 - 2 * t)));
+    }
+    positions.needsUpdate = true;
+    shoulder.geometry.computeVertexNormals();
+  });
   createTrackRibbon(scene, .12, -10.8, whiteLine, -.025);
   createTrackRibbon(scene, .12, 10.8, whiteLine, -.025);
   [-11, 11].forEach((offset) => {
@@ -2377,10 +2503,27 @@ export function createPortfolioGame() {
       avatar.group.rotation.set(0, start.heading, 0);
     }
     avatar.bike.rotation.set(0, 0, 0);
+    avatar.bike.position.y = 0;
     avatar.body.visible = false;
     avatar.head.visible = false;
     avatar.bike.getObjectByName('firstPersonHands').visible = false;
     avatar.wheels.forEach((wheel) => wheel.rotation.set(0, 0, 0));
+    // Reset the physics body to the grid pose so a crash can never leave
+    // it stranded below the track (the "keeps falling after restart" bug).
+    if (motorcyclePhysics) {
+      const start = trackPointAt(0);
+      const yawQuat = new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, start.heading);
+      motorcyclePhysics.reset(
+        { x: start.x, y: surfaceHeightAt(0, 0) + 0.12, z: start.z },
+        { x: yawQuat.x, y: yawQuat.y, z: yawQuat.z, w: yawQuat.w }
+      );
+      const settled = motorcyclePhysics.update(1 / 60).state;
+      avatar.bike.position.y = settled.position.y - avatar.group.position.y;
+      avatar.motorcycle.setSuspension(
+        settled.groundContacts.front.compression,
+        settled.groundContacts.rear.compression
+      );
+    }
     camera.fov = window.innerWidth < 680 ? 82 : 76;
     camera.updateProjectionMatrix();
     speedValue.textContent = '000';
@@ -2692,11 +2835,18 @@ export function createPortfolioGame() {
     // yaw-only pose (never the visual lean) so the body cannot tip and
     // slide sideways on its own. X/Z and yaw stay owned by the arcade
     // movement; only the settled height comes back out.
+    //
+    // IMPORTANT: feed a FIXED ride-height pose (surface height), never the
+    // bike's current world Y. bike.position.y is written from the physics
+    // state below, so feeding it back creates a feedback loop: if the body
+    // ever dips below raycast reach, its preserved downward velocity walks
+    // the visual bike down forever (the "falling from the sky" bug).
     const rootPosition = avatar.bike.getWorldPosition(new THREE.Vector3());
     const yaw = avatar.group.rotation.y;
     const rootRotation = new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, yaw);
+    const feedY = surfaceHeightAt(playerS, lateralOffset) + 0.12;
     motorcyclePhysics.setRootPose(
-      { x: rootPosition.x, y: rootPosition.y, z: rootPosition.z },
+      { x: rootPosition.x, y: feedY, z: rootPosition.z },
       { x: rootRotation.x, y: rootRotation.y, z: rootRotation.z, w: rootRotation.w }
     );
     motorcyclePhysics.setControls({
@@ -2708,8 +2858,13 @@ export function createPortfolioGame() {
     const { state } = motorcyclePhysics.update(delta);
     // Apply only the settled height; keep arcade X/Z and visual lean.
     // state.position is world-space; bike.position is local to the avatar
-    // group, so convert through the group's world Y.
-    avatar.bike.position.y = state.position.y - avatar.group.position.y;
+    // group, so convert through the group's world Y. On the grass the
+    // physics ground is the asphalt level, so blend the visual height
+    // down to the grass surface to avoid sinking/floating at the verge.
+    const surfaceY = surfaceHeightAt(playerS, lateralOffset);
+    const asphaltY = -.065;
+    const grassBlend = THREE.MathUtils.clamp((asphaltY - surfaceY) / (asphaltY + .15), 0, 1);
+    avatar.bike.position.y = state.position.y - avatar.group.position.y - grassBlend * .085;
     avatar.motorcycle.setSuspension(
       state.groundContacts.front.compression,
       state.groundContacts.rear.compression
@@ -2725,7 +2880,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=77');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=82');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
