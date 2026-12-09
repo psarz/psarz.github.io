@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=49';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=49';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=70';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=70';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -31,7 +31,20 @@ const SCORE_PER_DIFFICULTY_LEVEL = 500;
 const CURVE_PRESSURE_PER_LEVEL = .1;
 const REPLAY_SLOW_MOTION_RATE = .75;
 const BEST_SCORE_STORAGE_KEY = 'bps-race-day-best-score';
+const BEST_TIME_STORAGE_KEY = 'bps-race-day-best-time';
 const MOTORCYCLE_STYLE_STORAGE_KEY = 'bps-race-day-motorcycle-style';
+// Closed-loop race circuit (MotoGP-style plan): main straight with the
+// start/finish line, hairpins and S-bends. One lap = one race; crossing
+// the line after a full lap finishes the race.
+const RACE_LENGTH_KM = 2.61;
+const NPC_COUNT = 5;
+const NPC_NAMES = ['V. Rossi', 'M. Marquez', 'J. Mir', 'F. Quartararo', 'P. Bagnaia'];
+const NPC_STYLES = ['circuitRacer', 'streetfighter', 'adventureTourer', 'circuitRacer', 'streetfighter'];
+const NPC_BASE_SPEEDS = [452, 444, 436, 428, 420]; // km/h cruise targets, pole first
+const NPC_ACCELERATION = [150, 146, 142, 138, 134]; // km/h per second
+const NPC_GRID_OFFSETS = [-3.4, 3.4, -3.4, 3.4, -3.4]; // lateral, staggered rows
+const NPC_GRID_S = [-4, -4, -9.5, -9.5, -15]; // metres behind the start line
+const COUNTDOWN_SECONDS = 3.2;
 const PUBLIC_PORTFOLIO_URL = 'https://psarz.github.io/';
 const MOTORCYCLE_STYLES = [
   {
@@ -83,6 +96,22 @@ function readBestScore() {
     console.error('Unable to read the saved personal-best score.', error);
   }
   return 0;
+}
+
+function readBestTime() {
+  try {
+    const storedTime = Number(window.localStorage.getItem(BEST_TIME_STORAGE_KEY));
+    return Number.isFinite(storedTime) && storedTime > 0 ? storedTime : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function formatRaceTime(seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '—';
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds - minutes * 60;
+  return `${minutes}:${rest.toFixed(1).padStart(4, '0')}`;
 }
 
 function readMotorcycleStyle() {
@@ -527,48 +556,100 @@ function beam(parent, start, end, radius, material, segments = 7) {
   return mesh;
 }
 
-function trackCenterX(z) {
-  return 9 * Math.sin(z / 48) + 2 * Math.sin(z / 20);
+// --- Closed-loop circuit -------------------------------------------------
+// Control points shaped like a MotoGP circuit plan: long main straight
+// along the top, hairpin at the top-left, flowing right-hand side,
+// diagonal back straight and a bottom hairpin. The spline is sampled
+// once into an arc-length table; everything (movement, ribbons, barriers,
+// boards, map) reads position/heading from `trackPointAt(s)`.
+const TRACK_CONTROL_POINTS = [
+  [-260, -190], [-120, -190], [40, -190], [200, -190], [330, -190],
+  [395, -150], [405, -60], [380, 40], [330, 120], [250, 190],
+  [150, 260], [40, 330], [-60, 400], [-150, 460], [-240, 500],
+  [-320, 470], [-360, 380], [-330, 290], [-260, 230], [-190, 160],
+  [-150, 80], [-170, -10], [-230, -80], [-290, -130], [-330, -170]
+].map(([x, z]) => new THREE.Vector3(x, 0, z));
+
+const trackCurve = new THREE.CatmullRomCurve3(TRACK_CONTROL_POINTS, true, 'catmullrom', .5);
+const TRACK_SAMPLES = 1200;
+const trackSamples = trackCurve.getSpacedPoints(TRACK_SAMPLES);
+const trackCumulative = [0];
+for (let index = 1; index <= TRACK_SAMPLES; index++) {
+  trackCumulative.push(
+    trackCumulative[index - 1] + trackSamples[index].distanceTo(trackSamples[index - 1])
+  );
+}
+const RACE_LENGTH_M = trackCumulative[TRACK_SAMPLES];
+
+function wrapTrackS(s) {
+  return ((s % RACE_LENGTH_M) + RACE_LENGTH_M) % RACE_LENGTH_M;
 }
 
-function trackSlope(z) {
-  const step = .1;
-  return (trackCenterX(z + step) - trackCenterX(z - step)) / (step * 2);
-}
-
-function trackOffsetPosition(z, offset) {
-  const slope = trackSlope(z);
-  const normalLength = Math.sqrt(1 + slope * slope);
+function trackPointAt(s) {
+  const wrapped = wrapTrackS(s);
+  let low = 0;
+  let high = TRACK_SAMPLES;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (trackCumulative[mid + 1] < wrapped) low = mid + 1;
+    else high = mid;
+  }
+  const index = Math.min(low, TRACK_SAMPLES - 1);
+  const segmentLength = trackCumulative[index + 1] - trackCumulative[index] || 1;
+  const amount = (wrapped - trackCumulative[index]) / segmentLength;
+  const from = trackSamples[index];
+  const to = trackSamples[index + 1];
+  const x = THREE.MathUtils.lerp(from.x, to.x, amount);
+  const z = THREE.MathUtils.lerp(from.z, to.z, amount);
+  const dx = to.x - from.x;
+  const dz = to.z - from.z;
+  const length = Math.hypot(dx, dz) || 1;
   return {
-    x: trackCenterX(z) + offset / normalLength,
-    z: z - offset * slope / normalLength
+    x,
+    z,
+    // The motorcycle model faces local -Z, so yaw = atan2(-dx, -dz) points
+    // the nose along travel. Normal is the model's local +X (right side).
+    heading: Math.atan2(-dx, -dz),
+    tangentX: dx / length,
+    tangentZ: dz / length,
+    normalX: -dz / length,
+    normalZ: dx / length
   };
 }
 
-function trackHeading(z) {
-  return Math.atan(trackSlope(z));
+function trackOffsetPosition(s, offset) {
+  const point = trackPointAt(s);
+  return {
+    x: point.x + point.normalX * offset,
+    z: point.z + point.normalZ * offset
+  };
 }
 
-function createTrackRibbon(
-  scene,
-  startZ,
-  endZ,
-  width,
-  offset,
-  material,
-  y,
-  segments = Math.max(120, Math.ceil(Math.abs(endZ - startZ) / 5))
-) {
+function trackHeadingAt(s) {
+  return trackPointAt(s).heading;
+}
+
+// Signed curvature at s (positive = turning right). Used for lean and
+// for the curve-pressure steering effect.
+function trackCurvatureAt(s) {
+  const ahead = trackPointAt(s + 6);
+  const behind = trackPointAt(s - 6);
+  let turn = ahead.heading - behind.heading;
+  turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+  return turn / 12;
+}
+
+function createTrackRibbon(scene, width, offset, material, y) {
+  const segments = TRACK_SAMPLES;
   const positions = [];
   const uvs = [];
   const indices = [];
   for (let index = 0; index <= segments; index++) {
-    const progress = index / segments;
-    const z = THREE.MathUtils.lerp(startZ, endZ, progress);
-    const left = trackOffsetPosition(z, offset - width / 2);
-    const right = trackOffsetPosition(z, offset + width / 2);
+    const s = index / segments * RACE_LENGTH_M;
+    const left = trackOffsetPosition(s, offset - width / 2);
+    const right = trackOffsetPosition(s, offset + width / 2);
     positions.push(left.x, y, left.z, right.x, y, right.z);
-    uvs.push(0, progress, 1, progress);
+    uvs.push(0, s / 22.4, 1, s / 22.4);
     if (index < segments) {
       const current = index * 2;
       indices.push(current, current + 1, current + 2, current + 1, current + 3, current + 2);
@@ -631,6 +712,273 @@ function setAdvertisementLine(board, line, number) {
   board.number = number;
 }
 
+function makeSignTexture(lines, options = {}) {
+  const canvas = document.createElement('canvas');
+  canvas.width = options.width || 1024;
+  canvas.height = options.height || 256;
+  const context = canvas.getContext('2d');
+  context.fillStyle = options.background || '#14181b';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = options.accent || '#ff6500';
+  context.fillRect(0, 0, canvas.width, 14);
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  const lineHeight = canvas.height / (lines.length + 0.4);
+  lines.forEach((line, index) => {
+    context.fillStyle = index === 0 ? '#fff8e9' : 'rgba(255,248,233,.72)';
+    context.font = `${index === 0 ? 900 : 700} ${index === 0 ? 92 : 54}px Arial, sans-serif`;
+    context.fillText(line, canvas.width / 2, lineHeight * (index + 0.75));
+  });
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+function createStartLights(scene) {
+  const group = new THREE.Group();
+  const frame = makeMaterial(0x22262a, { metalness: .4, roughness: .5 });
+  const housing = makeMaterial(0x14181b, { metalness: .3, roughness: .6 });
+  box(group, [.5, 7.4, .5], [-12.6, 3.7, 0], frame);
+  box(group, [.5, 7.4, .5], [12.6, 3.7, 0], frame);
+  box(group, [26.4, .55, .55], [0, 7.35, 0], frame);
+  box(group, [26.4, 1.5, .4], [0, 6.45, 0], housing);
+  const sign = new THREE.Mesh(
+    new THREE.PlaneGeometry(25.6, 1.3),
+    new THREE.MeshBasicMaterial({ map: makeSignTexture(['BPS INTERNATIONAL CIRCUIT']) })
+  );
+  sign.position.set(0, 6.45, .21);
+  group.add(sign);
+  const lampOff = makeMaterial(0x2a2e30, { roughness: .4 });
+  const lampRed = new THREE.MeshStandardMaterial({ color: 0x3a0d08, emissive: 0xff2a18, emissiveIntensity: 0, roughness: .35 });
+  const lampGreen = new THREE.MeshStandardMaterial({ color: 0x0a2e16, emissive: 0x2aff66, emissiveIntensity: 0, roughness: .35 });
+  const lamps = [];
+  for (let index = 0; index < 5; index++) {
+    const x = -4.8 + index * 2.4;
+    const red = new THREE.Mesh(new THREE.SphereGeometry(.62, 20, 14), lampRed.clone());
+    red.position.set(x, 6.45, .55);
+    const green = new THREE.Mesh(new THREE.SphereGeometry(.62, 20, 14), lampGreen.clone());
+    green.position.set(x, 6.45, .55);
+    green.visible = false;
+    group.add(red, green);
+    lamps.push({ red, green });
+  }
+  const position = trackOffsetPosition(0, 0);
+  group.position.set(position.x, 0, position.z);
+  group.rotation.y = trackHeadingAt(0);
+  scene.add(group);
+  return {
+    group,
+    setState(state) {
+      lamps.forEach((lamp) => {
+        lamp.red.visible = state === 'red';
+        lamp.green.visible = state === 'green';
+        lamp.red.material.emissiveIntensity = state === 'red' ? 2.4 : 0;
+        lamp.green.material.emissiveIntensity = state === 'green' ? 2.4 : 0;
+      });
+    }
+  };
+}
+
+function createFinishGantry(scene) {
+  const group = new THREE.Group();
+  const frame = makeMaterial(0x22262a, { metalness: .4, roughness: .5 });
+  const accent = makeMaterial(colors.orange, { roughness: .5 });
+  box(group, [.55, 7.6, .55], [-12.6, 3.8, 0], frame);
+  box(group, [.55, 7.6, .55], [12.6, 3.8, 0], frame);
+  box(group, [26.4, .6, .6], [0, 7.5, 0], frame);
+  box(group, [26.4, 1.7, .45], [0, 6.5, 0], makeMaterial(0x14181b, { metalness: .3, roughness: .6 }));
+  box(group, [26.4, .18, .5], [0, 5.6, 0], accent);
+  const sign = new THREE.Mesh(
+    new THREE.PlaneGeometry(25.6, 1.5),
+    new THREE.MeshBasicMaterial({ map: makeSignTexture(['FINISH', 'BPS INTERNATIONAL CIRCUIT · 2.61 KM']) })
+  );
+  sign.position.set(0, 6.5, .24);
+  group.add(sign);
+  const position = trackOffsetPosition(0, 0);
+  group.position.set(position.x, 0, position.z);
+  group.rotation.y = trackHeadingAt(0);
+  scene.add(group);
+  return group;
+}
+
+function createCheckeredLine(scene, s) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 64;
+  const context = canvas.getContext('2d');
+  for (let row = 0; row < 4; row++) {
+    for (let column = 0; column < 16; column++) {
+      context.fillStyle = (row + column) % 2 ? '#14181b' : '#f4f3ef';
+      context.fillRect(column * 16, row * 16, 16, 16);
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(22, 2.2),
+    new THREE.MeshStandardMaterial({ map: texture, roughness: .85 })
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  const position = trackOffsetPosition(s, 0);
+  mesh.position.set(position.x, -.02, position.z);
+  mesh.rotation.z = -trackHeadingAt(s);
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+  return mesh;
+}
+
+function createGridSlots(scene) {
+  const slotMaterial = makeMaterial(0xf4f3ef, { roughness: .8 });
+  const group = new THREE.Group();
+  for (let row = 0; row < 3; row++) {
+    const s = -4 - row * 5.5;
+    [-3.4, 3.4].forEach((offset) => {
+      const position = trackOffsetPosition(s, offset);
+      const slot = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3.4), slotMaterial);
+      slot.rotation.x = -Math.PI / 2;
+      slot.rotation.z = -trackHeadingAt(s);
+      slot.position.set(position.x, -.015, position.z);
+      slot.receiveShadow = true;
+      group.add(slot);
+    });
+  }
+  scene.add(group);
+  return group;
+}
+
+function createPitComplex(scene) {
+  const group = new THREE.Group();
+  const concrete = makeMaterial(0xb7b5ad, { flatShading: true });
+  const darkGlass = makeMaterial(0x53616a, { metalness: .14, roughness: .3 });
+  const doorMaterial = makeMaterial(0x34383a, { roughness: .78 });
+  const accent = makeMaterial(colors.orange, { roughness: .55 });
+  const roofMaterial = makeMaterial(0x35383a, { roughness: .7 });
+
+  // Pit building with five garage bays facing the track.
+  box(group, [13, 6.4, 46], [0, 3.2, 0], concrete);
+  box(group, [13.8, .4, 47], [0, 6.6, 0], roofMaterial);
+  box(group, [13.2, .22, 46.4], [0, 6.05, 0], accent);
+  for (let bay = 0; bay < 5; bay++) {
+    const z = -18 + bay * 9;
+    box(group, [.16, 3.4, 6.4], [6.55, 1.9, z], doorMaterial);
+    box(group, [.18, .18, 6.5], [6.6, 3.75, z], accent);
+    box(group, [.12, 1.4, 6.4], [6.58, 4.9, z], darkGlass);
+  }
+  const pitSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(20, 2.2),
+    new THREE.MeshBasicMaterial({ map: makeSignTexture(['PIT LANE', 'BPS INTERNATIONAL CIRCUIT']) })
+  );
+  pitSign.position.set(6.62, 5.9, 0);
+  pitSign.rotation.y = Math.PI / 2;
+  group.add(pitSign);
+
+  // Pit wall between the building and the track.
+  box(group, [.5, 1.05, 52], [8.6, .52, 0], concrete);
+  box(group, [.62, .14, 52], [8.6, 1.1, 0], accent);
+
+  // Pit lane apron.
+  const apron = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 52), makeMaterial(0x8f8d85, { roughness: .95 }));
+  apron.rotation.x = -Math.PI / 2;
+  apron.position.set(10.6, -.045, 0);
+  apron.receiveShadow = true;
+  group.add(apron);
+
+  // Grandstand opposite the pits.
+  const stand = new THREE.Group();
+  stand.position.set(-26, 0, 0);
+  const standMaterial = makeMaterial(0x9aa0a4, { flatShading: true });
+  for (let tier = 0; tier < 6; tier++) {
+    box(stand, [3.2, .5, 44], [tier * 1.15, 1.1 + tier * .85, 0], standMaterial);
+  }
+  box(stand, [8.6, .3, 45], [2.9, 7.1, 0], roofMaterial);
+  [-20, 20].forEach((z) => box(stand, [.5, 7.1, .5], [5.6, 3.55, z], roofMaterial));
+  const seatColors = [0xff6500, 0x2b6cb0, 0xe8e8e2, 0xc53026];
+  for (let tier = 0; tier < 6; tier++) {
+    for (let seat = 0; seat < 22; seat++) {
+      box(stand, [.55, .5, .8], [tier * 1.15, 1.55 + tier * .85, -20 + seat * 1.9],
+        makeMaterial(seatColors[(tier + seat) % seatColors.length], { roughness: .8 }));
+    }
+  }
+  const standSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(24, 2),
+    new THREE.MeshBasicMaterial({ map: makeSignTexture(['GRANDSTAND', 'BPS INTERNATIONAL CIRCUIT']) })
+  );
+  standSign.position.set(6.4, 6.4, 0);
+  standSign.rotation.y = Math.PI / 2;
+  stand.add(standSign);
+  group.add(stand);
+
+  // Floodlight masts around the start/finish straight.
+  const mastMaterial = makeMaterial(0x3a3f42, { metalness: .5, roughness: .5 });
+  const lampMaterial = new THREE.MeshStandardMaterial({ color: 0xd8dde2, emissive: 0xfff2cf, emissiveIntensity: .35, roughness: .4 });
+  [[-16, -34], [16, -34], [-16, 34], [16, 34]].forEach(([x, z]) => {
+    const mast = new THREE.Group();
+    mast.position.set(x, 0, z);
+    box(mast, [.45, 13, .45], [0, 6.5, 0], mastMaterial);
+    box(mast, [3.4, 1.1, .3], [0, 13.2, 0], mastMaterial);
+    for (let lamp = 0; lamp < 4; lamp++) {
+      box(mast, [.62, .62, .18], [-1.2 + lamp * .8, 13.2, .22], lampMaterial);
+    }
+    mast.rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2;
+    group.add(mast);
+  });
+
+  const position = trackOffsetPosition(-6, -30);
+  group.position.set(position.x, 0, position.z);
+  group.rotation.y = trackHeadingAt(-6);
+  scene.add(group);
+  return group;
+}
+
+function createTrackBarriers(scene) {
+  const group = new THREE.Group();
+  const barrierMaterial = makeMaterial(0xd8d5cc, { roughness: .8 });
+  const accentMaterial = makeMaterial(colors.orange, { roughness: .6 });
+  const postMaterial = makeMaterial(0x6b7073, { metalness: .5, roughness: .5 });
+  const barrierLength = 6;
+  const barrierCount = Math.ceil(RACE_LENGTH_M / barrierLength);
+  const railGeometry = new THREE.BoxGeometry(.18, .42, barrierLength);
+  const postGeometry = new THREE.BoxGeometry(.16, .85, .16);
+  const rails = new THREE.InstancedMesh(railGeometry, barrierMaterial, barrierCount * 2);
+  const posts = new THREE.InstancedMesh(postGeometry, postMaterial, barrierCount * 2);
+  const instance = new THREE.Object3D();
+  let index = 0;
+  for (let i = 0; i < barrierCount; i++) {
+    const s = (i + .5) * barrierLength;
+    [-15.5, 15.5].forEach((offset) => {
+      const position = trackOffsetPosition(s, offset);
+      instance.position.set(position.x, .72, position.z);
+      instance.rotation.set(0, trackHeadingAt(s), 0);
+      instance.updateMatrix();
+      rails.setMatrixAt(index, instance.matrix);
+      instance.position.y = .42;
+      instance.updateMatrix();
+      posts.setMatrixAt(index, instance.matrix);
+      index++;
+    });
+  }
+  rails.instanceMatrix.needsUpdate = true;
+  posts.instanceMatrix.needsUpdate = true;
+  rails.castShadow = true;
+  group.add(rails, posts);
+
+  // Orange marker boards every 200 m so riders can judge braking points.
+  for (let distance = 200; distance < RACE_LENGTH_M; distance += 200) {
+    [-14.2, 14.2].forEach((offset) => {
+      const position = trackOffsetPosition(distance, offset);
+      const board = new THREE.Group();
+      board.position.set(position.x, 0, position.z);
+      board.rotation.y = trackHeadingAt(distance) + (offset < 0 ? Math.PI / 2 : -Math.PI / 2);
+      box(board, [.14, 1.5, .14], [0, .75, 0], postMaterial);
+      box(board, [1.5, 1, .1], [0, 1.7, 0], accentMaterial);
+      group.add(board);
+    });
+  }
+  scene.add(group);
+  return group;
+}
+
 function setDashboardSpeed(motorcycle, speed, speedLimit = MAX_SPEED_KMH) {
   motorcycle?.setDashboardSpeed(speed, speedLimit);
 }
@@ -678,11 +1026,10 @@ function createAvatar(scene, styleId = 'streetfighter', existingGroup = null) {
 
   const motorcycle = MotorcycleFactory.create(group, styleId);
   const bike = motorcycle.root;
-  // Cockpit mode: hide the rider's own head/torso (camera sits at the head),
-  // show gloved hands on the bars. The 360° viewer re-enables the full rider.
+  // On-track cockpit: no rider at all — just the motorcycle, bars and dash.
   motorcycle.rider.visible = false;
   motorcycle.head.visible = false;
-  motorcycle.firstPersonHands.visible = true;
+  motorcycle.firstPersonHands.visible = false;
 
   // The factory's instrument-display is the live dash (ADV tablet sits
   // high under the windscreen; the others sit at the triple clamp).
@@ -719,13 +1066,13 @@ function createAvatar(scene, styleId = 'streetfighter', existingGroup = null) {
 }
 
 function createWorld(scene) {
-  const trackEnd = -100000;
+  // Closed-loop circuit: ground covers the whole loop footprint.
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(600, 200032),
+    new THREE.PlaneGeometry(1100, 1100),
     makeMaterial(colors.terrain, { flatShading: true })
   );
   ground.rotation.x = -Math.PI / 2;
-  ground.position.set(0, -.15, -99984);
+  ground.position.set(0, -.15, 150);
   ground.receiveShadow = true;
   scene.add(ground);
 
@@ -748,10 +1095,10 @@ function createWorld(scene) {
   asphaltTexture.colorSpace = THREE.SRGBColorSpace;
   asphaltTexture.wrapS = THREE.RepeatWrapping;
   asphaltTexture.wrapT = THREE.RepeatWrapping;
-  asphaltTexture.repeat.set(4, 25004);
-  const asphalt = new THREE.MeshStandardMaterial({ map: asphaltTexture, roughness: .96 });
-  const whiteLine = makeMaterial(0xf4f3ef, { roughness: .72 });
-  const turquoiseRunOff = makeMaterial(0x35b9aa, { roughness: 1 });
+  asphaltTexture.repeat.set(4, 1);
+  const asphalt = new THREE.MeshStandardMaterial({ map: asphaltTexture, roughness: .96, side: THREE.DoubleSide });
+  const whiteLine = makeMaterial(0xf4f3ef, { roughness: .72, side: THREE.DoubleSide });
+  const turquoiseRunOff = makeMaterial(0x35b9aa, { roughness: 1, side: THREE.DoubleSide });
   const curbCanvas = document.createElement('canvas');
   curbCanvas.width = 32;
   curbCanvas.height = 64;
@@ -764,44 +1111,34 @@ function createWorld(scene) {
   curbTexture.colorSpace = THREE.SRGBColorSpace;
   curbTexture.wrapS = THREE.RepeatWrapping;
   curbTexture.wrapT = THREE.RepeatWrapping;
-  curbTexture.repeat.set(1, (16 - trackEnd) / 22.4);
+  curbTexture.repeat.set(1, 1);
   const curbMaterial = new THREE.MeshStandardMaterial({
     map: curbTexture,
     roughness: .85,
     side: THREE.DoubleSide
   });
 
-  createTrackRibbon(scene, 16, trackEnd, 22, 0, asphalt, -.065);
-  createTrackRibbon(scene, 16, trackEnd, 2.8, -13.1, makeMaterial(colors.runOff, { roughness: 1 }), -.06);
-  createTrackRibbon(scene, 16, trackEnd, 3.8, -16.4, turquoiseRunOff, -.055);
-  createTrackRibbon(scene, 16, trackEnd, .12, -10.8, whiteLine, -.025);
-  createTrackRibbon(scene, 16, trackEnd, .12, 10.8, whiteLine, -.025);
+  createTrackRibbon(scene, 22, 0, asphalt, -.065);
+  createTrackRibbon(scene, 2.8, -13.1, makeMaterial(colors.runOff, { roughness: 1, side: THREE.DoubleSide }), -.06);
+  createTrackRibbon(scene, 3.8, -16.4, turquoiseRunOff, -.055);
+  createTrackRibbon(scene, .12, -10.8, whiteLine, -.025);
+  createTrackRibbon(scene, .12, 10.8, whiteLine, -.025);
   [-11, 11].forEach((offset) => {
-    createTrackRibbon(scene, 16, trackEnd, .9, offset, curbMaterial, -.006);
+    createTrackRibbon(scene, .9, offset, curbMaterial, -.006);
   });
 
-  const garage = new THREE.Group();
-  const garagePosition = trackOffsetPosition(-120, -45);
-  garage.position.set(garagePosition.x, 0, garagePosition.z);
-  garage.rotation.y = trackHeading(-120);
-  const concrete = makeMaterial(0xb7b5ad, { flatShading: true });
-  const darkGlass = makeMaterial(0x53616a, { metalness: .14, roughness: .3 });
-  const garageDoor = makeMaterial(0x34383a, { roughness: .78 });
-  box(garage, [14, 7, 42], [0, 3.5, 0], concrete);
-  box(garage, [14.8, .42, 43], [0, 7.2, 0], makeMaterial(0x35383a));
-  box(garage, [14.25, .2, 42.4], [0, 6.65, 0], makeMaterial(0xa33f36));
-  for (let bay = 0; bay < 5; bay++) {
-    const z = -16 + bay * 7.5;
-    box(garage, [.16, 3.2, 5.9], [7.1, 1.8, z], garageDoor);
-    box(garage, [.18, .16, 6], [7.2, 3.48, z], makeMaterial(0xa33f36));
-    box(garage, [.12, 1.3, 5.9], [7.18, 5.1, z], darkGlass);
-  }
-  scene.add(garage);
+  // Race infrastructure: start/finish gantry (one line on the loop),
+  // grid slots, chequered line, pit complex and continuous barriers.
+  const startLights = createStartLights(scene);
+  createCheckeredLine(scene, 0);
+  createGridSlots(scene);
+  createPitComplex(scene);
+  createTrackBarriers(scene);
 
   const ridgePeriod = 180;
-  const ridgeOffsets = [-90, -65, 65, 90];
+  const ridgeOffsets = [-150, -110, 110, 150];
   const ridgeColumns = ridgeOffsets.length;
-  const ridgeRows = Math.ceil((16 - trackEnd) / ridgePeriod);
+  const ridgeRows = Math.ceil(RACE_LENGTH_M / ridgePeriod);
   const ridges = new THREE.InstancedMesh(
     new THREE.IcosahedronGeometry(1, 1),
     new THREE.MeshStandardMaterial({
@@ -817,12 +1154,12 @@ function createWorld(scene) {
   const ridgePalette = [0xb0a99a, 0xc0b8a8, 0x9a9587].map((color) => new THREE.Color(color));
   const instance = new THREE.Object3D();
   for (let row = 0; row < ridgeRows; row++) {
-    const z = -120 - row * ridgePeriod;
+    const s = row * ridgePeriod;
     for (let column = 0; column < ridgeColumns; column++) {
       const index = row * ridgeColumns + column;
-      const position = trackOffsetPosition(z, ridgeOffsets[column]);
+      const position = trackOffsetPosition(s, ridgeOffsets[column]);
       instance.position.set(position.x, 7 + (column % 3) * 2, position.z);
-      instance.rotation.set(0, trackHeading(z), 0);
+      instance.rotation.set(0, trackHeadingAt(s), 0);
       instance.scale.set(24 + (column % 3) * 6, 13 + (column % 4) * 3, 12);
       instance.updateMatrix();
       ridges.setMatrixAt(index, instance.matrix);
@@ -833,6 +1170,7 @@ function createWorld(scene) {
   ridges.instanceColor.needsUpdate = true;
   scene.add(ridges);
 
+  return { startLights };
 }
 
 export function createPortfolioGame() {
@@ -882,8 +1220,11 @@ export function createPortfolioGame() {
   sunLight.shadow.camera.far = 100;
   sunLight.shadow.normalBias = .035;
   scene.add(sunLight);
+  scene.add(sunLight.target);
+  // The light follows the rider around the loop so shadows stay crisp
+  // everywhere (updated per frame in animate()).
 
-  createWorld(scene);
+  const { startLights } = createWorld(scene);
 
   let selectedMotorcycleStyle = readMotorcycleStyle();
   let motorcyclePhysics = null;
@@ -892,7 +1233,54 @@ export function createPortfolioGame() {
   let physicsBuildId = 0;
   const physicsDebugRequested = new URLSearchParams(window.location.search).get('physicsDebug') === '1';
   const avatar = createAvatar(scene, selectedMotorcycleStyle.id);
-  avatar.group.position.x = trackCenterX(avatar.group.position.z);
+  // Player progress along the loop (metres from the start line, unwrapped
+  // so a full lap reads RACE_LENGTH_M). Lateral offset is signed distance
+  // from the centreline (positive = right of travel direction).
+  let playerS = 0;
+  {
+    const start = trackPointAt(0);
+    avatar.group.position.set(start.x, 0, start.z);
+    avatar.group.rotation.y = start.heading;
+  }
+
+  // Rival riders: full factory motorcycles with simple track-following AI.
+  // They share the player's sine track, each with its own pace, line and
+  // overtaking behaviour. No physics bodies — arcade transforms only.
+  const npcRacers = NPC_NAMES.map((name, index) => {
+    const group = new THREE.Group();
+    scene.add(group);
+    const motorcycle = MotorcycleFactory.create(group, NPC_STYLES[index]);
+    motorcycle.rider.visible = true;
+    motorcycle.head.visible = true;
+    motorcycle.firstPersonHands.visible = false;
+    const racer = {
+      name,
+      group,
+      motorcycle,
+      bike: motorcycle.root,
+      wheels: [motorcycle.rearWheel, motorcycle.frontWheel],
+      speedKmh: 0,
+      s: NPC_GRID_S[index],
+      lateralOffset: NPC_GRID_OFFSETS[index],
+      targetOffset: NPC_GRID_OFFSETS[index],
+      cruiseSpeedKmh: NPC_BASE_SPEEDS[index],
+      accelerationKmhPerSecond: NPC_ACCELERATION[index],
+      finished: false,
+      finishTime: null,
+      weavePhase: Math.random() * Math.PI * 2,
+      weaveSpeed: .25 + Math.random() * 2,
+      weaveAmplitude: 1.2 + Math.random() * 1.6,
+      reactionDelay: .15 + index * .12
+    };
+    const gridPoint = trackPointAt(racer.s);
+    group.position.set(
+      gridPoint.x + gridPoint.normalX * racer.lateralOffset,
+      0,
+      gridPoint.z + gridPoint.normalZ * racer.lateralOffset
+    );
+    group.rotation.y = gridPoint.heading;
+    return racer;
+  });
   const advertisementBoards = Array.from({ length: 4 }, () => createAdvertisementBoard(scene));
   const bikeViewerScene = new THREE.Scene();
   bikeViewerScene.background = new THREE.Color(0x15191d);
@@ -967,6 +1355,14 @@ export function createPortfolioGame() {
   let nextBoardNumber = 0;
   let started = false;
   let paused = true;
+  // Race state machine: 'grid' (countdown) -> 'racing' -> 'finished'.
+  let racePhase = 'grid';
+  let raceClock = 0;
+  let countdownClock = 0;
+  let playerFinished = false;
+  let playerFinishTime = null;
+  let bestRaceTime = readBestTime();
+  let raceResultsShown = false;
   let engineSound = null;
   let engineSoundEnabled = true;
   let toastTimeout;
@@ -987,6 +1383,18 @@ export function createPortfolioGame() {
   const scoreValue = document.querySelector('#score-value');
   const distanceValue = document.querySelector('#distance-value');
   const trackStatus = document.querySelector('#track-status');
+  const racePositionValue = document.querySelector('#race-position');
+  const standingsList = document.querySelector('#standings-list');
+  const standingsGapLabel = document.querySelector('#standings-gap-label');
+  const raceTimerValue = document.querySelector('#race-timer');
+  const raceBestValue = document.querySelector('#race-best');
+  const countdownValue = document.querySelector('#countdown');
+  const raceResultsScreen = document.querySelector('#race-results-screen');
+  const raceResultsSummary = document.querySelector('#race-results-summary');
+  const raceResultsList = document.querySelector('#race-results-list');
+  const finalTimeValue = document.querySelector('#final-time');
+  const bestTimeValue = document.querySelector('#best-time');
+  const resultsRestartButton = document.querySelector('#results-restart-button');
   const finalScore = document.querySelector('#final-score');
   const bestScoreValue = document.querySelector('#best-score');
   const finalDistance = document.querySelector('#final-distance');
@@ -1003,73 +1411,175 @@ export function createPortfolioGame() {
   const REPLAY_SECONDS = 2;
   const REPLAY_DURATION_SECONDS = 2;
   const REPLAY_CAMERA_FOV = 58;
-  const TRACK_MAP_LOOKAHEAD = 340;
-  const TRACK_MAP_SAMPLES = 72;
-  const TRACK_MAP_SCALE = 2;
+  // Full-circuit map: the whole loop centreline, uniformly scaled to fit
+  // the panel (true plan shape). Precomputed once from the spline.
+  const TRACK_MAP_SAMPLES = 240;
+  const trackMapPoints = Array.from({ length: TRACK_MAP_SAMPLES }, (_, index) => {
+    const point = trackPointAt(index / TRACK_MAP_SAMPLES * RACE_LENGTH_M);
+    return { x: point.x, z: point.z };
+  });
+  const trackMapMinX = Math.min(...trackMapPoints.map((point) => point.x)) - 30;
+  const trackMapMaxX = Math.max(...trackMapPoints.map((point) => point.x)) + 30;
+  const trackMapMinZ = Math.min(...trackMapPoints.map((point) => point.z)) - 30;
+  const trackMapMaxZ = Math.max(...trackMapPoints.map((point) => point.z)) + 30;
 
-  function drawTrackMap() {
+  // Circuit-plan style (like official MotoGP track maps): white ground,
+  // thick dark ribbon, yellow grandstand blocks, ACCESS points and a
+  // chequered finish strip.
+  function trackMapPoint(x, z) {
     const width = trackMapCanvas.width;
     const height = trackMapCanvas.height;
-    const currentZ = avatar.group.position.z;
-    const currentCenterX = trackCenterX(currentZ);
-    const points = Array.from({ length: TRACK_MAP_SAMPLES + 1 }, (_, index) => {
-      const ahead = TRACK_MAP_LOOKAHEAD * index / TRACK_MAP_SAMPLES;
-      const z = currentZ - ahead;
-      return {
-        x: width / 2 + (trackCenterX(z) - currentCenterX) * TRACK_MAP_SCALE,
-        y: height - 12 - ahead / TRACK_MAP_LOOKAHEAD * (height - 24)
-      };
-    });
+    const scale = Math.min(
+      (width - 24) / (trackMapMaxX - trackMapMinX),
+      (height - 24) / (trackMapMaxZ - trackMapMinZ)
+    );
+    const usedWidth = (trackMapMaxX - trackMapMinX) * scale;
+    const usedHeight = (trackMapMaxZ - trackMapMinZ) * scale;
+    return {
+      x: (width - usedWidth) / 2 + (x - trackMapMinX) * scale,
+      y: (height + usedHeight) / 2 - (z - trackMapMinZ) * scale
+    };
+  }
 
-    trackMapContext.clearRect(0, 0, width, height);
-    trackMapContext.beginPath();
-    points.forEach((point, index) => {
-      const x = point.x - 11 * TRACK_MAP_SCALE;
-      if (index === 0) trackMapContext.moveTo(x, point.y);
-      else trackMapContext.lineTo(x, point.y);
-    });
-    points.slice().reverse().forEach((point) => {
-      trackMapContext.lineTo(point.x + 11 * TRACK_MAP_SCALE, point.y);
-    });
-    trackMapContext.closePath();
-    trackMapContext.fillStyle = 'rgba(10, 12, 14, .82)';
-    trackMapContext.fill();
-
-    trackMapContext.lineJoin = 'round';
-    trackMapContext.lineWidth = 1.5;
-    trackMapContext.strokeStyle = 'rgba(255, 255, 255, .58)';
-    [-1, 1].forEach((side) => {
-      trackMapContext.beginPath();
-      points.forEach((point, index) => {
-        const x = point.x + side * 11 * TRACK_MAP_SCALE;
-        if (index === 0) trackMapContext.moveTo(x, point.y);
-        else trackMapContext.lineTo(x, point.y);
-      });
-      trackMapContext.stroke();
-    });
-
+  function traceTrackMapPath(points) {
     trackMapContext.beginPath();
     points.forEach((point, index) => {
       if (index === 0) trackMapContext.moveTo(point.x, point.y);
       else trackMapContext.lineTo(point.x, point.y);
     });
-    trackMapContext.setLineDash([5, 7]);
-    trackMapContext.lineWidth = 1;
-    trackMapContext.strokeStyle = 'rgba(255, 248, 233, .62)';
-    trackMapContext.stroke();
-    trackMapContext.setLineDash([]);
+  }
 
-    const playerX = width / 2 + lateralOffset * TRACK_MAP_SCALE;
-    trackMapContext.beginPath();
-    trackMapContext.moveTo(playerX, height - 7);
-    trackMapContext.lineTo(playerX - 5, height - 17);
-    trackMapContext.lineTo(playerX + 5, height - 17);
-    trackMapContext.closePath();
-    trackMapContext.fillStyle = Math.abs(lateralOffset) > 10.5 ? '#ff755f' : '#ff6500';
-    trackMapContext.fill();
-    trackMapContext.lineWidth = 1;
-    trackMapContext.strokeStyle = '#fff8e9';
-    trackMapContext.stroke();
+  function drawTrackMapStand(context, point, angle, length, label, labelSide) {
+    context.save();
+    context.translate(point.x, point.y);
+    context.rotate(angle);
+    context.fillStyle = '#f2c230';
+    context.strokeStyle = '#14181b';
+    context.lineWidth = 1;
+    context.beginPath();
+    context.rect(-length / 2, -3.5, length, 7);
+    context.fill();
+    context.stroke();
+    context.restore();
+    context.font = '800 9px Arial, sans-serif';
+    context.textBaseline = 'middle';
+    context.fillStyle = '#14181b';
+    context.textAlign = labelSide < 0 ? 'right' : 'left';
+    context.fillText(label, point.x + labelSide * (length / 2 + 5), point.y);
+  }
+
+  function drawTrackMap() {
+    const width = trackMapCanvas.width;
+    const height = trackMapCanvas.height;
+    const points = trackMapPoints.map((point) => trackMapPoint(point.x, point.z));
+    const context = trackMapContext;
+    const atDistance = (distance) => points[Math.round(distance / RACE_LENGTH_M * TRACK_MAP_SAMPLES)];
+
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, width, height);
+    context.lineJoin = 'round';
+    context.lineCap = 'round';
+
+    // Grandstand blocks (yellow) beside the track, MAIN on the start straight.
+    const finishPoint = points[0];
+    const startPoint = points[0];
+    const standAt = (distance, side, angle, length, label) => {
+      const point = atDistance(distance);
+      drawTrackMapStand(context, { x: point.x + side * 16, y: point.y }, angle, length, label, side);
+    };
+    drawTrackMapStand(context, { x: finishPoint.x + 30, y: finishPoint.y + 2 }, 0, 30, 'MAIN', 1);
+    standAt(120, -1, 0, 22, 'A');
+    standAt(520, 1, .3, 20, 'B');
+    standAt(920, -1, -.3, 20, 'C');
+    standAt(1320, 1, .2, 18, 'D');
+    standAt(1720, -1, -.2, 20, 'E');
+    standAt(2080, 1, .3, 20, 'F');
+    standAt(2300, -1, -.15, 18, 'G');
+
+    // ACCESS points with leader lines.
+    context.font = '800 8px Arial, sans-serif';
+    context.textBaseline = 'middle';
+    [[startPoint.x - 44, startPoint.y - 20, 'ACCESS 1', startPoint], [finishPoint.x + 44, finishPoint.y + 24, 'ACCESS 2', finishPoint]].forEach(([x, y, label, anchor]) => {
+      context.beginPath();
+      context.moveTo(x, y);
+      context.lineTo(anchor.x, anchor.y);
+      context.lineWidth = 1;
+      context.strokeStyle = '#14181b';
+      context.stroke();
+      context.beginPath();
+      context.arc(x, y, 4, 0, Math.PI * 2);
+      context.fillStyle = '#2b9fd8';
+      context.fill();
+      context.fillStyle = '#ffffff';
+      context.font = '900 6px Arial, sans-serif';
+      context.textAlign = 'center';
+      context.fillText('P', x, y + .5);
+      context.font = '800 8px Arial, sans-serif';
+      context.fillStyle = '#14181b';
+      context.textAlign = x > width / 2 ? 'right' : 'left';
+      context.fillText(label, x + (x > width / 2 ? -7 : 7), y);
+    });
+
+    // Track ribbon: thick dark stroke on white.
+    traceTrackMapPath(points);
+    context.lineWidth = 9;
+    context.strokeStyle = '#2b2f33';
+    context.stroke();
+
+    // Completed portion tinted orange.
+    const playerProgress = THREE.MathUtils.clamp(playerS, 0, RACE_LENGTH_M);
+    const playerIndex = Math.floor(playerProgress / RACE_LENGTH_M * TRACK_MAP_SAMPLES);
+    if (playerIndex > 0) {
+      traceTrackMapPath(points.slice(0, playerIndex + 1));
+      context.lineWidth = 9;
+      context.strokeStyle = 'rgba(255, 101, 0, .35)';
+      context.stroke();
+    }
+
+    // Chequered finish strip across the ribbon.
+    context.save();
+    context.translate(finishPoint.x, finishPoint.y);
+    for (let row = 0; row < 2; row++) {
+      for (let column = 0; column < 6; column++) {
+        context.fillStyle = (row + column) % 2 ? '#14181b' : '#ffffff';
+        context.fillRect(-9 + column * 3, -3 + row * 3, 3, 3);
+      }
+    }
+    context.restore();
+
+    // Direction arrows pointing up-track.
+    [600, 1200, 1800].forEach((distance) => {
+      const point = atDistance(distance);
+      context.beginPath();
+      context.moveTo(point.x, point.y - 4);
+      context.lineTo(point.x - 3.5, point.y + 3);
+      context.lineTo(point.x + 3.5, point.y + 3);
+      context.closePath();
+      context.fillStyle = 'rgba(255, 255, 255, .9)';
+      context.fill();
+    });
+
+    // Rival dots.
+    npcRacers.forEach((racer) => {
+      const dot = trackMapPoint(racer.group.position.x, racer.group.position.z);
+      context.beginPath();
+      context.arc(dot.x, dot.y, 3, 0, Math.PI * 2);
+      context.fillStyle = '#ffffff';
+      context.fill();
+      context.lineWidth = 1.4;
+      context.strokeStyle = '#14181b';
+      context.stroke();
+    });
+
+    // Player dot: orange with a dark ring so it stands out from the pack.
+    const player = trackMapPoint(avatar.group.position.x, avatar.group.position.z);
+    context.beginPath();
+    context.arc(player.x, player.y, 4.5, 0, Math.PI * 2);
+    context.fillStyle = Math.abs(lateralOffset) > 10.5 ? '#ff755f' : '#ff6500';
+    context.fill();
+    context.lineWidth = 2;
+    context.strokeStyle = '#14181b';
+    context.stroke();
   }
 
   function getSpeedLimitKmh() {
@@ -1528,7 +2038,8 @@ export function createPortfolioGame() {
   function updateRaceProgress(delta, speed, offRoad, active) {
     let travelledKm = 0;
     if (active && speed > 0) {
-      travelledKm = speed * delta / 3600;
+      // True ground speed: the arcade scale is speed/13 m/s.
+      travelledKm = speed / 13 * delta / 1000;
       distanceKm += travelledKm;
     }
     if (active && offRoad) raceScore = Math.max(0, raceScore - 180 * delta);
@@ -1569,21 +2080,234 @@ export function createPortfolioGame() {
   }
 
   function updateAdvertisementBoards() {
-    const firstBoard = Math.max(1, Math.floor((16 - avatar.group.position.z) / 55) + 1);
+    const firstBoard = Math.max(1, Math.floor(playerS / 55) + 1);
     if (firstBoard === nextBoardNumber) return;
     advertisementBoards.forEach((board, index) => {
       const number = firstBoard + index;
-      const z = 16 - number * 55;
-      board.group.position.set(trackCenterX(z), 0, z);
-      board.group.rotation.y = trackHeading(z);
+      const s = number * 55;
+      const point = trackPointAt(s);
+      board.group.position.set(point.x, 0, point.z);
+      board.group.rotation.y = point.heading;
       setAdvertisementLine(board, portfolioLines[(number - 1) % portfolioLines.length], number);
     });
     boardCounter.textContent = String(((firstBoard - 1) % portfolioLines.length) + 1).padStart(2, '0');
     nextBoardNumber = firstBoard;
   }
 
+  function racerProgressM(racer) {
+    return racer.s;
+  }
+
+  function playerProgressM() {
+    return playerS;
+  }
+
+  function getRaceStandings() {
+    const entries = [{
+      name: 'You',
+      isPlayer: true,
+      progress: playerProgressM(),
+      finished: playerFinished,
+      finishTime: playerFinishTime
+    }];
+    npcRacers.forEach((racer) => {
+      entries.push({
+        name: racer.name,
+        isPlayer: false,
+        progress: racerProgressM(racer),
+        finished: racer.finished,
+        finishTime: racer.finishTime
+      });
+    });
+    entries.sort((a, b) => {
+      if (a.finished && b.finished) return a.finishTime - b.finishTime;
+      if (a.finished) return -1;
+      if (b.finished) return 1;
+      return b.progress - a.progress;
+    });
+    return entries;
+  }
+
+  function updateRaceHud() {
+    const standings = getRaceStandings();
+    const playerIndex = standings.findIndex((entry) => entry.isPlayer);
+    racePositionValue.textContent = `P${playerIndex + 1}`;
+    const leader = standings[0];
+    const player = standings[playerIndex];
+    standingsGapLabel.textContent = playerIndex === 0 ? 'Leader' : 'Gap';
+    standingsList.innerHTML = standings.map((entry, index) => {
+      let gap;
+      if (entry.finished) gap = formatRaceTime(entry.finishTime);
+      else if (index === 0) gap = '—';
+      else gap = `-${Math.max(0, (leader.progress - entry.progress) / 1000).toFixed(2)} km`;
+      return `<li class="${entry.isPlayer ? 'is-player' : ''}"><span class="pos">${index + 1}</span><span class="name">${entry.name}</span><span class="gap">${gap}</span></li>`;
+    }).join('');
+    raceTimerValue.textContent = formatRaceTime(raceClock);
+    raceBestValue.textContent = bestRaceTime ? `Best ${formatRaceTime(bestRaceTime)}` : 'Best —';
+  }
+
+  function updateCountdown(delta) {
+    countdownClock += delta;
+    const remaining = COUNTDOWN_SECONDS - countdownClock;
+    if (remaining > 0) {
+      startLights.setState('red');
+      countdownValue.hidden = false;
+      countdownValue.classList.remove('is-go');
+      countdownValue.textContent = String(Math.ceil(remaining));
+    } else if (racePhase === 'grid') {
+      racePhase = 'racing';
+      raceClock = 0;
+      startLights.setState('green');
+      countdownValue.hidden = false;
+      countdownValue.classList.add('is-go');
+      countdownValue.textContent = 'GO!';
+      showToast('Lights out — race on! Reach the finish gantry in record time.');
+    } else {
+      countdownValue.hidden = true;
+    }
+  }
+
+  function updateNpcRacers(delta, active) {
+    npcRacers.forEach((racer) => {
+      if (!active) {
+        racer.speedKmh = 0;
+        return;
+      }
+      const elapsed = raceClock - racer.reactionDelay;
+      let targetSpeed = elapsed > 0 ? racer.cruiseSpeedKmh : 0;
+      // Rubber-band gently so the pack stays competitive but beatable.
+      const gapToPlayer = racer.s - playerS; // +ve = racer ahead
+      if (gapToPlayer > 260) targetSpeed -= 22;
+      else if (gapToPlayer < -260) targetSpeed += 16;
+      // Avoid the rider directly ahead: ease off and pick a passing line.
+      let avoidance = 0;
+      npcRacers.forEach((other) => {
+        if (other === racer) return;
+        const ds = other.s - racer.s;
+        const dx = racer.lateralOffset - other.lateralOffset;
+        if (ds > 0 && ds < 14 && Math.abs(dx) < 2.2) {
+          avoidance = other.lateralOffset >= racer.lateralOffset ? -1 : 1;
+          targetSpeed = Math.min(targetSpeed, other.speedKmh * .97);
+        }
+      });
+      const playerDs = playerS - racer.s;
+      const playerDx = racer.lateralOffset - lateralOffset;
+      if (playerDs > 0 && playerDs < 14 && Math.abs(playerDx) < 2.2) {
+        avoidance = lateralOffset >= racer.lateralOffset ? -1 : 1;
+        targetSpeed = Math.min(targetSpeed, Math.abs(vehicleSpeedKmh) * .97);
+      }
+      if (racer.speedKmh < targetSpeed) {
+        racer.speedKmh = Math.min(targetSpeed, racer.speedKmh + racer.accelerationKmhPerSecond * delta);
+      } else {
+        racer.speedKmh = Math.max(targetSpeed, racer.speedKmh - 260 * delta);
+      }
+      racer.s += racer.speedKmh / 13 * delta;
+      racer.weavePhase += delta * racer.weaveSpeed;
+      const weave = Math.sin(racer.weavePhase) * racer.weaveAmplitude;
+      racer.targetOffset = THREE.MathUtils.clamp(
+        weave + avoidance * 3.4,
+        -8.2,
+        8.2
+      );
+      racer.lateralOffset = THREE.MathUtils.damp(racer.lateralOffset, racer.targetOffset, 1.6, delta);
+      const point = trackPointAt(racer.s);
+      racer.group.position.set(
+        point.x + point.normalX * racer.lateralOffset,
+        0,
+        point.z + point.normalZ * racer.lateralOffset
+      );
+      racer.group.rotation.y = THREE.MathUtils.damp(racer.group.rotation.y, point.heading, 5, delta);
+      const speedFactor = THREE.MathUtils.clamp(racer.speedKmh / 60, 0, 1);
+      const lean = THREE.MathUtils.clamp(
+        THREE.MathUtils.clamp(trackCurvatureAt(racer.s) * 90, -.65, .65) * speedFactor,
+        -.65,
+        .65
+      );
+      racer.bike.rotation.z = THREE.MathUtils.damp(racer.bike.rotation.z, lean, 5, delta);
+      racer.motorcycle.frontAssembly.rotation.y = THREE.MathUtils.clamp(
+        (racer.targetOffset - racer.lateralOffset) * .12,
+        -.4,
+        .4
+      );
+      if (racer.speedKmh > .01) {
+        const spin = racer.speedKmh * delta / (13 * .36);
+        racer.wheels.forEach((wheel) => {
+          wheel.rotation.x = (wheel.rotation.x + spin) % (Math.PI * 2);
+        });
+      }
+      if (!racer.finished && racer.s >= RACE_LENGTH_M) {
+        racer.finished = true;
+        racer.finishTime = raceClock;
+      }
+    });
+  }
+
+  function finishPlayerRace() {
+    if (playerFinished) return;
+    playerFinished = true;
+    playerFinishTime = raceClock;
+    const isRecord = !bestRaceTime || playerFinishTime < bestRaceTime;
+    if (isRecord) {
+      bestRaceTime = playerFinishTime;
+      try {
+        window.localStorage.setItem(BEST_TIME_STORAGE_KEY, String(bestRaceTime));
+      } catch (error) {
+        console.error('Unable to save the best race time.', error);
+      }
+    }
+    showToast(isRecord
+      ? `New record — ${formatRaceTime(playerFinishTime)}!`
+      : `Finished in ${formatRaceTime(playerFinishTime)}.`);
+  }
+
+  function showRaceResults() {
+    if (raceResultsShown) return;
+    raceResultsShown = true;
+    const standings = getRaceStandings();
+    const playerIndex = standings.findIndex((entry) => entry.isPlayer);
+    raceResultsSummary.textContent = playerIndex === 0
+      ? `Victory — you won in ${formatRaceTime(playerFinishTime)}!`
+      : `You finished P${playerIndex + 1} in ${formatRaceTime(playerFinishTime)}.`;
+    raceResultsList.innerHTML = standings.map((entry, index) => {
+      const time = entry.finished ? formatRaceTime(entry.finishTime) : 'DNF';
+      return `<li class="${entry.isPlayer ? 'is-player' : ''}"><span class="pos">${index + 1}</span><span class="name">${entry.name}</span><span class="time">${time}</span></li>`;
+    }).join('');
+    finalTimeValue.textContent = formatRaceTime(playerFinishTime);
+    bestTimeValue.textContent = formatRaceTime(bestRaceTime);
+    finalScore.textContent = scoreValue.textContent;
+    raceResultsScreen.hidden = false;
+    resultsRestartButton.focus();
+  }
+
   function restartRace() {
     gameOverScreen.hidden = true;
+    raceResultsScreen.hidden = true;
+    raceResultsShown = false;
+    racePhase = 'grid';
+    raceClock = 0;
+    countdownClock = 0;
+    playerFinished = false;
+    playerFinishTime = null;
+    startLights.setState('red');
+    countdownValue.hidden = true;
+    countdownValue.classList.remove('is-go');
+    npcRacers.forEach((racer, index) => {
+      racer.speedKmh = 0;
+      racer.s = NPC_GRID_S[index];
+      racer.lateralOffset = NPC_GRID_OFFSETS[index];
+      racer.targetOffset = racer.lateralOffset;
+      racer.finished = false;
+      racer.finishTime = null;
+      const gridPoint = trackPointAt(racer.s);
+      racer.group.position.set(
+        gridPoint.x + gridPoint.normalX * racer.lateralOffset,
+        0,
+        gridPoint.z + gridPoint.normalZ * racer.lateralOffset
+      );
+      racer.group.rotation.set(0, gridPoint.heading, 0);
+      racer.bike.rotation.set(0, 0, 0);
+      racer.wheels.forEach((wheel) => wheel.rotation.set(0, 0, 0));
+    });
     crashing = false;
     crashProgress = 0;
     crashDirection = 1;
@@ -1604,12 +2328,16 @@ export function createPortfolioGame() {
     distanceKm = 0;
     wasOffRoad = false;
     nextBoardNumber = 0;
-    avatar.group.position.set(trackCenterX(12), 0, 12);
-    avatar.group.rotation.set(0, trackHeading(12), 0);
+    playerS = 0;
+    {
+      const start = trackPointAt(0);
+      avatar.group.position.set(start.x, 0, start.z);
+      avatar.group.rotation.set(0, start.heading, 0);
+    }
     avatar.bike.rotation.set(0, 0, 0);
     avatar.body.visible = false;
     avatar.head.visible = false;
-    avatar.bike.getObjectByName('firstPersonHands').visible = true;
+    avatar.bike.getObjectByName('firstPersonHands').visible = false;
     avatar.wheels.forEach((wheel) => wheel.rotation.set(0, 0, 0));
     camera.fov = window.innerWidth < 680 ? 82 : 76;
     camera.updateProjectionMatrix();
@@ -1624,6 +2352,7 @@ export function createPortfolioGame() {
     toast.textContent = '';
     clearTimeout(toastTimeout);
     updateAdvertisementBoards();
+    updateRaceHud();
     paused = false;
     started = true;
     keys.clear();
@@ -1632,14 +2361,15 @@ export function createPortfolioGame() {
   }
 
   document.querySelector('#start-button').addEventListener('click', () => {
-    started = true;
-    paused = false;
     closeScreen(welcome);
     startEngineSound();
-    gameCanvas.focus();
+    // Full grid reset (also used by restart buttons) so a second click
+    // after a finished/aborted run starts a clean countdown.
+    restartRace();
   });
 
   restartButton.addEventListener('click', restartRace);
+  resultsRestartButton.addEventListener('click', restartRace);
   skipReplayButton.addEventListener('click', finishCrashReplay);
   engineSoundToggle.addEventListener('click', toggleEngineSound);
   document.querySelectorAll('[data-bike-style]').forEach((button) => {
@@ -1832,17 +2562,22 @@ export function createPortfolioGame() {
     speedValue.textContent = String(speed).padStart(3, '0');
     setDashboardSpeed(avatar.motorcycle, speed, speedLimit);
     if (active) {
-      const previousZ = avatar.group.position.z;
-      avatar.group.position.z -= vehicleSpeedKmh / 13 * delta;
+      playerS += vehicleSpeedKmh / 13 * delta;
       const curvePressure = 1 + difficultyLevel * CURVE_PRESSURE_PER_LEVEL;
-      lateralOffset -= (trackCenterX(avatar.group.position.z) - trackCenterX(previousZ)) * curvePressure;
+      // Curve pressure pushes the bike outward in bends; steering counters it.
+      lateralOffset += trackCurvatureAt(playerS) * Math.abs(vehicleSpeedKmh) * .012 * curvePressure * delta;
       const steeringSpeed = 2 + Math.abs(vehicleSpeedKmh) / speedLimit * 7;
       lateralOffset += moveX * steeringSpeed * delta;
     } else if (crashing && !replaying) {
-      avatar.group.position.z -= vehicleSpeedKmh / 13 * delta;
+      playerS += vehicleSpeedKmh / 13 * delta;
       lateralOffset += crashDirection * Math.min(5, Math.abs(vehicleSpeedKmh) / 80) * delta;
     }
-    avatar.group.position.x = trackCenterX(avatar.group.position.z) + lateralOffset;
+    const trackPoint = trackPointAt(playerS);
+    avatar.group.position.set(
+      trackPoint.x + trackPoint.normalX * lateralOffset,
+      avatar.group.position.y,
+      trackPoint.z + trackPoint.normalZ * lateralOffset
+    );
     const offRoad = Math.abs(lateralOffset) > 10.5;
     updateRaceProgress(delta, speed, offRoad, active);
     if (active && offRoad) {
@@ -1851,7 +2586,7 @@ export function createPortfolioGame() {
     } else if (active) {
       offRoadDuration = 0;
     }
-    const heading = trackHeading(avatar.group.position.z);
+    const heading = trackPoint.heading;
     avatar.group.rotation.y = THREE.MathUtils.damp(avatar.group.rotation.y, heading - moveX * .12, 5, delta);
     avatar.motorcycle.frontAssembly.rotation.y = active
       ? moveX * avatar.motorcycle.specs.maxSteeringAngle
@@ -1866,7 +2601,8 @@ export function createPortfolioGame() {
       // Lean only with speed: at a standstill the bike must stay upright,
       // otherwise the curve term tips it over and it slides left on its own.
       const speedFactor = THREE.MathUtils.clamp(Math.abs(vehicleSpeedKmh) / 60, 0, 1);
-      const lean = THREE.MathUtils.clamp((-heading * 1.4 - moveX * .38) * speedFactor, -.65, .65);
+      const curveLean = THREE.MathUtils.clamp(trackCurvatureAt(playerS) * 90, -.65, .65);
+      const lean = THREE.MathUtils.clamp((curveLean - moveX * .38) * speedFactor, -.65, .65);
       avatar.bike.rotation.z = THREE.MathUtils.damp(avatar.bike.rotation.z, lean, 5, delta);
     }
   }
@@ -1911,7 +2647,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=49');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=70');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -1958,6 +2694,18 @@ export function createPortfolioGame() {
     let moveX = 0;
     let moveZ = 0;
     const gameActive = !paused && started && helpScreen.hidden && !bikeViewerOpen && !crashing && !gameOver;
+    const raceRunning = gameActive && racePhase === 'racing';
+    if (gameActive && racePhase === 'grid') updateCountdown(delta);
+    else if (racePhase === 'racing') countdownValue.hidden = true;
+    if (raceRunning) raceClock += delta;
+    if (raceRunning && !playerFinished && playerS >= RACE_LENGTH_M) {
+      finishPlayerRace();
+    }
+    updateNpcRacers(delta, raceRunning);
+    if (started && !bikeViewerOpen) updateRaceHud();
+    if (playerFinished && !raceResultsShown && npcRacers.every((racer) => racer.finished)) {
+      showRaceResults();
+    }
     if (gameActive) {
       moveX = touchMoveX;
       moveZ = touchMoveZ;
@@ -1972,8 +2720,13 @@ export function createPortfolioGame() {
       const length = Math.hypot(moveX, moveZ) || 1;
       moveX /= length;
       moveZ /= length;
+      // Hold the grid until the lights go green: no throttle, no launch.
+      if (racePhase === 'grid') moveZ = 0;
     }
     updateAvatar(delta, moveX, moveZ, gameActive);
+    // Keep the shadow camera centred on the rider anywhere on the loop.
+    sunLight.position.set(avatar.group.position.x - 24, 34, avatar.group.position.z + 15);
+    sunLight.target.position.copy(avatar.group.position);
     updateInlineFourEngineSound(Math.abs(vehicleSpeedKmh), getSpeedLimitKmh(), moveZ < 0, gameActive);
     let fallAmount = 0;
     if (crashing) {

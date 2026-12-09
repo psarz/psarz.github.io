@@ -8,7 +8,7 @@ const MOTORCYCLE_SPECS = Object.freeze({
         frontSuspensionTravel: 0.16, rearSuspensionTravel: 0.20,
         maxSteeringAngle: Math.PI * 0.18, maxLeanAngle: Math.PI * 0.32,
         engine: { displacement: 1390, cylinders: 4, maxRPM: 14500, redlineRPM: 13000, torque: 145 },
-        tyres: { frontWidth: 0.12, rearWidth: 0.16, profile: 'sport', tread: 'road' },
+        tyres: { frontWidth: 0.12, rearWidth: 0.24, profile: 'sport', tread: 'road' },
         fullFairing: false, screenHeight: 0.33, seatHeight: 0.72, riderLean: 0.34
     },
     circuitRacer: {
@@ -18,17 +18,17 @@ const MOTORCYCLE_SPECS = Object.freeze({
         frontSuspensionTravel: 0.12, rearSuspensionTravel: 0.16,
         maxSteeringAngle: Math.PI * 0.17, maxLeanAngle: Math.PI * 0.42,
         engine: { displacement: 999, cylinders: 4, maxRPM: 15000, redlineRPM: 14000, torque: 112 },
-        tyres: { frontWidth: 0.13, rearWidth: 0.17, profile: 'slick', tread: 'slick' },
+        tyres: { frontWidth: 0.13, rearWidth: 0.24, profile: 'slick', tread: 'slick' },
         fullFairing: true, screenHeight: 0.44, seatHeight: 0.76, riderLean: 0.62
     },
     adventureTourer: {
         id: 'adventureTourer', name: 'Adventure Tourer', modelNumber: 'ADV',
         primaryColor: 0x167d91, fairingColor: 0x26373b, accentColor: 0xe5b34a, rimColor: 0xb88425,
-        mass: 249, wheelbase: 1.58, frontWheelRadius: 0.36, rearWheelRadius: 0.36,
+        mass: 249, wheelbase: 1.58, frontWheelRadius: 0.355, rearWheelRadius: 0.33,
         frontSuspensionTravel: 0.22, rearSuspensionTravel: 0.28,
         maxSteeringAngle: Math.PI * 0.16, maxLeanAngle: Math.PI * 0.29,
         engine: { displacement: 1096, cylinders: 4, maxRPM: 9500, redlineRPM: 8500, torque: 118 },
-        tyres: { frontWidth: 0.13, rearWidth: 0.17, profile: 'dual-sport', tread: 'block' },
+        tyres: { frontWidth: 0.13, rearWidth: 0.24, profile: 'dual-sport', tread: 'block' },
         fullFairing: true, screenHeight: 0.92, seatHeight: 0.87, riderLean: 0.14
     }
 });
@@ -52,9 +52,9 @@ function makeCarPaint(color, options = {}) {
 }
 
 function drawInstrumentDisplay(dashboard, speed, speedLimit) {
-    const { context, canvas, isAdventure, displacement } = dashboard;
+    const { context, canvas, displacement } = dashboard;
     const speedText = String(Math.max(0, Math.round(speed))).padStart(3, '0');
-    if (isAdventure) {
+    if (true) {
         const grad = context.createLinearGradient(0, 0, 0, canvas.height);
         grad.addColorStop(0, '#0e3542');
         grad.addColorStop(1, '#08222b');
@@ -409,20 +409,40 @@ class MotorcycleV2 {
             addBox(this.engine, [0.46, 0.012, 0.26], [0, 0.235 - fin * 0.022, -0.02], alloy, `oil-pan-fin-${fin + 1}`);
         }
 
-        const exhaustCurve = new THREE.CatmullRomCurve3([
-            new THREE.Vector3(0, 0.27, 0.24),
-            new THREE.Vector3(0.22, 0.24, 0.34),
-            new THREE.Vector3(0.36, 0.29, 0.5),
-            new THREE.Vector3(0.43, 0.38, 0.68)
-        ]);
-        addMesh(this.exhaust, new THREE.TubeGeometry(exhaustCurve, 28, 0.046, 12, false), alloy, 'exhaust-midpipe');
-        const muffler = addMesh(this.exhaust, new THREE.CylinderGeometry(0.075, 0.105, 0.46, 24, 2), makeMaterial(0x737a7b, { metalness: 0.9, roughness: 0.25 }), 'exhaust-muffler', [0.43, 0.43, 0.79]);
-        muffler.rotation.x = Math.PI / 2;
-        const heatShield = addBox(this.exhaust, [0.025, 0.18, 0.31], [0.52, 0.46, 0.77], graphite, 'muffler-heat-shield', [0.08, 0, 0]);
-        for (const side of [-1, 1]) {
-            const exhaustTip = addMesh(this.exhaust, new THREE.CylinderGeometry(0.064, 0.071, 0.04, 24), graphite, `exhaust-tip-${side}`, [0.43, 0.43, 1.025]);
-            exhaustTip.rotation.x = Math.PI / 2;
-            exhaustTip.position.x += side * 0.008;
+        if (true) {
+            // Underbelly exhaust: headers sweep under the engine into a
+            // low central muffler tucked beneath the crankcase, exiting
+            // just ahead of the rear wheel — no side muffler.
+            const bellyCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, 0.3, 0.22),
+                new THREE.Vector3(0.08, 0.22, 0.3),
+                new THREE.Vector3(0.05, 0.2, 0.48),
+                new THREE.Vector3(0, 0.21, 0.62)
+            ]);
+            addMesh(this.exhaust, new THREE.TubeGeometry(bellyCurve, 28, 0.042, 12, false), alloy, 'exhaust-midpipe');
+            const bellyMuffler = addMesh(this.exhaust, new THREE.CylinderGeometry(0.085, 0.105, 0.42, 24, 2), makeMaterial(0x8a9092, { metalness: 0.92, roughness: 0.28 }), 'exhaust-muffler', [0, 0.21, 0.52]);
+            bellyMuffler.rotation.x = Math.PI / 2;
+            bellyMuffler.scale.set(1.15, 1, 0.82);
+            addBox(this.exhaust, [0.2, 0.025, 0.3], [0, 0.3, 0.5], graphite, 'muffler-heat-shield', [0.05, 0, 0]);
+            const bellyTip = addMesh(this.exhaust, new THREE.CylinderGeometry(0.055, 0.065, 0.05, 24), graphite, 'exhaust-tip', [0, 0.21, 0.74]);
+            bellyTip.rotation.x = Math.PI / 2;
+            addMesh(this.exhaust, new THREE.CylinderGeometry(0.038, 0.038, 0.02, 20), makeMaterial(0x14161a, { roughness: 0.9 }), 'exhaust-outlet', [0, 0.21, 0.765]).rotation.x = Math.PI / 2;
+        } else {
+            const exhaustCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, 0.27, 0.24),
+                new THREE.Vector3(0.22, 0.24, 0.34),
+                new THREE.Vector3(0.36, 0.29, 0.5),
+                new THREE.Vector3(0.43, 0.38, 0.68)
+            ]);
+            addMesh(this.exhaust, new THREE.TubeGeometry(exhaustCurve, 28, 0.046, 12, false), alloy, 'exhaust-midpipe');
+            const muffler = addMesh(this.exhaust, new THREE.CylinderGeometry(0.075, 0.105, 0.46, 24, 2), makeMaterial(0x737a7b, { metalness: 0.9, roughness: 0.25 }), 'exhaust-muffler', [0.43, 0.43, 0.79]);
+            muffler.rotation.x = Math.PI / 2;
+            const heatShield = addBox(this.exhaust, [0.025, 0.18, 0.31], [0.52, 0.46, 0.77], graphite, 'muffler-heat-shield', [0.08, 0, 0]);
+            for (const side of [-1, 1]) {
+                const exhaustTip = addMesh(this.exhaust, new THREE.CylinderGeometry(0.064, 0.071, 0.04, 24), graphite, `exhaust-tip-${side}`, [0.43, 0.43, 1.025]);
+                exhaustTip.rotation.x = Math.PI / 2;
+                exhaustTip.position.x += side * 0.008;
+            }
         }
     }
 
@@ -525,13 +545,16 @@ class MotorcycleV2 {
             addMesh(this.bodyPanels, makeLoftGeometry(seatSections, 28), black, 'seat');
 
             const tailSections = [
-                { z: 0.56, width: 0.21, height: 0.075, centerY: spec.seatHeight + 0.08 },
-                { z: 0.7, width: 0.2, height: 0.13, centerY: spec.seatHeight + 0.1 },
-                { z: 0.86, width: 0.14, height: 0.14, centerY: spec.seatHeight + 0.08 },
-                { z: 0.99, width: 0.035, height: 0.06, centerY: spec.seatHeight + 0.035 }
+                { z: 0.56, width: 0.21, height: 0.07, centerY: spec.seatHeight + 0.09 },
+                { z: 0.7, width: 0.2, height: 0.12, centerY: spec.seatHeight + 0.13 },
+                { z: 0.86, width: 0.15, height: 0.13, centerY: spec.seatHeight + 0.16 },
+                { z: 0.97, width: 0.09, height: 0.09, centerY: spec.seatHeight + 0.19 },
+                { z: 1.02, width: 0.03, height: 0.05, centerY: spec.seatHeight + 0.2 }
             ];
             addMesh(this.bodyPanels, makeLoftGeometry(tailSections, 28), paint, 'tailCowl');
             addBox(this.bodyPanels, [0.32, 0.035, 0.08], [0, spec.seatHeight - 0.05, 0.6], black, 'passenger-seat');
+            addBox(this.bodyPanels, [0.19, 0.04, 0.09], [0, spec.seatHeight + 0.2, 0.98], paint, 'tail-tip', [0.18, 0, 0]);
+            addBox(this.bodyPanels, [0.22, 0.13, 0.28], [0, spec.seatHeight - 0.06, 0.8], black, 'undertail-wedge', [0.22, 0, 0]);
         }
         addBox(this.bodyPanels, [0.42, 0.11, 0.46], [0, 0.68, 0.39], fairing, 'under-seat-panels', [-0.08, 0, 0]);
 
@@ -723,7 +746,7 @@ class MotorcycleV2 {
         const spring = makeMaterial(0xd29a3b, { metalness: 0.74, roughness: 0.32 });
         const pivot = [0, 0.54, 0.12];
         const axle = [0, this.specs.rearWheelRadius, this.specs.wheelbase / 2];
-        const isSingleSided = this.specs.id === 'adventureTourer';
+        const isSingleSided = true;
         if (isSingleSided) {
             // Single-sided swingarm: one sculpted arm on the right carrying
             // the axle, leaving the left side of the wheel fully exposed.
@@ -840,21 +863,21 @@ class MotorcycleV2 {
         const dark = makeMaterial(0x24292b, { metalness: 0.66, roughness: 0.38 });
         const chrome = makeMaterial(0x9ca2a3, { metalness: 0.88, roughness: 0.25 });
         const rubber = makeMaterial(0x141718, { roughness: 0.9 });
-        const barSweepZ = this.specs.id === 'adventureTourer' ? 0.1 : -0.02;
+        const barSweepZ = this.specs.id === 'adventureTourer' ? 0.1 : 0.04;
         this.handlebars.position.set(0, 0.91, barSweepZ);
-        const isAdvBars = this.specs.id === 'adventureTourer';
+        const isAdvBars = true;
         if (isAdvBars) {
             // Wide gold tapered ADV bar: raised centre bend on risers,
             // sweeping back to the grips — like the reference cockpit.
             const goldBar = makeMaterial(0xc9a227, { metalness: 0.85, roughness: 0.28 });
             const barCurve = new THREE.CatmullRomCurve3([
-                new THREE.Vector3(-0.46, -0.015, 0.02),
-                new THREE.Vector3(-0.34, -0.01, 0.0),
-                new THREE.Vector3(-0.18, 0.035, -0.015),
+                new THREE.Vector3(-0.54, -0.015, 0.03),
+                new THREE.Vector3(-0.42, -0.01, 0.0),
+                new THREE.Vector3(-0.2, 0.035, -0.015),
                 new THREE.Vector3(0, 0.055, -0.02),
-                new THREE.Vector3(0.18, 0.035, -0.015),
-                new THREE.Vector3(0.34, -0.01, 0.0),
-                new THREE.Vector3(0.46, -0.015, 0.02)
+                new THREE.Vector3(0.2, 0.035, -0.015),
+                new THREE.Vector3(0.42, -0.01, 0.0),
+                new THREE.Vector3(0.54, -0.015, 0.03)
             ]);
             addMesh(this.handlebars, new THREE.TubeGeometry(barCurve, 40, 0.016, 10, false), goldBar, 'adv-handlebar');
             // Chunky silver risers + clamp caps holding the bar to the
@@ -869,35 +892,41 @@ class MotorcycleV2 {
             addBox(this.handlebars, [0.24, 0.04, 0.06], [0, -0.085, 0.005], riserMetal, 'bar-riser-base');
             // Switchgear pods with a red kill-switch accent.
             for (const side of [-1, 1]) {
-                addBox(this.handlebars, [0.11, 0.055, 0.07], [side * 0.27, 0.0, 0.0], dark, `switch-pod-${side}`);
+                addBox(this.handlebars, [0.11, 0.055, 0.07], [side * 0.33, 0.0, 0.0], dark, `switch-pod-${side}`);
                 if (side > 0) {
-                    addBox(this.handlebars, [0.035, 0.02, 0.035], [side * 0.27, 0.035, 0.0], makeMaterial(0xc22e22, { roughness: 0.5 }), 'kill-switch');
+                    addBox(this.handlebars, [0.035, 0.02, 0.035], [side * 0.33, 0.035, 0.0], makeMaterial(0xc22e22, { roughness: 0.5 }), 'kill-switch');
                 }
             }
         } else {
             addBeam(this.handlebars, [-0.43, 0, 0], [0.43, 0, 0], 0.022, chrome, 'handlebar-crossbar');
         }
         for (const side of [-1, 1]) {
-            const grip = addMesh(this.handlebars, new THREE.CylinderGeometry(0.034, 0.034, 0.17, 14), rubber, `handlebar-grip-${side}`, [side * 0.34, 0, 0]);
+            const gripX = isAdvBars ? 0.42 : 0.34;
+            const grip = addMesh(this.handlebars, new THREE.CylinderGeometry(0.034, 0.034, 0.17, 14), rubber, `handlebar-grip-${side}`, [side * gripX, 0, 0]);
             grip.rotation.z = Math.PI / 2;
-            addBox(this.handlebars, [0.09, 0.03, 0.075], [side * 0.24, -0.035, -0.035], dark, `brake-clutch-lever-${side}`, [0.08, 0, side * 0.12]);
-            if (isAdvBars) {
-                // ADV hand guards wrapping the grips, as in the reference.
-                const guard = addBox(this.handlebars, [0.2, 0.11, 0.16], [side * 0.4, 0.01, -0.06], dark, `hand-guard-${side}`, [0, side * -0.18, 0]);
-                guard.castShadow = false;
-                addBox(this.handlebars, [0.03, 0.05, 0.1], [side * 0.49, 0.01, -0.1], makeMaterial(0xd8d8d2, { roughness: 0.5 }), `hand-guard-reflector-${side}`);
-            }
+            addBox(this.handlebars, [0.09, 0.03, 0.075], [side * (isAdvBars ? 0.3 : 0.24), -0.035, -0.035], dark, `brake-clutch-lever-${side}`, [0.08, 0, side * 0.12]);
+            // No hand guards — clean wide bar ends.
 
-            const mirrorTop = isAdvBars ? [side * 0.34, 0.34, -0.16] : [side * 0.29, 0.24, -0.12];
-            const mirrorStem = addBeam(this.handlebars, [side * 0.2, 0.02, 0], mirrorTop, 0.009, chrome, `mirror-stem-${side}`, 7);
-            mirrorStem.castShadow = false;
-            const mirrorPos = isAdvBars ? [side * 0.36, 0.36, -0.17] : [side * 0.3, 0.25, -0.13];
-            const mirror = addMesh(this.handlebars, new THREE.SphereGeometry(1, 14, 10), dark, `mirror-${side}`, mirrorPos);
-            mirror.scale.set(isAdvBars ? 0.11 : 0.095, isAdvBars ? 0.055 : 0.045, 0.065);
-            mirror.rotation.y = side * -0.25;
-            const mirrorGlass = addMesh(this.handlebars, new THREE.SphereGeometry(1, 14, 10), makeMaterial(0xa7c0c5, { metalness: 0.72, roughness: 0.18 }), `mirror-glass-${side}`, [mirrorPos[0], mirrorPos[1] + 0.01, mirrorPos[2] - 0.05]);
-            mirrorGlass.scale.set(0.085, 0.038, 0.012);
-            mirrorGlass.rotation.y = side * -0.25;
+            if (isAdvBars) {
+                // Bar-end mirrors: short stalks out of the bar ends with
+                // round mirrors facing the rider.
+                addBeam(this.handlebars, [side * 0.5, -0.01, 0.02], [side * 0.56, 0.05, 0.03], 0.011, dark, `mirror-stem-${side}`, 7);
+                const endMirror = addMesh(this.handlebars, new THREE.CylinderGeometry(0.055, 0.055, 0.018, 24), dark, `mirror-${side}`, [side * 0.58, 0.06, 0.03]);
+                endMirror.rotation.z = Math.PI / 2;
+                endMirror.rotation.y = side * 0.35;
+                const endGlass = addMesh(this.handlebars, new THREE.CylinderGeometry(0.048, 0.048, 0.006, 24), makeMaterial(0xa7c0c5, { metalness: 0.85, roughness: 0.12 }), `mirror-glass-${side}`, [side * 0.575, 0.06, 0.03]);
+                endGlass.rotation.z = Math.PI / 2;
+                endGlass.rotation.y = side * 0.35;
+            } else {
+                const mirrorStem = addBeam(this.handlebars, [side * 0.2, 0.02, 0], [side * 0.29, 0.24, -0.12], 0.009, chrome, `mirror-stem-${side}`, 7);
+                mirrorStem.castShadow = false;
+                const mirror = addMesh(this.handlebars, new THREE.SphereGeometry(1, 14, 10), dark, `mirror-${side}`, [side * 0.3, 0.25, -0.13]);
+                mirror.scale.set(0.095, 0.045, 0.065);
+                mirror.rotation.y = side * -0.25;
+                const mirrorGlass = addMesh(this.handlebars, new THREE.SphereGeometry(1, 14, 10), makeMaterial(0xa7c0c5, { metalness: 0.72, roughness: 0.18 }), `mirror-glass-${side}`, [side * 0.3, 0.26, -0.18]);
+                mirrorGlass.scale.set(0.085, 0.038, 0.012);
+                mirrorGlass.rotation.y = side * -0.25;
+            }
 
             if (isAdvBars) {
                 // Slim LED stalk indicators flanking the headlight assembly.
@@ -956,11 +985,13 @@ class MotorcycleV2 {
         if (isAdvBars) {
             addBox(this.lights, [0.1, 0.045, 0.03], [0, 0.86, -1.06], dark, 'headlight-center-brow');
         }
-        if (this.specs.id === 'adventureTourer') {
+        if (true) {
             // Full-width horizontal LED tail strip on the upswept tail tip.
-            addBox(this.lights, [0.19, 0.035, 0.02], [0, this.specs.seatHeight + 0.175, 1.05], makeMaterial(0xe84b35, { emissive: 0xc22e1a, emissiveIntensity: 1.2 }), 'tail-light', [0.18, 0, 0]);
+            const tailY = this.specs.id === 'adventureTourer' ? this.specs.seatHeight + 0.175 : this.specs.seatHeight + 0.205;
+            const tailZ = this.specs.id === 'adventureTourer' ? 1.05 : 1.03;
+            addBox(this.lights, [0.19, 0.035, 0.02], [0, tailY, tailZ], makeMaterial(0xe84b35, { emissive: 0xc22e1a, emissiveIntensity: 1.2 }), 'tail-light', [0.18, 0, 0]);
             for (let slat = 0; slat < 3; slat++) {
-                addBox(this.lights, [0.18, 0.008, 0.012], [0, this.specs.seatHeight + 0.145 - slat * 0.018, 1.04 - slat * 0.004], dark, `tail-slat-${slat + 1}`, [0.18, 0, 0]);
+                addBox(this.lights, [0.18, 0.008, 0.012], [0, tailY - 0.03 - slat * 0.018, tailZ - 0.01 - slat * 0.004], dark, `tail-slat-${slat + 1}`, [0.18, 0, 0]);
             }
         } else {
             const tailLightShape = new THREE.Shape();
@@ -971,10 +1002,10 @@ class MotorcycleV2 {
             tailLightShape.closePath();
             addMesh(this.lights, new THREE.ShapeGeometry(tailLightShape, 16), makeMaterial(0xe84b35, { emissive: 0xa32619, emissiveIntensity: 0.75, side: THREE.DoubleSide }), 'tail-light', [0, this.specs.seatHeight + 0.08, 0.95]);
         }
-        const isAdventure = this.specs.id === 'adventureTourer';
+        const isAdventure = true;
         const displayCanvas = document.createElement('canvas');
-        displayCanvas.width = isAdventure ? 512 : 256;
-        displayCanvas.height = isAdventure ? 320 : 128;
+        displayCanvas.width = 512;
+        displayCanvas.height = 320;
         const displayContext = displayCanvas.getContext('2d');
         const displayTexture = new THREE.CanvasTexture(displayCanvas);
         displayTexture.colorSpace = THREE.SRGBColorSpace;
@@ -988,34 +1019,26 @@ class MotorcycleV2 {
             displayedSpeedLimit: null
         };
         this.setDashboardSpeed(0, 0);
-        if (isAdventure) {
+        if (true) {
             // Twin upright brackets carry the tablet screen high and well
             // ahead of the bars, just behind the lower windscreen — with a
-            // clear gap between dash and handlebars, like real ADV bikes.
+            // clear gap between dash and handlebars, on every bike.
+            const dashY = this.specs.id === 'adventureTourer' ? 1.5 : 1.38;
+            const dashZ = this.specs.id === 'adventureTourer' ? -0.965 : -0.88;
             for (const side of [-1, 1]) {
-                addBeam(this.chassis, [side * 0.15, 1.0, -1.0], [side * 0.19, 1.46, -0.97], 0.018, dark, `dash-bracket-${side}`);
-                addBox(this.chassis, [0.035, 0.24, 0.025], [side * 0.205, 1.46, -0.97], dark, `dash-bracket-plate-${side}`, [-0.12, 0, 0]);
+                addBeam(this.chassis, [side * 0.15, 1.0, dashZ - 0.035], [side * 0.19, dashY - 0.04, dashZ - 0.005], 0.018, dark, `dash-bracket-${side}`);
+                addBox(this.chassis, [0.035, 0.24, 0.025], [side * 0.205, dashY - 0.04, dashZ - 0.005], dark, `dash-bracket-plate-${side}`, [-0.12, 0, 0]);
             }
-            addBeam(this.chassis, [-0.19, 1.3, -0.985], [0.19, 1.3, -0.985], 0.014, dark, 'dash-bracket-crossbar');
-            addBox(this.chassis, [0.47, 0.31, 0.035], [0, 1.5, -0.965], dark, 'instrument-housing', [-0.12, 0, 0]);
+            addBeam(this.chassis, [-0.19, dashY - 0.2, dashZ - 0.02], [0.19, dashY - 0.2, dashZ - 0.02], 0.014, dark, 'dash-bracket-crossbar');
+            addBox(this.chassis, [0.47, 0.31, 0.035], [0, dashY, dashZ], dark, 'instrument-housing', [-0.12, 0, 0]);
             const display = addMesh(
                 this.chassis,
                 new THREE.PlaneGeometry(0.43, 0.27),
                 new THREE.MeshBasicMaterial({ map: displayTexture, side: THREE.DoubleSide }),
                 'instrument-display',
-                [0, 1.5, -0.942]
+                [0, dashY, dashZ + 0.023]
             );
             display.rotation.x = -0.12;
-        } else {
-            addBox(this.chassis, [0.38, 0.19, 0.035], [0, 0.94, -0.94], dark, 'instrument-housing', [-0.18, 0, 0]);
-            const display = addMesh(
-                this.chassis,
-                new THREE.PlaneGeometry(0.3, 0.15),
-                new THREE.MeshBasicMaterial({ map: displayTexture, side: THREE.DoubleSide }),
-                'instrument-display',
-                [0, 0.95, -0.963]
-            );
-            display.rotation.x = -0.18;
         }
 
         this.firstPersonHands = new THREE.Group();
@@ -1025,13 +1048,14 @@ class MotorcycleV2 {
         // assembly (y = frontWheelRadius, z = −wheelbase/2); compute the
         // root-space grip position from the specs so every variant lines up.
         const gripY = this.specs.frontWheelRadius + 0.91;
-        const gripZ = -this.specs.wheelbase / 2 + (this.specs.id === 'adventureTourer' ? 0.1 : -0.02);
+        const gripZ = -this.specs.wheelbase / 2 + (this.specs.id === 'adventureTourer' ? 0.1 : 0.04);
+        const gripX = 0.42;
         for (const side of [-1, 1]) {
-            const hand = addMesh(this.firstPersonHands, new THREE.SphereGeometry(1, 14, 10), makeMaterial(0x24282a, { roughness: 0.82 }), `first-person-hand-${side}`, [side * 0.34, gripY, gripZ]);
+            const hand = addMesh(this.firstPersonHands, new THREE.SphereGeometry(1, 14, 10), makeMaterial(0x24282a, { roughness: 0.82 }), `first-person-hand-${side}`, [side * gripX, gripY, gripZ]);
             hand.scale.set(0.075, 0.052, 0.09);
             // Forearm from the (hidden) shoulder down to the grip,
             // so the cockpit view shows arms reaching the bars.
-            addBeam(this.firstPersonHands, [side * 0.2, 1.08, 0.02], [side * 0.34, gripY, gripZ], 0.045, makeMaterial(0x272d30, { roughness: 0.78 }), `first-person-forearm-${side}`);
+            addBeam(this.firstPersonHands, [side * 0.2, 1.08, 0.02], [side * gripX, gripY, gripZ], 0.045, makeMaterial(0x272d30, { roughness: 0.78 }), `first-person-forearm-${side}`);
         }
         // Cockpit dash cowl: a dark panel under the instrument display so
         // the first-person view has a visible cockpit surround. On the ADV

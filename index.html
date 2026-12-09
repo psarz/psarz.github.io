@@ -182,17 +182,98 @@
     .track-status { color: #8ed3ad; }
     .track-status.is-offroad { color: #ff755f; }
 
-    .track-map {
+    .standings {
       position: absolute;
       top: max(86px, calc(env(safe-area-inset-top) + 72px));
-      left: max(18px, env(safe-area-inset-left));
-      width: 132px;
-      padding: 10px 9px 8px;
+      right: max(18px, env(safe-area-inset-right));
+      width: 196px;
+      padding: 10px 11px 8px;
       border: 1px solid rgba(255, 255, 255, .2);
       border-radius: 8px;
       background: rgba(18, 20, 22, .72);
       box-shadow: 0 12px 30px rgba(0, 0, 0, .18);
       backdrop-filter: blur(10px);
+      color: rgba(255, 248, 233, .9);
+    }
+
+    .standings-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .standings-header span:last-child { color: var(--orange); }
+    .standings-list { list-style: none; margin: 0; padding: 0; font-size: 11px; }
+    .standings-list li {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2.5px 0;
+      border-top: 1px solid rgba(255, 255, 255, .08);
+    }
+
+    .standings-list li:first-child { border-top: 0; }
+    .standings-list .pos { width: 14px; color: rgba(255, 248, 233, .55); font-weight: 800; }
+    .standings-list .name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .standings-list .gap { color: rgba(255, 248, 233, .62); font-variant-numeric: tabular-nums; }
+    .standings-list li.is-player { color: var(--orange); font-weight: 800; }
+    .standings-list li.is-player .pos, .standings-list li.is-player .gap { color: var(--orange); }
+    .standings-timer {
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(255, 255, 255, .14);
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .standings-timer strong { color: var(--orange); font-size: 13px; }
+    .standings-best { color: rgba(255, 248, 233, .55); font-size: 9px; margin-top: 2px; }
+
+    .countdown {
+      position: absolute;
+      top: 22%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: clamp(56px, 12vw, 120px);
+      font-weight: 900;
+      letter-spacing: .04em;
+      color: #fff8e9;
+      text-shadow: 0 6px 30px rgba(0, 0, 0, .55);
+      pointer-events: none;
+    }
+
+    .countdown.is-go { color: #7ee2a0; }
+    .results-list { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+    .results-list li {
+      display: flex;
+      gap: 10px;
+      padding: 4px 0;
+      border-top: 1px solid rgba(255, 255, 255, .1);
+    }
+
+    .results-list li:first-child { border-top: 0; }
+    .results-list .pos { width: 22px; font-weight: 800; color: var(--orange); }
+    .results-list .name { flex: 1; }
+    .results-list .time { font-variant-numeric: tabular-nums; }
+    .results-list li.is-player { color: var(--orange); font-weight: 800; }
+
+    .track-map {
+      position: absolute;
+      top: max(86px, calc(env(safe-area-inset-top) + 72px));
+      left: max(18px, env(safe-area-inset-left));
+      width: 190px;
+      padding: 10px 9px 8px;
+      border: 1px solid rgba(20, 24, 27, .18);
+      border-radius: 8px;
+      background: #ffffff;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, .22);
+      color: #14181b;
     }
 
     .track-map-header, .track-map-footer {
@@ -206,7 +287,7 @@
       text-transform: uppercase;
     }
 
-    .track-map-header { color: rgba(255, 248, 233, .9); }
+    .track-map-header { color: #14181b; }
     .track-map-direction { color: var(--orange); }
     #track-map-canvas {
       display: block;
@@ -214,9 +295,10 @@
       height: auto;
       margin: 6px 0;
       border-radius: 4px;
+      background: #ffffff;
     }
 
-    .track-map-footer { justify-content: flex-start; color: rgba(255, 248, 233, .68); }
+    .track-map-footer { justify-content: flex-start; color: rgba(20, 24, 27, .68); }
     .track-map-marker {
       width: 7px;
       height: 7px;
@@ -679,17 +761,30 @@
           <strong><span id="board-count">01</span><span> / 14</span></strong>
           <div class="progress-label">Ad boards</div>
         </div>
+        <div class="progress" aria-live="polite">
+          <strong id="race-position">P6</strong>
+          <div class="progress-label">Position</div>
+        </div>
       </div>
     </header>
 
-    <aside class="track-map" aria-label="Circuit map. Your position is at the bottom; the route ahead is toward the top.">
+    <aside class="track-map" aria-label="Circuit plan. Dark ribbon is the track, yellow blocks are grandstands, chequered strip is the finish. Dots are rivals, the orange dot is you.">
       <div class="track-map-header">
-        <span>Circuit</span>
-        <span class="track-map-direction">Ahead</span>
+        <span>BPS Circuit · 2.61 km</span>
+        <span class="track-map-direction">Finish ↑</span>
       </div>
-      <canvas id="track-map-canvas" width="160" height="240" aria-hidden="true"></canvas>
-      <div class="track-map-footer"><span class="track-map-marker" aria-hidden="true"></span><span>You</span></div>
+      <canvas id="track-map-canvas" width="220" height="280" aria-hidden="true"></canvas>
+      <div class="track-map-footer"><span class="track-map-marker" aria-hidden="true"></span><span>You</span><span style="margin-left:auto">Start ↓</span></div>
     </aside>
+
+    <aside class="standings" aria-label="Race standings">
+      <div class="standings-header"><span>Standings</span><span id="standings-gap-label">Gap</span></div>
+      <ol class="standings-list" id="standings-list"></ol>
+      <div class="standings-timer"><span>Time</span><strong id="race-timer">0:00.0</strong></div>
+      <div class="standings-best" id="race-best">Best —</div>
+    </aside>
+
+    <div class="countdown" id="countdown" aria-live="assertive" hidden></div>
 
     <footer class="bottom-bar">
       <div class="ride-panel">
@@ -703,7 +798,7 @@
           <span class="track-status" id="track-status" aria-live="polite">ON TRACK</span>
         </div>
       </div>
-      <div class="location" id="location-label">Mountain circuit · Endless run</div>
+      <div class="location" id="location-label">BPS International Circuit · 2.61 km lap</div>
     </footer>
   </div>
 
@@ -761,15 +856,36 @@
       <div class="card-copy">
         <p>Use <strong>W A S D</strong> or the arrow keys to ride. On a phone, touch and drag anywhere on the ride screen: drag left/right to steer, up to accelerate, and down to brake. You can also enable tilt steering.</p>
         <p>Inline-four engine audio starts with the ride. Use the sound button to mute or unmute it.</p>
-        <p>The road keeps going. Each overhead board carries the next line of my portfolio, from career highlights to skills and contact links.</p>
+        <p>This is a <strong>2.61 km circuit race</strong> against five rival riders. You start from the grid — wait for the lights, then complete the lap and cross the finish gantry in the lowest time you can. The standings panel tracks positions and gaps live; your best time is saved between visits.</p>
+        <p>Each overhead board carries the next line of my portfolio, from career highlights to skills and contact links.</p>
         <p>Hold forward to accelerate. Your speed limit starts at <strong>435 km/h</strong> and climbs toward <strong>500 km/h</strong> as you gain difficulty levels; acceleration and track motion rise with it. Release to coast; hold back to brake or reverse.</p>
-        <p>The circuit winds through tighter, linked bends. Steer to stay on the asphalt; every 500 points, cornering pressure increases, so you'll need to balance more actively. On-road distance earns points; off-road riding drains them, and staying off track too long ends the run.</p>
+        <p>The circuit winds through tighter, linked bends. Steer to stay on the asphalt and pick your way past rivals; every 500 points, cornering pressure increases, so you'll need to balance more actively. On-road distance earns points; off-road riding drains them, and staying off track too long ends the run.</p>
         <p>The third-person crash replay starts automatically after a fall. Skip it with the button or Escape.</p>
         <p>Select <strong>360°</strong> to pause and inspect the motorcycle. Drag to rotate it and scroll to zoom.</p>
       </div>
       <div class="card-footer">
         <span class="card-step">Tip: press Escape to close this briefing</span>
         <button class="action" id="close-help-button" type="button">Back to the ride</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="race-results-screen" aria-labelledby="race-results-title" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="race-results-title">
+      <p class="card-kicker">Race finished</p>
+      <h2 id="race-results-title">Chequered flag</h2>
+      <div class="card-copy">
+        <p id="race-results-summary">You reached the finish.</p>
+      </div>
+      <ol class="results-list" id="race-results-list"></ol>
+      <div class="facts">
+        <span class="fact">Your time <strong id="final-time">—</strong></span>
+        <span class="fact">Best time <strong id="best-time">—</strong></span>
+        <span class="fact">Run score <strong id="final-score">000000</strong></span>
+      </div>
+      <div class="card-footer">
+        <span class="card-step">Beat your best time — the rivals get quicker every race</span>
+        <button class="action" id="results-restart-button" type="button">Race again <span aria-hidden="true">↗</span></button>
       </div>
     </div>
   </section>
@@ -832,6 +948,6 @@
   </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./scripts/game.js?v=49"></script>
+  <script type="module" src="./scripts/game.js?v=70"></script>
 </body>
 </html>
