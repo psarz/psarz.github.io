@@ -642,15 +642,32 @@ class MotorcycleV2 {
         const gold = makeMaterial(0xc9973f, { metalness: 1.0, roughness: 0.24, envMapIntensity: 1.25 });
         const fender = makeCarPaint(this.specs.fullFairing ? this.specs.primaryColor : 0x24292a, { roughness: 0.36 });
         const forkTop = 0.91;
+        const isAdvFork = this.specs.id === 'adventureTourer';
         for (const side of [-1, 1]) {
             const forkX = side * 0.13;
-            addBeam(this.frontFork, [forkX, 0.27, 0.025], [forkX, forkTop, -0.015], 0.049, gold, `fork-outer-${side}`);
-            addBeam(this.frontFork, [forkX, 0.04, 0.02], [forkX, 0.34, 0.025], 0.043, black, `fork-lower-slider-${side}`);
-            addBeam(this.frontSuspension, [forkX, 0.06, 0], [forkX, 0.74, 0.015], 0.027, chrome, `fork-stanchion-${side}`);
-            const dustSeal = addMesh(this.frontFork, new THREE.CylinderGeometry(0.054, 0.054, 0.05, 20), black, `fork-seal-${side}`, [forkX, 0.29, 0.025]);
-            dustSeal.rotation.z = Math.PI / 2;
-            const forkGuard = addBox(this.frontFork, [0.014, 0.35, 0.08], [side * 0.19, 0.15, -0.02], fender, `fork-guard-${side}`, [-0.08, 0, 0]);
-            forkGuard.castShadow = false;
+            if (isAdvFork) {
+                // Africa-Twin style USD forks: long gold upper tubes, a
+                // black seal band, then painted lower guards to the axle.
+                addBeam(this.frontFork, [forkX, 0.3, 0.025], [forkX, forkTop, -0.015], 0.047, gold, `fork-outer-${side}`);
+                addBeam(this.frontFork, [forkX, 0.26, 0.025], [forkX, 0.34, 0.025], 0.05, black, `fork-seal-band-${side}`);
+                addBeam(this.frontFork, [forkX, 0.02, 0.02], [forkX, 0.3, 0.025], 0.042, black, `fork-lower-slider-${side}`);
+                addBeam(this.frontSuspension, [forkX, 0.06, 0], [forkX, 0.74, 0.015], 0.026, chrome, `fork-stanchion-${side}`);
+                const dustSeal = addMesh(this.frontFork, new THREE.CylinderGeometry(0.052, 0.052, 0.045, 20), black, `fork-seal-${side}`, [forkX, 0.3, 0.025]);
+                dustSeal.rotation.z = Math.PI / 2;
+                // Painted lower fork guard wrapping the slider, with a
+                // small amber reflector — as on the reference bike.
+                const guard = addBox(this.frontFork, [0.075, 0.34, 0.1], [side * 0.155, 0.14, 0.0], fender, `fork-guard-${side}`, [-0.06, 0, 0]);
+                guard.castShadow = false;
+                addBox(this.frontFork, [0.02, 0.05, 0.06], [side * 0.195, 0.08, -0.03], makeMaterial(0xffa12d, { emissive: 0xe8750a, emissiveIntensity: 0.35 }), `fork-reflector-${side}`);
+            } else {
+                addBeam(this.frontFork, [forkX, 0.27, 0.025], [forkX, forkTop, -0.015], 0.049, gold, `fork-outer-${side}`);
+                addBeam(this.frontFork, [forkX, 0.04, 0.02], [forkX, 0.34, 0.025], 0.043, black, `fork-lower-slider-${side}`);
+                addBeam(this.frontSuspension, [forkX, 0.06, 0], [forkX, 0.74, 0.015], 0.027, chrome, `fork-stanchion-${side}`);
+                const dustSeal = addMesh(this.frontFork, new THREE.CylinderGeometry(0.054, 0.054, 0.05, 20), black, `fork-seal-${side}`, [forkX, 0.29, 0.025]);
+                dustSeal.rotation.z = Math.PI / 2;
+                const forkGuard = addBox(this.frontFork, [0.014, 0.35, 0.08], [side * 0.19, 0.15, -0.02], fender, `fork-guard-${side}`, [-0.08, 0, 0]);
+                forkGuard.castShadow = false;
+            }
         }
         addBeam(this.frontFork, [-0.2, forkTop, -0.015], [0.2, forkTop, -0.015], 0.055, black, 'upper-triple-clamp');
         addBeam(this.frontFork, [-0.19, 0.16, 0.025], [0.19, 0.16, 0.025], 0.05, black, 'lower-triple-clamp');
@@ -677,11 +694,22 @@ class MotorcycleV2 {
             addMesh(this.frontAssembly, new THREE.TubeGeometry(brakeLine, 32, 0.007, 6, false), black, `front-brake-hose-${side}`);
         });
 
-        const fenderGeometry = new THREE.TorusGeometry(this.specs.frontWheelRadius * 0.98, 0.035, 10, 40, Math.PI);
-        const frontMudguard = addMesh(this.frontFork, fenderGeometry, fender, 'front-mudguard', [0, 0, 0]);
-        frontMudguard.rotation.y = Math.PI / 2;
-        const fenderTail = addBox(this.frontFork, [0.29, 0.025, 0.13], [0, 0.07, 0.34], fender, 'mudguard-tail', [-0.25, 0, 0]);
-        fenderTail.castShadow = false;
+        if (isAdvFork) {
+            // High ADV front fender on fork braces, clear of the tyre —
+            // like the reference bike — instead of a hugger mudguard.
+            const highFender = addBox(this.frontFork, [0.3, 0.03, 0.52], [0, this.specs.frontWheelRadius + 0.09, -0.08], fender, 'front-mudguard', [0.12, 0, 0]);
+            highFender.castShadow = false;
+            addBox(this.frontFork, [0.3, 0.025, 0.16], [0, this.specs.frontWheelRadius + 0.13, -0.3], fender, 'mudguard-tail', [0.3, 0, 0]);
+            for (const side of [-1, 1]) {
+                addBeam(this.frontFork, [side * 0.13, 0.62, -0.02], [side * 0.13, this.specs.frontWheelRadius + 0.07, -0.1], 0.014, black, `fender-brace-${side}`);
+            }
+        } else {
+            const fenderGeometry = new THREE.TorusGeometry(this.specs.frontWheelRadius * 0.98, 0.035, 10, 40, Math.PI);
+            const frontMudguard = addMesh(this.frontFork, fenderGeometry, fender, 'front-mudguard', [0, 0, 0]);
+            frontMudguard.rotation.y = Math.PI / 2;
+            const fenderTail = addBox(this.frontFork, [0.29, 0.025, 0.13], [0, 0.07, 0.34], fender, 'mudguard-tail', [-0.25, 0, 0]);
+            fenderTail.castShadow = false;
+        }
     }
 
     _buildRearSuspension() {
