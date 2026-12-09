@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=82';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=82';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=88';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=88';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -983,6 +983,9 @@ function createTrackBarriers(scene) {
   const rails = new THREE.InstancedMesh(railGeometry, barrierMaterial, barrierCount * 2);
   const posts = new THREE.InstancedMesh(postGeometry, postMaterial, barrierCount * 2);
   const instance = new THREE.Object3D();
+  // Registry of breakable segments (world pos + original matrices) so a
+  // crash slide can shatter the fence pieces it reaches.
+  const segments = [];
   let index = 0;
   for (let i = 0; i < barrierCount; i++) {
     const s = (i + .5) * barrierLength;
@@ -992,9 +995,20 @@ function createTrackBarriers(scene) {
       instance.rotation.set(0, trackHeadingAt(s), 0);
       instance.updateMatrix();
       rails.setMatrixAt(index, instance.matrix);
+      const railMatrix = instance.matrix.clone();
       instance.position.y = .42;
       instance.updateMatrix();
       posts.setMatrixAt(index, instance.matrix);
+      segments.push({
+        index,
+        x: position.x,
+        z: position.z,
+        s,
+        offset,
+        railMatrix,
+        postMatrix: instance.matrix.clone(),
+        broken: false
+      });
       index++;
     });
   }
@@ -1016,7 +1030,29 @@ function createTrackBarriers(scene) {
     });
   }
   scene.add(group);
-  return group;
+
+  const hiddenMatrix = new THREE.Matrix4().makeScale(0, 0, 0);
+  return {
+    group,
+    segments,
+    breakSegment(segment) {
+      if (segment.broken) return;
+      segment.broken = true;
+      rails.setMatrixAt(segment.index, hiddenMatrix);
+      posts.setMatrixAt(segment.index, hiddenMatrix);
+      rails.instanceMatrix.needsUpdate = true;
+      posts.instanceMatrix.needsUpdate = true;
+    },
+    restoreAll() {
+      segments.forEach((segment) => {
+        segment.broken = false;
+        rails.setMatrixAt(segment.index, segment.railMatrix);
+        posts.setMatrixAt(segment.index, segment.postMatrix);
+      });
+      rails.instanceMatrix.needsUpdate = true;
+      posts.instanceMatrix.needsUpdate = true;
+    }
+  };
 }
 
 function setDashboardSpeed(motorcycle, speed, speedLimit = MAX_SPEED_KMH) {
@@ -1259,7 +1295,7 @@ function createWorld(scene) {
   createCheckeredLine(scene, 0);
   createGridSlots(scene);
   createPitComplex(scene);
-  createTrackBarriers(scene);
+  const barriers = createTrackBarriers(scene);
 
   const ridgePeriod = 180;
   const ridgeOffsets = [-150, -110, 110, 150];
@@ -1296,7 +1332,7 @@ function createWorld(scene) {
   ridges.instanceColor.needsUpdate = true;
   scene.add(ridges);
 
-  return { startLights };
+  return { startLights, barriers };
 }
 
 export function createPortfolioGame() {
@@ -1350,7 +1386,7 @@ export function createPortfolioGame() {
   // The light follows the rider around the loop so shadows stay crisp
   // everywhere (updated per frame in animate()).
 
-  const { startLights } = createWorld(scene);
+  const { startLights, barriers } = createWorld(scene);
 
   let selectedMotorcycleStyle = readMotorcycleStyle();
   let motorcyclePhysics = null;
@@ -1441,6 +1477,93 @@ export function createPortfolioGame() {
   viewerAvatar.bike.getObjectByName('firstPersonHands').visible = false;
   let viewerBike = viewerAvatar.bike;
   const bikeViewerCamera = new THREE.PerspectiveCamera(43, window.innerWidth / window.innerHeight, .1, 40);
+
+  // Race-over hero showcase: the Adventure Tourer on a turntable over a
+  // mini circuit backdrop (asphalt strip, grass, barriers), rendered to
+  // the card's canvas only while the card is visible.
+  const raceoverCanvas = document.querySelector('#raceover-canvas');
+  const raceoverRenderer = raceoverCanvas
+    ? new THREE.WebGLRenderer({ canvas: raceoverCanvas, antialias: true, alpha: true })
+    : null;
+  const raceoverScene = new THREE.Scene();
+  raceoverScene.environment = environmentTexture;
+  raceoverScene.environmentIntensity = 0.9;
+  raceoverScene.add(new THREE.HemisphereLight(0xe5edf2, 0x34383b, 1.2));
+  const raceoverKey = new THREE.DirectionalLight(0xffead2, 3);
+  raceoverKey.position.set(-4, 7, 5);
+  raceoverKey.castShadow = true;
+  raceoverScene.add(raceoverKey);
+  const raceoverRim = new THREE.DirectionalLight(0xff6500, 1.5);
+  raceoverRim.position.set(4, 3, -5);
+  raceoverScene.add(raceoverRim);
+  // Mini circuit backdrop: grass base, asphalt strip with white lines,
+  // red/white kerb and a barrier row behind the bike.
+  const raceoverGrass = new THREE.Mesh(
+    new THREE.PlaneGeometry(30, 18),
+    new THREE.MeshStandardMaterial({ map: makeGrassTexture(), roughness: 1 })
+  );
+  raceoverGrass.rotation.x = -Math.PI / 2;
+  raceoverGrass.position.y = -.16;
+  raceoverGrass.receiveShadow = true;
+  raceoverScene.add(raceoverGrass);
+  const raceoverAsphalt = new THREE.Mesh(
+    new THREE.PlaneGeometry(30, 5.2),
+    makeMaterial(0x3a3f42, { roughness: .95 })
+  );
+  raceoverAsphalt.rotation.x = -Math.PI / 2;
+  raceoverAsphalt.position.y = -.065;
+  raceoverAsphalt.receiveShadow = true;
+  raceoverScene.add(raceoverAsphalt);
+  [-2.45, 2.45].forEach((z) => {
+    const line = new THREE.Mesh(
+      new THREE.PlaneGeometry(30, .14),
+      makeMaterial(0xf4f3ef, { roughness: .8 })
+    );
+    line.rotation.x = -Math.PI / 2;
+    line.position.set(0, -.03, z);
+    raceoverScene.add(line);
+  });
+  const raceoverKerb = new THREE.Mesh(
+    new THREE.BoxGeometry(30, .07, .55),
+    makeMaterial(0xdf5149, { roughness: .8 })
+  );
+  raceoverKerb.position.set(0, -.02, -2.85);
+  raceoverScene.add(raceoverKerb);
+  const raceoverBarrierMat = makeMaterial(0xd8d5cc, { roughness: .8 });
+  for (let i = 0; i < 7; i++) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(4.2, .42, .18), raceoverBarrierMat);
+    rail.position.set(-12.6 + i * 4.2, .72, -4.6);
+    rail.castShadow = true;
+    raceoverScene.add(rail);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(.16, .85, .16), makeMaterial(0x6b7073, { metalness: .5, roughness: .5 }));
+    post.position.set(-12.6 + i * 4.2, .42, -4.6);
+    raceoverScene.add(post);
+  }
+  const raceoverAvatar = createAvatar(raceoverScene, 'adventureTourer');
+  raceoverAvatar.group.position.set(0, 0, 0);
+  raceoverAvatar.body.visible = false;
+  raceoverAvatar.head.visible = false;
+  raceoverAvatar.bike.getObjectByName('firstPersonHands').visible = false;
+  const raceoverCamera = new THREE.PerspectiveCamera(38, 2.4, .1, 60);
+  raceoverCamera.position.set(2.9, 1.3, 3.9);
+  raceoverCamera.lookAt(0, .8, 0);
+  let raceoverYaw = 0;
+
+  function renderRaceoverHero(delta) {
+    if (!raceoverRenderer || gameOverScreen.hidden) return;
+    raceoverYaw += delta * .35;
+    raceoverAvatar.group.rotation.y = raceoverYaw;
+    const width = raceoverCanvas.clientWidth || 520;
+    const height = raceoverCanvas.clientHeight || 210;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (raceoverCanvas.width !== Math.round(width * dpr) || raceoverCanvas.height !== Math.round(height * dpr)) {
+      raceoverRenderer.setPixelRatio(dpr);
+      raceoverRenderer.setSize(width, height, false);
+    }
+    raceoverCamera.aspect = width / height;
+    raceoverCamera.updateProjectionMatrix();
+    raceoverRenderer.render(raceoverScene, raceoverCamera);
+  }
   const keys = new Set();
   let touchPointerId = null;
   let touchOrigin = null;
@@ -1981,12 +2104,217 @@ export function createPortfolioGame() {
     showToast('Tilt steering on. Hold level, then tilt left or right.');
   }
 
+  // --- Crash effects -----------------------------------------------------
+  // Spark/dust particle pool for the fall: emitted at the bike's contact
+  // points while it tumbles and slides. Deterministic per-frame state is
+  // captured into replay frames so the slow-mo highlight matches.
+  const CRASH_PARTICLE_COUNT = 260;
+  const crashParticleGeometry = new THREE.BufferGeometry();
+  const crashParticlePositions = new Float32Array(CRASH_PARTICLE_COUNT * 3);
+  const crashParticleColors = new Float32Array(CRASH_PARTICLE_COUNT * 3);
+  crashParticleGeometry.setAttribute('position', new THREE.BufferAttribute(crashParticlePositions, 3));
+  crashParticleGeometry.setAttribute('color', new THREE.BufferAttribute(crashParticleColors, 3));
+  const crashParticles = new THREE.Points(
+    crashParticleGeometry,
+    new THREE.PointsMaterial({
+      size: .09,
+      vertexColors: true,
+      transparent: true,
+      opacity: .95,
+      depthWrite: false,
+      sizeAttenuation: true
+    })
+  );
+  crashParticles.frustumCulled = false;
+  crashParticles.visible = false;
+  scene.add(crashParticles);
+  const crashParticleState = Array.from({ length: CRASH_PARTICLE_COUNT }, () => ({
+    life: 0,
+    maxLife: 1,
+    x: 0, y: -10, z: 0,
+    vx: 0, vy: 0, vz: 0,
+    kind: 0 // 0 = spark (orange), 1 = dust (tan)
+  }));
+  let crashParticleCursor = 0;
+  let crashShake = 0;
+  let crashSlideS = 0;
+  let crashSlideLateral = 0;
+  let crashTumble = 0;
+  let crashBounce = 0;
+  let crashHighside = false;
+  let crashDebrisBurstDone = false;
+
+  function emitCrashParticles(origin, count, spread, kind) {
+    for (let i = 0; i < count; i++) {
+      const particle = crashParticleState[crashParticleCursor];
+      crashParticleCursor = (crashParticleCursor + 1) % CRASH_PARTICLE_COUNT;
+      particle.kind = kind;
+      particle.life = 0;
+      particle.maxLife = kind === 0 ? .35 + Math.random() * .5 : .7 + Math.random() * .9;
+      particle.x = origin.x + (Math.random() - .5) * .5;
+      particle.y = Math.max(origin.y, .02);
+      particle.z = origin.z + (Math.random() - .5) * .5;
+      particle.vx = (Math.random() - .5) * spread;
+      particle.vy = Math.random() * (kind === 0 ? 3.2 : 1.6);
+      particle.vz = (Math.random() - .5) * spread;
+    }
+  }
+
+  function updateCrashParticles(delta) {
+    let anyAlive = false;
+    for (let i = 0; i < CRASH_PARTICLE_COUNT; i++) {
+      const particle = crashParticleState[i];
+      if (particle.life < particle.maxLife) {
+        anyAlive = true;
+        particle.life += delta;
+        particle.vy -= (particle.kind === 0 ? 9.8 : 2.2) * delta;
+        if (particle.kind === 1) {
+          particle.vx *= (1 - 1.8 * delta);
+          particle.vz *= (1 - 1.8 * delta);
+        }
+        particle.x += particle.vx * delta;
+        particle.y += particle.vy * delta;
+        particle.z += particle.vz * delta;
+        if (particle.y < .02) {
+          particle.y = .02;
+          particle.vy *= particle.kind === 0 ? -.35 : 0;
+        }
+        const fade = 1 - particle.life / particle.maxLife;
+        const base = particle.kind === 0
+          ? [1.0 * fade + .25, .55 * fade, .12 * fade]
+          : [.62 * fade, .55 * fade, .42 * fade];
+        crashParticleColors[i * 3] = base[0];
+        crashParticleColors[i * 3 + 1] = base[1];
+        crashParticleColors[i * 3 + 2] = base[2];
+      } else {
+        crashParticleColors[i * 3] = 0;
+        crashParticleColors[i * 3 + 1] = 0;
+        crashParticleColors[i * 3 + 2] = 0;
+        particle.y = -10;
+      }
+      crashParticlePositions[i * 3] = particle.x;
+      crashParticlePositions[i * 3 + 1] = particle.y;
+      crashParticlePositions[i * 3 + 2] = particle.z;
+    }
+    crashParticles.visible = anyAlive;
+    crashParticleGeometry.getAttribute('position').needsUpdate = true;
+    crashParticleGeometry.getAttribute('color').needsUpdate = true;
+  }
+
+  // Fence debris: small white/grey chunks that fly when a barrier
+  // segment shatters. Pooled meshes with simple ballistic motion.
+  const CRASH_DEBRIS_COUNT = 40;
+  const crashDebris = [];
+  {
+    const debrisMaterial = makeMaterial(0xd8d5cc, { roughness: .85 });
+    const debrisGeometry = new THREE.BoxGeometry(.5, .16, .9);
+    for (let i = 0; i < CRASH_DEBRIS_COUNT; i++) {
+      const mesh = new THREE.Mesh(debrisGeometry, debrisMaterial);
+      mesh.castShadow = true;
+      mesh.visible = false;
+      scene.add(mesh);
+      crashDebris.push({
+        mesh,
+        active: false,
+        vx: 0, vy: 0, vz: 0,
+        spinX: 0, spinY: 0, spinZ: 0,
+        restY: 0
+      });
+    }
+  }
+  let crashDebrisCursor = 0;
+
+  function spawnCrashDebris(origin, count, spread) {
+    for (let i = 0; i < count; i++) {
+      const chunk = crashDebris[crashDebrisCursor];
+      crashDebrisCursor = (crashDebrisCursor + 1) % CRASH_DEBRIS_COUNT;
+      chunk.active = true;
+      chunk.mesh.visible = true;
+      chunk.mesh.position.set(
+        origin.x + (Math.random() - .5) * 2.4,
+        .7 + Math.random() * .3,
+        origin.z + (Math.random() - .5) * 2.4
+      );
+      chunk.mesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+      chunk.mesh.scale.setScalar(.6 + Math.random() * .9);
+      chunk.vx = (Math.random() - .5) * spread;
+      chunk.vy = 2.5 + Math.random() * 4;
+      chunk.vz = (Math.random() - .5) * spread;
+      chunk.spinX = (Math.random() - .5) * 14;
+      chunk.spinY = (Math.random() - .5) * 14;
+      chunk.spinZ = (Math.random() - .5) * 14;
+      chunk.restY = .1;
+    }
+  }
+
+  function updateCrashDebris(delta) {
+    crashDebris.forEach((chunk) => {
+      if (!chunk.active) return;
+      chunk.vy -= 9.8 * delta;
+      chunk.mesh.position.x += chunk.vx * delta;
+      chunk.mesh.position.y += chunk.vy * delta;
+      chunk.mesh.position.z += chunk.vz * delta;
+      chunk.mesh.rotation.x += chunk.spinX * delta;
+      chunk.mesh.rotation.y += chunk.spinY * delta;
+      chunk.mesh.rotation.z += chunk.spinZ * delta;
+      if (chunk.mesh.position.y <= chunk.restY) {
+        chunk.mesh.position.y = chunk.restY;
+        chunk.vy = 0;
+        chunk.vx *= .6;
+        chunk.vz *= .6;
+        chunk.spinX *= .5;
+        chunk.spinY *= .5;
+        chunk.spinZ *= .5;
+      }
+    });
+  }
+
+  function resetCrashDebris() {
+    crashDebris.forEach((chunk) => {
+      chunk.active = false;
+      chunk.mesh.visible = false;
+    });
+  }
+
+  function resetCrashEffects() {
+    resetCrashDebris();
+    barriers.restoreAll();
+    crashParticleState.forEach((particle) => {
+      particle.life = particle.maxLife;
+      particle.y = -10;
+    });
+    crashParticles.visible = false;
+    crashShake = 0;
+    crashSlideS = 0;
+    crashSlideLateral = 0;
+    crashTumble = 0;
+    crashBounce = 0;
+    crashHighside = false;
+    crashDebrisBurstDone = false;
+    avatar.body.position.set(0, 0, 0);
+    avatar.body.rotation.set(0, 0, 0);
+    avatar.head.position.set(0, 1.27, -0.13);
+    avatar.head.rotation.set(0, 0, 0);
+  }
+
   function startCrash() {
     if (crashing || gameOver) return;
     crashing = true;
     paused = true;
     crashProgress = 0;
     crashDirection = lateralOffset >= 0 ? 1 : -1;
+    crashSlideS = playerS;
+    crashSlideLateral = lateralOffset;
+    crashTumble = 0;
+    crashBounce = 0;
+    crashShake = 0;
+    // Highside (bike flips up and over, like the reference photos) when
+    // the crash happens at speed in a bend; otherwise a lowside slide.
+    crashHighside = Math.abs(vehicleSpeedKmh) > 260 && Math.abs(trackCurvatureAt(playerS)) > .004;
+    crashDebrisBurstDone = false;
+    // Rider separates from the bike as the fall begins.
+    avatar.body.visible = true;
+    avatar.head.visible = true;
     keys.clear();
     clearTouchInput();
     showToast('Off track — losing balance…');
@@ -1999,13 +2327,34 @@ export function createPortfolioGame() {
       position: [avatar.group.position.x, avatar.group.position.y, avatar.group.position.z],
       heading: avatar.group.rotation.y,
       bikeRotation: [avatar.bike.rotation.x, avatar.bike.rotation.y, avatar.bike.rotation.z],
+      riderPosition: [avatar.body.position.x, avatar.body.position.y, avatar.body.position.z],
+      riderRotation: [avatar.body.rotation.x, avatar.body.rotation.y, avatar.body.rotation.z],
+      headPosition: [avatar.head.position.x, avatar.head.position.y, avatar.head.position.z],
+      headRotation: [avatar.head.rotation.x, avatar.head.rotation.y, avatar.head.rotation.z],
       wheelRotations: avatar.wheels.map((wheel) => wheel.rotation.x),
+      // Particle snapshot (positions only; colors recomputed on restore).
+      particles: crashParticleState.map((p) => [p.x, p.y, p.z, p.life, p.maxLife, p.kind]),
+      debris: crashDebris.map((chunk) => chunk.active
+        ? [chunk.mesh.position.x, chunk.mesh.position.y, chunk.mesh.position.z,
+           chunk.mesh.rotation.x, chunk.mesh.rotation.y, chunk.mesh.rotation.z,
+           chunk.mesh.scale.x]
+        : null),
+      brokenBarriers: barriers.segments.filter((s) => s.broken).map((s) => s.index),
       speed: Math.round(Math.abs(vehicleSpeedKmh)),
       speedLimit: getSpeedLimitKmh(),
       crashing
     });
     const earliestTime = replayClock - REPLAY_SECONDS;
     while (replayFrames.length > 2 && replayFrames[1].time < earliestTime) replayFrames.shift();
+  }
+
+  function restoreCrashParticles(snapshot) {
+    if (!snapshot) return;
+    snapshot.forEach((saved, index) => {
+      const particle = crashParticleState[index];
+      [particle.x, particle.y, particle.z, particle.life, particle.maxLife, particle.kind] = saved;
+    });
+    updateCrashParticles(0);
   }
 
   function finishCrashReplay() {
@@ -2196,6 +2545,55 @@ export function createPortfolioGame() {
     avatar.wheels.forEach((wheel, index) => {
       wheel.rotation.x = interpolateAngle(from.wheelRotations[index], to.wheelRotations[index], amount);
     });
+    if (from.riderPosition && to.riderPosition) {
+      avatar.body.position.set(
+        THREE.MathUtils.lerp(from.riderPosition[0], to.riderPosition[0], amount),
+        THREE.MathUtils.lerp(from.riderPosition[1], to.riderPosition[1], amount),
+        THREE.MathUtils.lerp(from.riderPosition[2], to.riderPosition[2], amount)
+      );
+      avatar.body.rotation.set(
+        THREE.MathUtils.lerp(from.riderRotation[0], to.riderRotation[0], amount),
+        THREE.MathUtils.lerp(from.riderRotation[1], to.riderRotation[1], amount),
+        THREE.MathUtils.lerp(from.riderRotation[2], to.riderRotation[2], amount)
+      );
+      avatar.head.position.set(
+        THREE.MathUtils.lerp(from.headPosition[0], to.headPosition[0], amount),
+        THREE.MathUtils.lerp(from.headPosition[1], to.headPosition[1], amount),
+        THREE.MathUtils.lerp(from.headPosition[2], to.headPosition[2], amount)
+      );
+      avatar.head.rotation.set(
+        THREE.MathUtils.lerp(from.headRotation[0], to.headRotation[0], amount),
+        THREE.MathUtils.lerp(from.headRotation[1], to.headRotation[1], amount),
+        THREE.MathUtils.lerp(from.headRotation[2], to.headRotation[2], amount)
+      );
+    }
+    restoreCrashParticles(amount < .5 ? from.particles : to.particles);
+    // Restore fence debris + broken segments for this replay moment.
+    const debrisSnapshot = amount < .5 ? from.debris : to.debris;
+    if (debrisSnapshot) {
+      debrisSnapshot.forEach((saved, index) => {
+        const chunk = crashDebris[index];
+        if (!saved) {
+          chunk.active = false;
+          chunk.mesh.visible = false;
+          return;
+        }
+        chunk.active = true;
+        chunk.mesh.visible = true;
+        chunk.mesh.position.set(saved[0], saved[1], saved[2]);
+        chunk.mesh.rotation.set(saved[3], saved[4], saved[5]);
+        chunk.mesh.scale.setScalar(saved[6]);
+      });
+    }
+    const brokenSnapshot = amount < .5 ? from.brokenBarriers : to.brokenBarriers;
+    if (brokenSnapshot) {
+      barriers.restoreAll();
+      brokenSnapshot.forEach((segmentIndex) => {
+        const segment = barriers.segments.find((s) => s.index === segmentIndex);
+        if (segment) barriers.breakSegment(segment);
+      });
+    }
+    crashShake = Math.max(0, crashShake - delta * .8);
     speedValue.textContent = String(Math.round(THREE.MathUtils.lerp(from.speed, to.speed, amount))).padStart(3, '0');
     const speedLimit = Math.round(THREE.MathUtils.lerp(from.speedLimit, to.speedLimit, amount));
     setDashboardSpeed(avatar.motorcycle, Number(speedValue.textContent), speedLimit);
@@ -2504,6 +2902,7 @@ export function createPortfolioGame() {
     }
     avatar.bike.rotation.set(0, 0, 0);
     avatar.bike.position.y = 0;
+    resetCrashEffects();
     avatar.body.visible = false;
     avatar.head.visible = false;
     avatar.bike.getObjectByName('firstPersonHands').visible = false;
@@ -2787,8 +3186,11 @@ export function createPortfolioGame() {
       const steeringSpeed = 2 + Math.abs(vehicleSpeedKmh) / speedLimit * 7;
       lateralOffset += moveX * steeringSpeed * delta;
     } else if (crashing && !replaying) {
-      playerS += vehicleSpeedKmh / 13 * delta;
-      lateralOffset += crashDirection * Math.min(5, Math.abs(vehicleSpeedKmh) / 80) * delta;
+      // Crash slide is owned by the crash animation in animate()
+      // (crashSlideS/crashSlideLateral); keep playerS in sync so the
+      // HUD/map/progress stay consistent without fighting it.
+      playerS = crashSlideS;
+      lateralOffset = crashSlideLateral;
     }
     const trackPoint = trackPointAt(playerS);
     avatar.group.position.set(
@@ -2880,7 +3282,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=82');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=88');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -2963,22 +3365,106 @@ export function createPortfolioGame() {
     updateInlineFourEngineSound(Math.abs(vehicleSpeedKmh), getSpeedLimitKmh(), moveZ < 0, gameActive);
     let fallAmount = 0;
     if (crashing) {
-      crashProgress = Math.min(1, crashProgress + delta / 1.15);
+      crashProgress = Math.min(1, crashProgress + delta / 1.6);
       fallAmount = THREE.MathUtils.smoothstep(crashProgress, 0, 1);
-      // Settle the fallen bike onto the ground plane (grass at y=-0.15,
-      // asphalt at -0.065): as it rolls onto its side the root drops so
-      // the tyres/tank rest on the surface instead of hovering or sinking.
-      avatar.group.position.y = -.15 - .38 * fallAmount;
-      avatar.bike.rotation.z = crashDirection * 1.42 * fallAmount;
-      avatar.bike.rotation.x = .16 * fallAmount;
-      avatar.bike.rotation.y = -crashDirection * .12 * fallAmount;
+      const speedAtCrash = Math.abs(vehicleSpeedKmh);
+      // Slide: the bike keeps travelling along the track, decelerating,
+      // and drifts outward as it goes down.
+      crashSlideS += (speedAtCrash / 13) * delta * (1 - fallAmount * .55);
+      crashSlideLateral += crashDirection * Math.min(4.5, speedAtCrash / 90) * delta * (1 - fallAmount);
+      const slidePoint = trackPointAt(crashSlideS);
+      avatar.group.position.x = slidePoint.x + slidePoint.normalX * crashSlideLateral;
+      avatar.group.position.z = slidePoint.z + slidePoint.normalZ * crashSlideLateral;
+      avatar.group.rotation.y = slidePoint.heading;
+      // Tumble: roll onto the side with a bounce, plus a slow end-over
+      // rotation while it slides. A highside launches the bike up and
+      // flips it end-over-end before it comes down (reference photo 3).
+      crashTumble += delta * (2.2 * (1 - fallAmount) + .4);
+      crashBounce = Math.abs(Math.sin(crashProgress * Math.PI * 2.2)) * .16 * (1 - crashProgress);
+      const surfaceY = surfaceHeightAt(crashSlideS, crashSlideLateral);
+      let highsideLift = 0;
+      let highsidePitch = 0;
+      if (crashHighside) {
+        const flip = THREE.MathUtils.clamp(crashProgress / .45, 0, 1);
+        highsideLift = Math.sin(flip * Math.PI) * 1.5;
+        highsidePitch = flip * Math.PI * 1.5;
+      }
+      avatar.group.position.y = surfaceY - .38 * fallAmount + crashBounce + highsideLift;
+      avatar.bike.rotation.z = crashDirection * (1.42 * fallAmount + Math.sin(crashTumble) * .18 * (1 - fallAmount));
+      avatar.bike.rotation.x = .16 * fallAmount + Math.sin(crashTumble * .7) * .1 * (1 - fallAmount) - highsidePitch;
+      avatar.bike.rotation.y = -crashDirection * .12 * fallAmount + Math.sin(crashTumble * .5) * .08;
+      // Rider separates: launched up/out, tumbling independently, ending
+      // on his back sliding away from the bike (reference photos 1/2/4).
+      const riderLaunch = Math.min(1, crashProgress * 2.4);
+      const riderSlide = Math.max(0, crashProgress - .25) * 2.2;
+      avatar.body.position.set(
+        crashDirection * (riderLaunch * 1.1 + riderSlide * .5),
+        Math.sin(riderLaunch * Math.PI) * .85 - fallAmount * .55,
+        riderLaunch * 1.6 + riderSlide * 1.4
+      );
+      avatar.body.rotation.set(
+        -riderLaunch * 2.4 - fallAmount * .9,
+        crashDirection * riderLaunch * .8,
+        crashDirection * riderLaunch * 1.9
+      );
+      avatar.head.position.set(
+        crashDirection * riderLaunch * .25,
+        1.27 + Math.sin(riderLaunch * Math.PI) * .3 - fallAmount * .75,
+        -0.13 + riderLaunch * .5 + riderSlide * .8
+      );
+      avatar.head.rotation.set(-riderLaunch * 1.8 - fallAmount * .7, crashDirection * riderLaunch * .6, crashDirection * riderLaunch * 1.2);
+      // Sparks while metal scrapes, dust when it digs into the verge,
+      // and one big debris burst when the bike first hits the ground.
+      if (crashProgress < .85) {
+        const contact = new THREE.Vector3(
+          avatar.group.position.x,
+          Math.max(surfaceY + .05, .03),
+          avatar.group.position.z
+        );
+        emitCrashParticles(contact, 3, 5, 0);
+        if (Math.abs(crashSlideLateral) > 10.5) emitCrashParticles(contact, 2, 2.5, 1);
+        if (!crashDebrisBurstDone && crashProgress > .18) {
+          crashDebrisBurstDone = true;
+          emitCrashParticles(contact, 46, 9, 0);
+          emitCrashParticles(contact, 30, 5, 1);
+          crashShake = Math.min(.6, crashShake + .35);
+        }
+        // Shatter fence segments the slide reaches (bike or rider).
+        const riderWorldX = avatar.group.position.x + avatar.body.position.x;
+        const riderWorldZ = avatar.group.position.z + avatar.body.position.z;
+        barriers.segments.forEach((segment) => {
+          if (segment.broken) return;
+          const bikeDist = Math.hypot(segment.x - avatar.group.position.x, segment.z - avatar.group.position.z);
+          const riderDist = Math.hypot(segment.x - riderWorldX, segment.z - riderWorldZ);
+          if (bikeDist < 3.2 || riderDist < 2.6) {
+            barriers.breakSegment(segment);
+            spawnCrashDebris(new THREE.Vector3(segment.x, .7, segment.z), 6, 7);
+            emitCrashParticles(new THREE.Vector3(segment.x, .5, segment.z), 14, 5, 1);
+            crashShake = Math.min(.6, crashShake + .25);
+          }
+        });
+      }
+      crashShake = Math.max(0, crashShake - delta * 1.4) + (crashProgress < .3 ? delta * 2.2 : 0);
+      crashShake = Math.min(crashShake, .5);
     }
+    updateCrashParticles(delta);
+    updateCrashDebris(delta);
     if (!replaying && !gameOver && (gameActive || crashing)) captureReplayFrame(delta);
     if (crashing && crashProgress >= 1 && !replaying && !gameOver) beginCrashReplay();
     if (replaying) updateCrashReplay(delta);
     stepMotorcyclePhysics(delta);
     updateAdvertisementBoards();
     drawTrackMap();
+    renderRaceoverHero(delta);
+    // Mirror the live circuit map into the race-over card thumbnail.
+    if (!gameOverScreen.hidden) {
+      const thumb = document.querySelector('#raceover-map-canvas');
+      const thumbContext = thumb?.getContext('2d');
+      if (thumb && thumbContext) {
+        thumbContext.clearRect(0, 0, thumb.width, thumb.height);
+        thumbContext.drawImage(trackMapCanvas, 0, 0, thumb.width, thumb.height);
+      }
+    }
 
     if (bikeViewerOpen) {
       const horizontalDistance = Math.cos(bikeViewerPitch) * bikeViewerDistance;
@@ -3006,6 +3492,11 @@ export function createPortfolioGame() {
         avatar.group.position.z - Math.cos(heading) * .9
       );
       camera.position.lerp(cameraTarget, 1 - Math.exp(-delta * 6));
+      if (crashShake > .01) {
+        const shakeTime = performance.now() * .03;
+        camera.position.x += Math.sin(shakeTime * 1.7) * crashShake * .12;
+        camera.position.y += Math.cos(shakeTime * 2.3) * crashShake * .1;
+      }
       camera.lookAt(replayLookTarget);
       renderer.render(scene, camera);
     } else {
