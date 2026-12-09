@@ -182,6 +182,49 @@
     .track-status { color: #8ed3ad; }
     .track-status.is-offroad { color: #ff755f; }
 
+    .track-map {
+      position: absolute;
+      top: max(86px, calc(env(safe-area-inset-top) + 72px));
+      left: max(18px, env(safe-area-inset-left));
+      width: 132px;
+      padding: 10px 9px 8px;
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 8px;
+      background: rgba(18, 20, 22, .72);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, .18);
+      backdrop-filter: blur(10px);
+    }
+
+    .track-map-header, .track-map-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .track-map-header { color: rgba(255, 248, 233, .9); }
+    .track-map-direction { color: var(--orange); }
+    #track-map-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin: 6px 0;
+      border-radius: 4px;
+    }
+
+    .track-map-footer { justify-content: flex-start; color: rgba(255, 248, 233, .68); }
+    .track-map-marker {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--orange);
+      box-shadow: 0 0 8px rgba(255, 101, 0, .75);
+    }
+
     .location {
       padding: 9px 13px;
       border-radius: 4px;
@@ -578,6 +621,10 @@
       .location { display: none; }
       .ride-panel { min-width: 0; }
       .ride-hint { max-width: 100%; }
+      .track-map { left: max(8px, env(safe-area-inset-left)); width: 82px; padding: 6px; }
+      .track-map-header, .track-map-footer { font-size: 6px; letter-spacing: .08em; }
+      .track-map-direction { display: none; }
+      #track-map-canvas { margin: 4px 0; }
       .mobile-controls { display: flex; align-items: center; }
       .desktop-ride-hint { display: none; }
       .touch-ride-hint { display: inline; }
@@ -632,6 +679,15 @@
         </div>
       </div>
     </header>
+
+    <aside class="track-map" aria-label="Circuit map. Your position is at the bottom; the route ahead is toward the top.">
+      <div class="track-map-header">
+        <span>Circuit</span>
+        <span class="track-map-direction">Ahead</span>
+      </div>
+      <canvas id="track-map-canvas" width="160" height="240" aria-hidden="true"></canvas>
+      <div class="track-map-footer"><span class="track-map-marker" aria-hidden="true"></span><span>You</span></div>
+    </aside>
 
     <footer class="bottom-bar">
       <div class="ride-panel">
@@ -705,7 +761,7 @@
         <p>Inline-four engine audio starts with the ride. Use the sound button to mute or unmute it.</p>
         <p>The road keeps going. Each overhead board carries the next line of my portfolio, from career highlights to skills and contact links.</p>
         <p>Hold forward to accelerate. Your speed limit starts at <strong>435 km/h</strong> and climbs toward <strong>500 km/h</strong> as you gain difficulty levels; acceleration and track motion rise with it. Release to coast; hold back to brake or reverse.</p>
-        <p>Steer through bends to stay on the asphalt. Every 500 points, cornering pressure increases, so you'll need to steer more actively. On-road distance earns points; off-road riding drains them, and staying off track too long ends the run.</p>
+        <p>The circuit winds through tighter, linked bends. Steer to stay on the asphalt; every 500 points, cornering pressure increases, so you'll need to balance more actively. On-road distance earns points; off-road riding drains them, and staying off track too long ends the run.</p>
         <p>The third-person crash replay starts automatically after a fall. Skip it with the button or Escape.</p>
         <p>Select <strong>360°</strong> to pause and inspect the motorcycle. Drag to rotate it and scroll to zoom.</p>
       </div>

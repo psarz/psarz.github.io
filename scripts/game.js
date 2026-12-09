@@ -525,7 +525,7 @@ function beam(parent, start, end, radius, material, segments = 7) {
 }
 
 function trackCenterX(z) {
-  return 12 * Math.sin(z / 55);
+  return 9 * Math.sin(z / 48) + 2 * Math.sin(z / 20);
 }
 
 function trackSlope(z) {
@@ -1192,35 +1192,6 @@ function createWorld(scene) {
     createTrackRibbon(scene, 16, trackEnd, .9, offset, curbMaterial, -.006);
   });
 
-  const guardrail = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(.13, .13, 4.1),
-    makeMaterial(0x777a79, { metalness: .52, roughness: .42 }),
-    Math.ceil((16 - trackEnd) / 4)
-  );
-  const guardrailPost = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(.16, .9, .18),
-    makeMaterial(0x45494a, { metalness: .35, roughness: .58 }),
-    Math.ceil((16 - trackEnd) / 4)
-  );
-  const instance = new THREE.Object3D();
-  for (let index = 0; index < guardrail.count; index++) {
-    const z = 16 - index * 4;
-    const postPosition = trackOffsetPosition(z, 13.2);
-    instance.position.set(postPosition.x, .45, postPosition.z);
-    instance.rotation.set(0, trackHeading(z), 0);
-    instance.updateMatrix();
-    guardrailPost.setMatrixAt(index, instance.matrix);
-
-    const railPosition = trackOffsetPosition(z - 1.9, 13.2);
-    instance.position.set(railPosition.x, .77, railPosition.z);
-    instance.rotation.set(0, trackHeading(z - 1.9), 0);
-    instance.updateMatrix();
-    guardrail.setMatrixAt(index, instance.matrix);
-  }
-  guardrail.instanceMatrix.needsUpdate = true;
-  guardrailPost.instanceMatrix.needsUpdate = true;
-  scene.add(guardrail, guardrailPost);
-
   const garage = new THREE.Group();
   const garagePosition = trackOffsetPosition(-120, -45);
   garage.position.set(garagePosition.x, 0, garagePosition.z);
@@ -1256,6 +1227,7 @@ function createWorld(scene) {
     ridgeRows * ridgeColumns
   );
   const ridgePalette = [0xb0a99a, 0xc0b8a8, 0x9a9587].map((color) => new THREE.Color(color));
+  const instance = new THREE.Object3D();
   for (let row = 0; row < ridgeRows; row++) {
     const z = -120 - row * ridgePeriod;
     for (let column = 0; column < ridgeColumns; column++) {
@@ -1414,10 +1386,80 @@ export function createPortfolioGame() {
   const gyroToggle = document.querySelector('#gyro-toggle');
   const touchStick = document.querySelector('#touch-stick');
   const gameCanvas = document.querySelector('#game-canvas');
+  const trackMapCanvas = document.querySelector('#track-map-canvas');
+  const trackMapContext = trackMapCanvas.getContext('2d');
 
   const REPLAY_SECONDS = 2;
   const REPLAY_DURATION_SECONDS = 2;
   const REPLAY_CAMERA_FOV = 58;
+  const TRACK_MAP_LOOKAHEAD = 340;
+  const TRACK_MAP_SAMPLES = 72;
+  const TRACK_MAP_SCALE = 2;
+
+  function drawTrackMap() {
+    const width = trackMapCanvas.width;
+    const height = trackMapCanvas.height;
+    const currentZ = avatar.group.position.z;
+    const currentCenterX = trackCenterX(currentZ);
+    const points = Array.from({ length: TRACK_MAP_SAMPLES + 1 }, (_, index) => {
+      const ahead = TRACK_MAP_LOOKAHEAD * index / TRACK_MAP_SAMPLES;
+      const z = currentZ - ahead;
+      return {
+        x: width / 2 + (trackCenterX(z) - currentCenterX) * TRACK_MAP_SCALE,
+        y: height - 12 - ahead / TRACK_MAP_LOOKAHEAD * (height - 24)
+      };
+    });
+
+    trackMapContext.clearRect(0, 0, width, height);
+    trackMapContext.beginPath();
+    points.forEach((point, index) => {
+      const x = point.x - 11 * TRACK_MAP_SCALE;
+      if (index === 0) trackMapContext.moveTo(x, point.y);
+      else trackMapContext.lineTo(x, point.y);
+    });
+    points.slice().reverse().forEach((point) => {
+      trackMapContext.lineTo(point.x + 11 * TRACK_MAP_SCALE, point.y);
+    });
+    trackMapContext.closePath();
+    trackMapContext.fillStyle = 'rgba(10, 12, 14, .82)';
+    trackMapContext.fill();
+
+    trackMapContext.lineJoin = 'round';
+    trackMapContext.lineWidth = 1.5;
+    trackMapContext.strokeStyle = 'rgba(255, 255, 255, .58)';
+    [-1, 1].forEach((side) => {
+      trackMapContext.beginPath();
+      points.forEach((point, index) => {
+        const x = point.x + side * 11 * TRACK_MAP_SCALE;
+        if (index === 0) trackMapContext.moveTo(x, point.y);
+        else trackMapContext.lineTo(x, point.y);
+      });
+      trackMapContext.stroke();
+    });
+
+    trackMapContext.beginPath();
+    points.forEach((point, index) => {
+      if (index === 0) trackMapContext.moveTo(point.x, point.y);
+      else trackMapContext.lineTo(point.x, point.y);
+    });
+    trackMapContext.setLineDash([5, 7]);
+    trackMapContext.lineWidth = 1;
+    trackMapContext.strokeStyle = 'rgba(255, 248, 233, .62)';
+    trackMapContext.stroke();
+    trackMapContext.setLineDash([]);
+
+    const playerX = width / 2 + lateralOffset * TRACK_MAP_SCALE;
+    trackMapContext.beginPath();
+    trackMapContext.moveTo(playerX, height - 7);
+    trackMapContext.lineTo(playerX - 5, height - 17);
+    trackMapContext.lineTo(playerX + 5, height - 17);
+    trackMapContext.closePath();
+    trackMapContext.fillStyle = Math.abs(lateralOffset) > 10.5 ? '#ff755f' : '#ff6500';
+    trackMapContext.fill();
+    trackMapContext.lineWidth = 1;
+    trackMapContext.strokeStyle = '#fff8e9';
+    trackMapContext.stroke();
+  }
 
   function getSpeedLimitKmh() {
     return Math.min(MAX_SPEED_KMH, START_SPEED_LIMIT_KMH + difficultyLevel * SPEED_LIMIT_STEP_KMH);
@@ -2133,7 +2175,12 @@ export function createPortfolioGame() {
 
   function updateAvatar(delta, moveX, moveZ, active) {
     const speedLimit = getSpeedLimitKmh();
-    if (!active) {
+    if (crashing && !replaying) {
+      const deceleration = 230 * delta;
+      vehicleSpeedKmh = Math.abs(vehicleSpeedKmh) <= deceleration
+        ? 0
+        : vehicleSpeedKmh - Math.sign(vehicleSpeedKmh) * deceleration;
+    } else if (!active) {
       vehicleSpeedKmh = 0;
     } else if (moveZ < 0) {
       vehicleSpeedKmh = Math.min(
@@ -2158,6 +2205,9 @@ export function createPortfolioGame() {
       lateralOffset -= (trackCenterX(avatar.group.position.z) - trackCenterX(previousZ)) * curvePressure;
       const steeringSpeed = 2 + Math.abs(vehicleSpeedKmh) / speedLimit * 7;
       lateralOffset += moveX * steeringSpeed * delta;
+    } else if (crashing && !replaying) {
+      avatar.group.position.z -= vehicleSpeedKmh / 13 * delta;
+      lateralOffset += crashDirection * Math.min(5, Math.abs(vehicleSpeedKmh) / 80) * delta;
     }
     avatar.group.position.x = trackCenterX(avatar.group.position.z) + lateralOffset;
     const offRoad = Math.abs(lateralOffset) > 10.5;
@@ -2209,13 +2259,16 @@ export function createPortfolioGame() {
     if (crashing) {
       crashProgress = Math.min(1, crashProgress + delta / 1.15);
       fallAmount = THREE.MathUtils.smoothstep(crashProgress, 0, 1);
-      avatar.bike.rotation.z = crashDirection * 1.35 * fallAmount;
-      avatar.bike.rotation.x = .22 * fallAmount;
+      avatar.group.position.y = -.24 * fallAmount;
+      avatar.bike.rotation.z = crashDirection * 1.42 * fallAmount;
+      avatar.bike.rotation.x = .16 * fallAmount;
+      avatar.bike.rotation.y = -crashDirection * .12 * fallAmount;
     }
     if (!replaying && !gameOver && (gameActive || crashing)) captureReplayFrame(delta);
     if (crashing && crashProgress >= 1 && !replaying && !gameOver) beginCrashReplay();
     if (replaying) updateCrashReplay(delta);
     updateAdvertisementBoards();
+    drawTrackMap();
 
     if (bikeViewerOpen) {
       const horizontalDistance = Math.cos(bikeViewerPitch) * bikeViewerDistance;
@@ -2228,16 +2281,16 @@ export function createPortfolioGame() {
       renderer.render(bikeViewerScene, bikeViewerCamera);
     } else if (replaying || (gameOver && crashing)) {
       const heading = avatar.group.rotation.y;
-      replayCameraOffset.set(2.2, 2.5, 6.2).applyAxisAngle(THREE.Object3D.DEFAULT_UP, heading);
+      replayCameraOffset.set(3, 3.4, 9).applyAxisAngle(THREE.Object3D.DEFAULT_UP, heading);
       cameraTarget.set(
         avatar.group.position.x + replayCameraOffset.x,
         avatar.group.position.y + replayCameraOffset.y,
         avatar.group.position.z + replayCameraOffset.z
       );
       replayLookTarget.set(
-        avatar.group.position.x - Math.sin(heading) * 1.4,
-        avatar.group.position.y + .95,
-        avatar.group.position.z - Math.cos(heading) * 1.4
+        avatar.group.position.x - Math.sin(heading) * .9,
+        avatar.group.position.y + .8,
+        avatar.group.position.z - Math.cos(heading) * .9
       );
       camera.position.lerp(cameraTarget, 1 - Math.exp(-delta * 6));
       camera.lookAt(replayLookTarget);
