@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=73';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=73';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=77';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=77';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -2510,6 +2510,9 @@ export function createPortfolioGame() {
       event.preventDefault();
       if (!paused && started && helpScreen.hidden) keys.add(key);
     }
+    if (key === 'c' && !event.repeat && started && !bikeViewerOpen && helpScreen.hidden && !replaying && !gameOver) {
+      setCameraMode(cameraModeIndex + 1);
+    }
     if (key === 'escape') {
       if (replaying) {
         finishCrashReplay();
@@ -2577,6 +2580,36 @@ export function createPortfolioGame() {
   let cockpitCameraSnapped = false;
   const lookAtTarget = new THREE.Vector3();
   const firstPersonOffset = new THREE.Vector3();
+  // MotoGP-style camera angles, cycled with C or the CAM button:
+  // cockpit (default), chase, side pan, front chase, low wheel cam.
+  const CAMERA_MODES = [
+    { id: 'cockpit', label: 'Cockpit cam' },
+    { id: 'chase', label: 'Chase cam' },
+    { id: 'side', label: 'Side tracking cam' },
+    { id: 'front', label: 'Front chase cam' },
+    { id: 'wheel', label: 'Low wheel cam' }
+  ];
+  let cameraModeIndex = 0;
+  let cameraSnapRequested = true;
+  const cameraButton = document.querySelector('#camera-button');
+
+  function setCameraMode(index) {
+    cameraModeIndex = ((index % CAMERA_MODES.length) + CAMERA_MODES.length) % CAMERA_MODES.length;
+    cameraSnapRequested = true;
+    const mode = CAMERA_MODES[cameraModeIndex];
+    if (cameraButton) cameraButton.title = `${mode.label} (C)`;
+    // External cams show the whole bike, so the rider comes back on.
+    const external = mode.id !== 'cockpit';
+    avatar.body.visible = external && !replaying ? true : avatar.body.visible;
+    avatar.head.visible = external && !replaying ? true : avatar.head.visible;
+    if (mode.id === 'cockpit' && !replaying && !gameOver) {
+      avatar.body.visible = false;
+      avatar.head.visible = false;
+    }
+    showToast(`${mode.label} — press C to switch.`);
+  }
+
+  cameraButton?.addEventListener('click', () => setCameraMode(cameraModeIndex + 1));
 
   function updateAvatar(delta, moveX, moveZ, active) {
     const speedLimit = getSpeedLimitKmh();
@@ -2650,7 +2683,10 @@ export function createPortfolioGame() {
   }
 
   function stepMotorcyclePhysics(delta) {
-    if (!motorcyclePhysics || bikeViewerOpen || replaying || gameOver) return;
+    // Pause while crashing: the fall animation owns the bike's height and
+    // rotation then; physics would fight it and leave the bike floating
+    // or sunk into the grass.
+    if (!motorcyclePhysics || bikeViewerOpen || replaying || gameOver || crashing) return;
 
     // Physics only settles the suspension height. Feed Rapier an upright
     // yaw-only pose (never the visual lean) so the body cannot tip and
@@ -2689,7 +2725,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=73');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=77');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -2774,7 +2810,10 @@ export function createPortfolioGame() {
     if (crashing) {
       crashProgress = Math.min(1, crashProgress + delta / 1.15);
       fallAmount = THREE.MathUtils.smoothstep(crashProgress, 0, 1);
-      avatar.group.position.y = -.24 * fallAmount;
+      // Settle the fallen bike onto the ground plane (grass at y=-0.15,
+      // asphalt at -0.065): as it rolls onto its side the root drops so
+      // the tyres/tank rest on the surface instead of hovering or sinking.
+      avatar.group.position.y = -.15 - .38 * fallAmount;
       avatar.bike.rotation.z = crashDirection * 1.42 * fallAmount;
       avatar.bike.rotation.x = .16 * fallAmount;
       avatar.bike.rotation.y = -crashDirection * .12 * fallAmount;
@@ -2798,8 +2837,9 @@ export function createPortfolioGame() {
     } else if (replaying || (gameOver && crashing)) {
       const heading = avatar.group.rotation.y;
       // Bike nose faces local -Z: forward = (-sin, 0, -cos). Put the
-      // camera ahead-right of the bike looking back at the fall.
-      replayCameraOffset.set(2.2, 1.7, -4.6).applyAxisAngle(THREE.Object3D.DEFAULT_UP, heading);
+      // camera ahead-right of the bike looking back at the fall, high
+      // enough to stay clear of the track barriers.
+      replayCameraOffset.set(3.4, 2.8, -6.4).applyAxisAngle(THREE.Object3D.DEFAULT_UP, heading);
       cameraTarget.set(
         avatar.group.position.x + replayCameraOffset.x,
         avatar.group.position.y + replayCameraOffset.y,
@@ -2814,28 +2854,55 @@ export function createPortfolioGame() {
       camera.lookAt(replayLookTarget);
       renderer.render(scene, camera);
     } else {
-      // Cockpit / first-person: camera at the rider's head, looking over
-      // the tank, bars, mirrors and dash down the road. The bike root is a
-      // child of the avatar group, so its world position is the group
-      // position plus the bike's local offset (lean/suspension height).
+      // Ride cameras. The bike root is a child of the avatar group, so its
+      // world position is the group position plus the bike's local offset
+      // (lean/suspension height). Forward = (-sin, 0, -cos) of group yaw.
       const heading = avatar.group.rotation.y;
-      firstPersonOffset.set(0, 2.06 - .45 * fallAmount, 1.7).applyAxisAngle(THREE.Object3D.DEFAULT_UP, heading);
-      cameraTarget.set(
-        avatar.group.position.x + avatar.bike.position.x + firstPersonOffset.x,
-        avatar.group.position.y + avatar.bike.position.y + firstPersonOffset.y,
-        avatar.group.position.z + avatar.bike.position.z + firstPersonOffset.z
-      );
-      if (!cockpitCameraSnapped || camera.position.distanceToSquared(cameraTarget) > 25) {
+      const mode = CAMERA_MODES[cameraModeIndex].id;
+      const baseX = avatar.group.position.x + avatar.bike.position.x;
+      const baseY = avatar.group.position.y + avatar.bike.position.y;
+      const baseZ = avatar.group.position.z + avatar.bike.position.z;
+      const forwardX = -Math.sin(heading);
+      const forwardZ = -Math.cos(heading);
+      const rightX = Math.cos(heading);
+      const rightZ = -Math.sin(heading);
+      let offsetX = 0;
+      let offsetY = 2.06 - .45 * fallAmount;
+      let offsetZ = 1.7;
+      let lookAhead = 24;
+      let lookHeight = 2.08 - fallAmount * .35;
+      let lerpRate = 18;
+      if (mode === 'chase') {
+        // Behind and above, looking over the rider down the road.
+        offsetX = 0; offsetY = 2.5; offsetZ = 5.2;
+        lookAhead = 14; lookHeight = 1.1; lerpRate = 7;
+      } else if (mode === 'side') {
+        // Trackside pan: level with the bike, looking across it.
+        offsetX = 7.5; offsetY = 1.15; offsetZ = .4;
+        lookAhead = 0; lookHeight = .85; lerpRate = 5;
+      } else if (mode === 'front') {
+        // Ahead of the bike, looking back at the rider coming at camera.
+        offsetX = 1.6; offsetY = 1.7; offsetZ = -7;
+        lookAhead = -1; lookHeight = 1; lerpRate = 6;
+      } else if (mode === 'wheel') {
+        // Low ahead of the front wheel, looking back along the bike.
+        offsetX = 1.5; offsetY = .6; offsetZ = -3.6;
+        lookAhead = -2.5; lookHeight = .85; lerpRate = 10;
+      }
+      firstPersonOffset.set(offsetX, offsetY, offsetZ).applyAxisAngle(THREE.Object3D.DEFAULT_UP, heading);
+      cameraTarget.set(baseX + firstPersonOffset.x, baseY + firstPersonOffset.y, baseZ + firstPersonOffset.z);
+      if (cameraSnapRequested || !cockpitCameraSnapped || camera.position.distanceToSquared(cameraTarget) > 400) {
         camera.position.copy(cameraTarget);
         cockpitCameraSnapped = true;
-      } else camera.position.lerp(cameraTarget, 1 - Math.exp(-delta * 18));
+        cameraSnapRequested = false;
+      } else camera.position.lerp(cameraTarget, 1 - Math.exp(-delta * lerpRate));
       lookAtTarget.set(
-        avatar.group.position.x + avatar.bike.position.x - Math.sin(heading) * 24,
-        avatar.group.position.y + avatar.bike.position.y + 2.08 - fallAmount * .35,
-        avatar.group.position.z + avatar.bike.position.z - Math.cos(heading) * 24
+        baseX + forwardX * lookAhead,
+        baseY + lookHeight,
+        baseZ + forwardZ * lookAhead
       );
       camera.lookAt(lookAtTarget);
-      if (crashing) camera.rotateZ(crashDirection * fallAmount * 1.15);
+      if (crashing && mode === 'cockpit') camera.rotateZ(crashDirection * fallAmount * 1.15);
       renderer.render(scene, camera);
     }
   }
