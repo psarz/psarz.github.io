@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=5';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=5';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -687,229 +689,19 @@ function createInlineFourEngineSound() {
   return { context, filter, output, oscillators };
 }
 
-function createAvatar(scene) {
-  const rider = new THREE.Group();
-  const bike = new THREE.Group();
-  bike.position.set(0, .53, .48);
-  rider.add(bike);
-
-  const tireMaterial = makeMaterial(0x111314, { roughness: 1 });
-  const rimMaterial = makeMaterial(0x555b5d, { metalness: .78, roughness: .28 });
-  const frameMaterial = makePaint(colors.orange, { metalness: .12, roughness: .38, clearcoat: .48 });
-  const fairingWhite = makePaint(0xe4e4df, { metalness: .12, roughness: .32, clearcoat: .62 });
-  const fairingRed = makePaint(0xc53026, { metalness: .08, roughness: .35, clearcoat: .5 });
-  const darkMetal = makeMaterial(0x303638, { metalness: .55, roughness: .42 });
-  const jacket = makeMaterial(0x202528, { roughness: .72 });
-  const suitOrange = makeMaterial(0xff5d19, { roughness: .52 });
-  const suitWhite = makeMaterial(0xb9bdbb, { roughness: .7 });
-  const pants = makeMaterial(0x24282b, { roughness: .78 });
-  const gloves = makeMaterial(0x293438);
-  const helmet = makePaint(0xff6900, { roughness: .3, clearcoat: .8 });
-  const visor = makePaint(0x6f9eaa, {
-    metalness: .14,
-    roughness: .16,
-    transparent: true,
-    opacity: .42,
-    side: THREE.DoubleSide
-  });
-
-  function makeWheel(z, rear = false) {
-    const wheel = new THREE.Group();
-    wheel.position.set(0, 0, z);
-    const tire = new THREE.Mesh(new THREE.TorusGeometry(rear ? .48 : .49, .105, 16, 48), tireMaterial);
-    tire.rotation.y = Math.PI / 2;
-    tire.castShadow = true;
-    wheel.add(tire);
-
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(.31, .027, 12, 40), rimMaterial);
-    rim.rotation.y = Math.PI / 2;
-    wheel.add(rim);
-
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(.105, .105, .24, 10), rimMaterial);
-    hub.rotation.z = Math.PI / 2;
-    wheel.add(hub);
-
-    [-1, 1].forEach((side) => {
-      for (let spoke = 0; spoke < 10; spoke++) {
-        const angle = (spoke / 10) * Math.PI * 2;
-        const start = new THREE.Vector3(side * .055, .09 * Math.cos(angle), .09 * Math.sin(angle));
-        const end = new THREE.Vector3(side * .055, .29 * Math.cos(angle + .12), .29 * Math.sin(angle + .12));
-        const direction = end.clone().sub(start);
-        const spokeMesh = new THREE.Mesh(
-          new THREE.CylinderGeometry(.012, .012, direction.length(), 5),
-          rimMaterial
-        );
-        spokeMesh.position.copy(start.add(end).multiplyScalar(.5));
-        spokeMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
-        wheel.add(spokeMesh);
-      }
-    });
-    [-1, 1].forEach((side) => {
-      const rotor = new THREE.Mesh(
-        new THREE.CylinderGeometry(rear ? .25 : .29, rear ? .25 : .29, .035, 24),
-        makeMaterial(0x85898a, { metalness: .82, roughness: .34 })
-      );
-      rotor.rotation.z = Math.PI / 2;
-      rotor.position.x = side * .095;
-      wheel.add(rotor);
-      const rotorHub = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .045, 12), darkMetal);
-      rotorHub.rotation.z = Math.PI / 2;
-      rotorHub.position.x = side * .12;
-      wheel.add(rotorHub);
-    });
-    bike.add(wheel);
-    return wheel;
+function createAvatar(scene, styleId = 'streetfighter', existingGroup = null) {
+  const group = existingGroup || new THREE.Group();
+  if (!existingGroup) {
+    group.position.set(0, 0, 12);
+    scene.add(group);
   }
 
-  const rearWheel = makeWheel(0, true);
-  const frontWheel = makeWheel(-1.55);
+  const motorcycle = MotorcycleFactory.create(group, styleId);
+  const bike = motorcycle.root;
+  motorcycle.rider.visible = true;
+  motorcycle.head.visible = true;
+  motorcycle.firstPersonHands.visible = false;
 
-  const rearAxle = [0, 0, 0];
-  const crank = [0, .34, -.66];
-  const seatPost = [0, .89, -.38];
-  const steeringHead = [0, .91, -1.24];
-  beam(bike, rearAxle, crank, .065, frameMaterial);
-  beam(bike, crank, seatPost, .065, frameMaterial);
-  beam(bike, seatPost, rearAxle, .065, frameMaterial);
-  beam(bike, crank, steeringHead, .07, frameMaterial);
-  beam(bike, steeringHead, rearAxle, .055, darkMetal);
-  beam(bike, steeringHead, [0, 0, -1.55], .045, darkMetal);
-  [-.22, .22].forEach((x) => beam(bike, [x, .04, -1.55], [x, .91, -1.24], .055, darkMetal));
-  [-1, 1].forEach((side) => {
-    beam(bike, [side * .16, .08, .02], [side * .19, .32, -.66], .055, darkMetal);
-    beam(bike, [side * .31, .23, .02], [side * .31, .34, -.66], .018, rimMaterial);
-    beam(bike, [side * .31, .06, .02], [side * .31, .19, -.66], .018, rimMaterial);
-  });
-  const frontFender = new THREE.Mesh(new THREE.TorusGeometry(.51, .065, 10, 32, Math.PI), frameMaterial);
-  frontFender.rotation.y = Math.PI / 2;
-  frontFender.position.set(0, .02, -1.55);
-  bike.add(frontFender);
-
-  const tank = new THREE.Mesh(new THREE.CylinderGeometry(.32, .23, 1.05, 8), frameMaterial);
-  tank.rotation.x = Math.PI / 2;
-  tank.position.set(0, .87, -.77);
-  tank.castShadow = true;
-  bike.add(tank);
-  const nose = new THREE.Mesh(new THREE.CylinderGeometry(.29, .065, .76, 8, 1, true), fairingWhite);
-  nose.rotation.x = Math.PI / 2;
-  nose.position.set(0, .82, -1.43);
-  nose.castShadow = true;
-  bike.add(nose);
-  const noseTip = new THREE.Mesh(new THREE.ConeGeometry(.2, .5, 8), frameMaterial);
-  noseTip.rotation.x = -Math.PI / 2;
-  noseTip.position.set(0, .78, -1.72);
-  bike.add(noseTip);
-  const windshieldShape = new THREE.Shape();
-  windshieldShape.moveTo(-.26, 0);
-  windshieldShape.lineTo(-.23, .25);
-  windshieldShape.lineTo(-.15, .5);
-  windshieldShape.lineTo(0, .64);
-  windshieldShape.lineTo(.15, .5);
-  windshieldShape.lineTo(.23, .25);
-  windshieldShape.lineTo(.26, 0);
-  windshieldShape.closePath();
-  const windshield = new THREE.Mesh(
-    new THREE.ShapeGeometry(windshieldShape),
-    new THREE.MeshPhysicalMaterial({
-      color: 0x9fc8d0,
-      metalness: .12,
-      roughness: .09,
-      transparent: true,
-      opacity: .5,
-      clearcoat: 1,
-      side: THREE.DoubleSide,
-      depthWrite: false
-    })
-  );
-  windshield.name = 'bikeWindshield';
-  windshield.position.set(0, 1.02, -1.47);
-  windshield.rotation.x = -.28;
-  windshield.renderOrder = 2;
-  bike.add(windshield);
-  const windshieldEdge = new THREE.LineLoop(
-    new THREE.BufferGeometry().setFromPoints(windshieldShape.getPoints(8)),
-    new THREE.LineBasicMaterial({ color: 0xc6edf1, transparent: true, opacity: .88 })
-  );
-  windshieldEdge.name = 'bikeWindshieldEdge';
-  windshieldEdge.position.copy(windshield.position);
-  windshieldEdge.rotation.copy(windshield.rotation);
-  windshieldEdge.renderOrder = 3;
-  bike.add(windshieldEdge);
-  [-1, 1].forEach((side) => {
-    beam(bike, [side * .23, 1.08, -1.3], [side * .14, 1.49, -1.48], .018, darkMetal);
-  });
-
-  [-1, 1].forEach((side) => {
-    const sideFairing = new THREE.Mesh(new THREE.CylinderGeometry(.28, .13, .94, 6, 1, true), frameMaterial);
-    sideFairing.rotation.x = Math.PI / 2;
-    sideFairing.scale.set(.58, 1, 1);
-    sideFairing.position.set(side * .3, .67, -1.02);
-    sideFairing.castShadow = true;
-    bike.add(sideFairing);
-    const accent = new THREE.Mesh(new THREE.BoxGeometry(.035, .12, .42), fairingRed);
-    accent.position.set(side * .415, .55, -1.11);
-    bike.add(accent);
-    const whitePanel = new THREE.Mesh(new THREE.BoxGeometry(.035, .14, .38), fairingWhite);
-    whitePanel.position.set(side * .42, .84, -1.19);
-    bike.add(whitePanel);
-    const engineCover = new THREE.Mesh(
-      new THREE.CylinderGeometry(.22, .22, .055, 12),
-      makeMaterial(0x42484a, { metalness: .48, roughness: .52 })
-    );
-    engineCover.rotation.z = Math.PI / 2;
-    engineCover.position.set(side * .28, .4, -.64);
-    bike.add(engineCover);
-  });
-  const tankStripe = new THREE.Mesh(new THREE.BoxGeometry(.15, .025, .64), darkMetal);
-  tankStripe.position.set(0, 1.13, -.77);
-  bike.add(tankStripe);
-  const engine = new THREE.Mesh(
-    new THREE.BoxGeometry(.46, .42, .48),
-    makeMaterial(0x737a7b, { metalness: .58, roughness: .4 })
-  );
-  engine.position.set(0, .37, -.61);
-  engine.castShadow = true;
-  bike.add(engine);
-  [-1, 1].forEach((side) => {
-    for (let fin = 0; fin < 4; fin++) {
-      const coolingFin = new THREE.Mesh(new THREE.BoxGeometry(.035, .035, .34), darkMetal);
-      coolingFin.position.set(side * .24, .26 + fin * .075, -.64);
-      bike.add(coolingFin);
-    }
-  });
-  const seat = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), makeMaterial(0x202426, { roughness: .88 }));
-  seat.scale.set(.25, .085, .4);
-  seat.position.set(0, .97, -.1);
-  seat.castShadow = true;
-  bike.add(seat);
-  const tailCowl = new THREE.Mesh(new THREE.ConeGeometry(.13, .38, 16), frameMaterial);
-  tailCowl.rotation.x = Math.PI / 2;
-  tailCowl.position.set(0, .98, .12);
-  bike.add(tailCowl);
-  const tailStripe = new THREE.Mesh(new THREE.BoxGeometry(.085, .018, .22), fairingWhite);
-  tailStripe.position.set(0, 1.13, .27);
-  bike.add(tailStripe);
-  beam(bike, [-.48, 1.03, -1.25], [.48, 1.03, -1.25], .035, darkMetal);
-  [-1, 1].forEach((side) => beam(bike, [side * .26, .91, -1.24], [side * .42, 1.03, -1.25], .035, darkMetal));
-  [-.4, .4].forEach((x) => {
-    const grip = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .17, 10), gloves);
-    grip.rotation.z = Math.PI / 2;
-    grip.position.set(x, 1.03, -1.25);
-    bike.add(grip);
-  });
-  const firstPersonHands = new THREE.Group();
-  firstPersonHands.name = 'firstPersonHands';
-  bike.add(firstPersonHands);
-  [-1, 1].forEach((side) => {
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), gloves);
-    hand.scale.set(.1, .075, .12);
-    hand.position.set(side * .4, 1.03, -1.24);
-    firstPersonHands.add(hand);
-  });
-  const dashboardHousing = new THREE.Mesh(new THREE.BoxGeometry(.38, .22, .1), darkMetal);
-  dashboardHousing.position.set(0, 1.18, -1.27);
-  dashboardHousing.rotation.x = -.24;
-  bike.add(dashboardHousing);
   const dashboardCanvas = document.createElement('canvas');
   dashboardCanvas.width = 256;
   dashboardCanvas.height = 128;
@@ -928,204 +720,37 @@ function createAvatar(scene) {
     new THREE.PlaneGeometry(.31, .155),
     new THREE.MeshBasicMaterial({ map: dashboardTexture })
   );
-  dashboardFace.position.set(0, 1.185, -1.214);
+  dashboardFace.name = 'dashboard-display';
+  dashboardFace.position.set(0, 1.05, -.93);
   dashboardFace.rotation.x = -.24;
   bike.add(dashboardFace);
-  const headlightHousing = new THREE.Mesh(new THREE.BoxGeometry(.4, .14, .09), darkMetal);
-  headlightHousing.position.set(0, .84, -1.89);
-  bike.add(headlightHousing);
-  [-1, 1].forEach((side) => {
-    const headlight = new THREE.Mesh(
-      new THREE.BoxGeometry(.12, .055, .025),
-      makeMaterial(0xffe6a3, { emissive: 0xffc24d, emissiveIntensity: .8 })
-    );
-    headlight.position.set(side * .105, .84, -1.955);
-    bike.add(headlight);
-  });
-  const tailLight = new THREE.Mesh(
-    new THREE.BoxGeometry(.2, .12, .09),
-    makeMaterial(0xef6147, { emissive: 0x8e291b, emissiveIntensity: .7 })
-  );
-  tailLight.position.set(0, .99, .31);
-  bike.add(tailLight);
-  beam(bike, [.29, .3, -.35], [.29, .3, .27], .085, darkMetal, 8);
-  const exhaust = new THREE.Mesh(
-    new THREE.CylinderGeometry(.1, .14, .68, 9),
-    makeMaterial(0x62696a, { metalness: .78, roughness: .3 })
-  );
-  exhaust.rotation.x = Math.PI / 2;
-  exhaust.position.set(.4, .35, .02);
-  bike.add(exhaust);
-  const exhaustTip = new THREE.Mesh(
-    new THREE.CylinderGeometry(.13, .1, .12, 9),
-    makeMaterial(0x1d2123, { metalness: .55, roughness: .45 })
-  );
-  exhaustTip.rotation.x = Math.PI / 2;
-  exhaustTip.position.set(.4, .35, .38);
-  bike.add(exhaustTip);
+
   const numberPlateCanvas = document.createElement('canvas');
   numberPlateCanvas.width = 256;
   numberPlateCanvas.height = 128;
   const plateContext = numberPlateCanvas.getContext('2d');
-  plateContext.fillStyle = '#171a1c';
-  plateContext.fillRect(0, 0, 256, 128);
-  plateContext.fillStyle = '#ff6900';
-  plateContext.fillRect(0, 0, 256, 12);
-  plateContext.fillStyle = '#ffffff';
-  plateContext.font = '900 76px system-ui, sans-serif';
-  plateContext.textAlign = 'center';
-  plateContext.textBaseline = 'middle';
-  plateContext.fillText('1390', 128, 74);
   const numberPlateTexture = new THREE.CanvasTexture(numberPlateCanvas);
   numberPlateTexture.colorSpace = THREE.SRGBColorSpace;
-  const plateMaterial = new THREE.MeshBasicMaterial({ map: numberPlateTexture, side: THREE.DoubleSide });
+  const numberPlateMaterial = new THREE.MeshBasicMaterial({
+    map: numberPlateTexture,
+    side: THREE.DoubleSide
+  });
   [-1, 1].forEach((side) => {
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(.5, .25), plateMaterial);
-    plate.position.set(side * .43, .66, -.9);
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(.38, .2), numberPlateMaterial);
+    plate.name = `number-plate-${side}`;
+    plate.position.set(side * .36, .68, -.75);
     plate.rotation.y = side * Math.PI / 2;
     bike.add(plate);
   });
 
-  const trackFairings = new THREE.Group();
-  trackFairings.name = 'trackFairings';
-  const trackPanelShape = new THREE.Shape();
-  trackPanelShape.moveTo(-.48, -.12);
-  trackPanelShape.lineTo(-.32, .16);
-  trackPanelShape.lineTo(.18, .22);
-  trackPanelShape.lineTo(.5, .02);
-  trackPanelShape.lineTo(.18, -.21);
-  trackPanelShape.lineTo(-.2, -.25);
-  trackPanelShape.closePath();
-  [-1, 1].forEach((side) => {
-    const panel = new THREE.Mesh(
-      new THREE.ShapeGeometry(trackPanelShape),
-      fairingWhite
-    );
-    panel.position.set(side * .39, .66, -1.02);
-    panel.rotation.y = side * Math.PI / 2;
-    panel.castShadow = true;
-    trackFairings.add(panel);
-    const winglet = new THREE.Mesh(
-      new THREE.BoxGeometry(.2, .055, .3),
-      fairingRed
-    );
-    winglet.position.set(side * .47, .62, -1.34);
-    winglet.rotation.y = side * .14;
-    trackFairings.add(winglet);
-  });
-  trackFairings.visible = false;
-  bike.add(trackFairings);
-
-  const adventureAccessories = new THREE.Group();
-  adventureAccessories.name = 'adventureAccessories';
-  [-1, 1].forEach((side) => {
-    const pannier = box(
-      adventureAccessories,
-      [.22, .3, .42],
-      [side * .52, .75, .12],
-      fairingWhite
-    );
-    pannier.name = 'touringPannier';
-    const pannierStripe = box(
-      adventureAccessories,
-      [.015, .045, .3],
-      [side * .635, .77, .12],
-      fairingRed
-    );
-    pannierStripe.name = 'touringPannierStripe';
-    const handGuard = box(
-      adventureAccessories,
-      [.26, .035, .12],
-      [side * .49, 1.08, -1.25],
-      fairingRed
-    );
-    handGuard.rotation.z = side * -.08;
-  });
-  adventureAccessories.visible = false;
-  bike.add(adventureAccessories);
-
-  const riderBody = new THREE.Group();
-  riderBody.position.set(0, .98, -.38);
-  riderBody.rotation.x = -.42;
-  bike.add(riderBody);
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.235, .4, 8, 18), suitWhite);
-  torso.position.set(0, .3, -.08);
-  torso.castShadow = true;
-  riderBody.add(torso);
-  const backPanel = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), suitOrange);
-  backPanel.scale.set(.09, .2, .025);
-  backPanel.position.set(0, .2, .16);
-  riderBody.add(backPanel);
-  const riderHead = new THREE.Group();
-  riderBody.add(riderHead);
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(.085, .1, .16, 12), makeMaterial(colors.skin));
-  neck.position.set(0, .62, -.2);
-  riderHead.add(neck);
-  const helmetShell = new THREE.Mesh(new THREE.SphereGeometry(.22, 28, 18), helmet);
-  helmetShell.position.set(0, .78, -.37);
-  helmetShell.scale.set(.98, 1.08, 1.08);
-  helmetShell.castShadow = true;
-  riderHead.add(helmetShell);
-  const helmetBase = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), darkMetal);
-  helmetBase.scale.set(.2, .055, .21);
-  helmetBase.position.set(0, .61, -.37);
-  riderHead.add(helmetBase);
-  const helmetVisor = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), visor);
-  helmetVisor.scale.set(.17, .075, .03);
-  helmetVisor.position.set(0, .76, -.63);
-  riderHead.add(helmetVisor);
-  const helmetStripe = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), suitWhite);
-  helmetStripe.scale.set(.03, .12, .008);
-  helmetStripe.position.set(0, .83, -.13);
-  riderHead.add(helmetStripe);
-  [-1, 1].forEach((side) => {
-    const helmetGraphic = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), fairingRed);
-    helmetGraphic.scale.set(.012, .04, .08);
-    helmetGraphic.position.set(side * .205, .77, -.38);
-    riderHead.add(helmetGraphic);
-  });
-
-  [-1, 1].forEach((side) => {
-    const shoulder = new THREE.Mesh(new THREE.CapsuleGeometry(.065, .08, 5, 12), fairingRed);
-    shoulder.scale.set(1.25, 1, 1.05);
-    shoulder.rotation.z = side * -.3;
-    shoulder.position.set(side * .23, .39, -.1);
-    riderBody.add(shoulder);
-    beam(riderBody, [side * .23, .39, -.1], [side * .35, .34, -.49], .095, jacket);
-    const elbowPad = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), suitOrange);
-    elbowPad.scale.set(.105, .09, .13);
-    elbowPad.position.set(side * .35, .34, -.49);
-    riderBody.add(elbowPad);
-    beam(riderBody, [side * .35, .34, -.49], [side * .4, .56, -.7], .075, suitWhite);
-    const glove = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), gloves);
-    glove.scale.set(.09, .075, .12);
-    glove.position.set(side * .4, .56, -.74);
-    riderBody.add(glove);
-    beam(riderBody, [side * .19, .12, .02], [side * .31, -.05, -.34], .14, pants);
-    const knee = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), suitOrange);
-    knee.scale.set(.14, .13, .12);
-    knee.position.set(side * .31, -.05, -.34);
-    riderBody.add(knee);
-    beam(riderBody, [side * .31, -.05, -.34], [side * .36, -.34, -.19], .09, pants);
-    const boot = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), darkMetal);
-    boot.scale.set(.12, .11, .23);
-    boot.position.set(side * .36, -.36, -.21);
-    riderBody.add(boot);
-  });
-
-  rider.position.set(0, 0, 12);
-  scene.add(rider);
-  riderHead.visible = false;
-  riderBody.visible = false;
   return {
-    group: rider,
+    group,
     bike,
-    body: riderBody,
-    head: riderHead,
+    motorcycle,
+    body: motorcycle.rider,
+    head: motorcycle.head,
     dashboard,
-    wheels: [rearWheel, frontWheel],
-    paintMaterials: { primary: frameMaterial, fairing: fairingWhite, accent: fairingRed, helmet },
-    styleParts: { trackFairings, adventureAccessories, windshield },
+    wheels: [motorcycle.rearWheel, motorcycle.frontWheel],
     numberPlate: { context: plateContext, texture: numberPlateTexture }
   };
 }
@@ -1271,7 +896,7 @@ export function createPortfolioGame() {
   scene.background = new THREE.Color(0xb9d1da);
   scene.fog = new THREE.Fog(0xb9d1da, 86, 165);
 
-  const camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, .1, 160);
+  const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, .1, 160);
   camera.position.set(4.5, 1.95, 16);
 
   scene.add(new THREE.HemisphereLight(0xf4f0e5, 0x635b4d, 1.65));
@@ -1290,30 +915,44 @@ export function createPortfolioGame() {
 
   createWorld(scene);
 
-  const avatar = createAvatar(scene);
+  let selectedMotorcycleStyle = readMotorcycleStyle();
+  let motorcyclePhysics = null;
+  let physicsDebugView = null;
+  let physicsInitializationStarted = false;
+  let physicsBuildId = 0;
+  const physicsDebugRequested = new URLSearchParams(window.location.search).get('physicsDebug') === '1';
+  const avatar = createAvatar(scene, selectedMotorcycleStyle.id);
   avatar.group.position.x = trackCenterX(avatar.group.position.z);
   const advertisementBoards = Array.from({ length: 4 }, () => createAdvertisementBoard(scene));
   const bikeViewerScene = new THREE.Scene();
   bikeViewerScene.background = new THREE.Color(0x15191d);
-  bikeViewerScene.add(new THREE.HemisphereLight(0xe5edf2, 0x34383b, 1.8));
+  bikeViewerScene.add(new THREE.HemisphereLight(0xe5edf2, 0x34383b, 2.1));
   const viewerKeyLight = new THREE.DirectionalLight(0xffead2, 3.2);
   viewerKeyLight.position.set(-4, 7, 5);
+  viewerKeyLight.castShadow = true;
   bikeViewerScene.add(viewerKeyLight);
   const viewerRimLight = new THREE.DirectionalLight(0xff6500, 1.7);
   viewerRimLight.position.set(4, 3, -5);
   bikeViewerScene.add(viewerRimLight);
+  const viewerFillLight = new THREE.DirectionalLight(0xc7e1ed, 1.25);
+  viewerFillLight.position.set(5, 4, 4);
+  bikeViewerScene.add(viewerFillLight);
+  const viewerTopLight = new THREE.DirectionalLight(0xffffff, 1.1);
+  viewerTopLight.position.set(0, 7, 0);
+  bikeViewerScene.add(viewerTopLight);
   const viewerPlatform = new THREE.Mesh(
     new THREE.CylinderGeometry(2.15, 2.15, .16, 64),
     makeMaterial(0x292d31, { metalness: .48, roughness: .42 })
   );
-  viewerPlatform.position.set(0, -.135, -.48);
+  viewerPlatform.position.set(0, -.08, 0);
   viewerPlatform.receiveShadow = true;
   bikeViewerScene.add(viewerPlatform);
-  const viewerBike = avatar.bike.clone(true);
-  viewerBike.rotation.set(0, 0, 0);
-  viewerBike.position.set(0, .53, 0);
-  viewerBike.getObjectByName('firstPersonHands').visible = false;
-  bikeViewerScene.add(viewerBike);
+  const viewerAvatar = createAvatar(bikeViewerScene, selectedMotorcycleStyle.id);
+  viewerAvatar.group.position.set(0, 0, 0);
+  viewerAvatar.body.visible = true;
+  viewerAvatar.head.visible = true;
+  viewerAvatar.bike.getObjectByName('firstPersonHands').visible = false;
+  let viewerBike = viewerAvatar.bike;
   const bikeViewerCamera = new THREE.PerspectiveCamera(43, window.innerWidth / window.innerHeight, .1, 40);
   const keys = new Set();
   let touchPointerId = null;
@@ -1325,12 +964,12 @@ export function createPortfolioGame() {
   let gyroSteering = 0;
   let gyroNeutralAngle = null;
   const clock = new THREE.Clock();
-  const bikeViewerTarget = new THREE.Vector3(0, 1.03, -.48);
+  const bikeViewerTarget = new THREE.Vector3(0, 0.78, 0);
   const replayCameraOffset = new THREE.Vector3();
   const replayLookTarget = new THREE.Vector3();
-  let bikeViewerYaw = Math.PI - .68;
+  let bikeViewerYaw = Math.PI / 2 + .38;
   let bikeViewerPitch = .2;
-  let bikeViewerDistance = 5.3;
+  let bikeViewerDistance = 4.4;
   let bikeViewerPointer = null;
   let bikeViewerOpen = false;
   let lateralOffset = 0;
@@ -1338,7 +977,6 @@ export function createPortfolioGame() {
   let raceScore = 0;
   let difficultyLevel = 0;
   let bestScore = readBestScore();
-  let selectedMotorcycleStyle = readMotorcycleStyle();
   let distanceKm = 0;
   let wasOffRoad = false;
   let offRoadDuration = 0;
@@ -1470,31 +1108,52 @@ export function createPortfolioGame() {
       + Math.min(difficultyLevel, MAX_ACCELERATION_LEVEL) * ACCELERATION_STEP_KMH_PER_SECOND;
   }
 
+  function replaceMotorcycle(avatarModel, styleId) {
+    if (avatarModel.motorcycle.specId === styleId) return;
+
+    const previous = {
+      position: avatarModel.bike.position.clone(),
+      rotation: avatarModel.bike.rotation.clone(),
+      scale: avatarModel.bike.scale.clone(),
+      wheelRotations: avatarModel.wheels.map((wheel) => wheel.rotation.clone()),
+      bodyVisible: avatarModel.body.visible,
+      headVisible: avatarModel.head.visible,
+      handsVisible: avatarModel.bike.getObjectByName('firstPersonHands').visible
+    };
+    avatarModel.motorcycle.dispose();
+    avatarModel.dashboard.texture.dispose();
+    avatarModel.numberPlate.texture.dispose();
+
+    const replacement = createAvatar(avatarModel.group, styleId, avatarModel.group);
+    Object.assign(avatarModel, replacement);
+    avatarModel.bike.position.copy(previous.position);
+    avatarModel.bike.rotation.copy(previous.rotation);
+    avatarModel.bike.scale.copy(previous.scale);
+    avatarModel.wheels.forEach((wheel, index) => wheel.rotation.copy(previous.wheelRotations[index]));
+    avatarModel.body.visible = previous.bodyVisible;
+    avatarModel.head.visible = previous.headVisible;
+    avatarModel.bike.getObjectByName('firstPersonHands').visible = previous.handsVisible;
+  }
+
   function applyMotorcycleStyle(style, announce = false) {
     selectedMotorcycleStyle = style;
-    avatar.paintMaterials.primary.color.setHex(style.primary);
-    avatar.paintMaterials.fairing.color.setHex(style.fairing);
-    avatar.paintMaterials.accent.color.setHex(style.accent);
-    avatar.paintMaterials.helmet.color.setHex(style.helmet);
+    replaceMotorcycle(avatar, style.id);
+    replaceMotorcycle(viewerAvatar, style.id);
+    viewerBike = viewerAvatar.bike;
 
-    [avatar.bike, viewerBike].forEach((bike) => {
-      bike.getObjectByName('trackFairings').visible = style.bodywork === 'race';
-      bike.getObjectByName('adventureAccessories').visible = style.bodywork === 'adventure';
-      bike.getObjectByName('bikeWindshield').scale.set(...style.windshield);
-      bike.getObjectByName('bikeWindshieldEdge').scale.set(...style.windshield);
+    [avatar, viewerAvatar].forEach((avatarModel) => {
+      const { context, texture } = avatarModel.numberPlate;
+      context.fillStyle = '#171a1c';
+      context.fillRect(0, 0, 256, 128);
+      context.fillStyle = `#${style.primary.toString(16).padStart(6, '0')}`;
+      context.fillRect(0, 0, 256, 12);
+      context.fillStyle = '#ffffff';
+      context.font = `900 ${style.number.length > 3 ? 62 : 76}px system-ui, sans-serif`;
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillText(style.number, 128, 74);
+      texture.needsUpdate = true;
     });
-
-    const { context, texture } = avatar.numberPlate;
-    context.fillStyle = '#171a1c';
-    context.fillRect(0, 0, 256, 128);
-    context.fillStyle = `#${style.primary.toString(16).padStart(6, '0')}`;
-    context.fillRect(0, 0, 256, 12);
-    context.fillStyle = '#ffffff';
-    context.font = `900 ${style.number.length > 3 ? 62 : 76}px system-ui, sans-serif`;
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    context.fillText(style.number, 128, 74);
-    texture.needsUpdate = true;
 
     bikeViewerTitle.textContent = `${style.model} · 360° view`;
     document.querySelectorAll('[data-bike-style]').forEach((button) => {
@@ -1506,6 +1165,7 @@ export function createPortfolioGame() {
     } catch (error) {
       console.error('Unable to save the selected motorcycle.', error);
     }
+    if (physicsInitializationStarted) void initializeMotorcyclePhysics();
     if (announce) showToast(`${style.name} selected.`);
   }
 
@@ -1975,11 +1635,11 @@ export function createPortfolioGame() {
     avatar.group.position.set(trackCenterX(12), 0, 12);
     avatar.group.rotation.set(0, trackHeading(12), 0);
     avatar.bike.rotation.set(0, 0, 0);
-    avatar.body.visible = false;
-    avatar.head.visible = false;
-    avatar.bike.getObjectByName('firstPersonHands').visible = true;
+    avatar.body.visible = true;
+    avatar.head.visible = true;
+    avatar.bike.getObjectByName('firstPersonHands').visible = false;
     avatar.wheels.forEach((wheel) => wheel.rotation.set(0, 0, 0));
-    camera.fov = window.innerWidth < 680 ? 80 : 76;
+    camera.fov = window.innerWidth < 680 ? 70 : 66;
     camera.updateProjectionMatrix();
     speedValue.textContent = '000';
     scoreValue.textContent = '000000';
@@ -2161,7 +1821,7 @@ export function createPortfolioGame() {
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
-    camera.fov = replaying ? REPLAY_CAMERA_FOV : window.innerWidth < 680 ? 80 : 76;
+    camera.fov = replaying ? REPLAY_CAMERA_FOV : window.innerWidth < 680 ? 70 : 66;
     camera.updateProjectionMatrix();
     bikeViewerCamera.aspect = window.innerWidth / window.innerHeight;
     bikeViewerCamera.updateProjectionMatrix();
@@ -2220,6 +1880,9 @@ export function createPortfolioGame() {
     }
     const heading = trackHeading(avatar.group.position.z);
     avatar.group.rotation.y = THREE.MathUtils.damp(avatar.group.rotation.y, heading - moveX * .12, 5, delta);
+    avatar.motorcycle.frontAssembly.rotation.y = active
+      ? moveX * avatar.motorcycle.specs.maxSteeringAngle
+      : 0;
     if (Math.abs(vehicleSpeedKmh) > .01) {
       const spin = vehicleSpeedKmh * delta / (13 * .36);
       avatar.wheels.forEach((wheel) => {
@@ -2231,6 +1894,86 @@ export function createPortfolioGame() {
       avatar.bike.rotation.z = THREE.MathUtils.damp(avatar.bike.rotation.z, lean, 5, delta);
     }
   }
+
+  function applyPhysicsVisualState(state) {
+    const parent = avatar.bike.parent;
+    parent.updateWorldMatrix(true, false);
+    const localPosition = parent.worldToLocal(new THREE.Vector3(
+      state.position.x,
+      state.position.y,
+      state.position.z
+    ));
+    avatar.bike.position.copy(localPosition);
+
+    const parentRotation = parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const physicsRotation = new THREE.Quaternion(
+      state.rotation.x,
+      state.rotation.y,
+      state.rotation.z,
+      state.rotation.w
+    );
+    avatar.bike.quaternion.copy(parentRotation.multiply(physicsRotation));
+    avatar.motorcycle.setSuspension(
+      state.groundContacts.front.compression,
+      state.groundContacts.rear.compression
+    );
+  }
+
+  function stepMotorcyclePhysics(delta) {
+    if (!motorcyclePhysics || bikeViewerOpen || replaying || gameOver) return;
+
+    const rootPosition = avatar.bike.getWorldPosition(new THREE.Vector3());
+    const rootRotation = avatar.bike.getWorldQuaternion(new THREE.Quaternion());
+    motorcyclePhysics.setRootPose(rootPosition, rootRotation);
+    motorcyclePhysics.setControls({
+      throttle: 0,
+      steering: 0,
+      frontBrake: false,
+      rearBrake: false
+    });
+    const { state } = motorcyclePhysics.update(delta);
+    applyPhysicsVisualState(state);
+    physicsDebugView?.update();
+  }
+
+  async function initializeMotorcyclePhysics() {
+    physicsInitializationStarted = true;
+    const buildId = ++physicsBuildId;
+    physicsDebugView?.dispose();
+    physicsDebugView = null;
+    motorcyclePhysics?.dispose();
+    motorcyclePhysics = null;
+    try {
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=5');
+      if (buildId !== physicsBuildId) return;
+      const position = avatar.bike.getWorldPosition(new THREE.Vector3());
+      const rotation = avatar.bike.getWorldQuaternion(new THREE.Quaternion());
+      const dynamics = await MotorcycleDynamics.create({
+        motorcycleSpecs: avatar.motorcycle.specs,
+        initialPosition: { x: position.x, z: position.z },
+        initialRotation: { x: rotation.x, y: rotation.y, z: rotation.z, w: rotation.w },
+        groundHeight: -0.065,
+        gravity: { x: 0, y: -9.81, z: 0 }
+      });
+      if (buildId !== physicsBuildId) {
+        dynamics.dispose();
+        return;
+      }
+      motorcyclePhysics = dynamics;
+      physicsDebugView = new PhysicsDebugView(scene, motorcyclePhysics, physicsDebugRequested);
+      applyPhysicsVisualState(motorcyclePhysics.update(1 / 60).state);
+    } catch (error) {
+      if (buildId === physicsBuildId) {
+        console.error('Rapier motorcycle physics could not initialize; the existing ride remains available.', error);
+      }
+    }
+  }
+
+  window.addEventListener('keydown', (event) => {
+    if (event.code !== 'F3' || !physicsDebugView) return;
+    event.preventDefault();
+    physicsDebugView.setEnabled(!physicsDebugView.enabled);
+  });
 
   function animate() {
     requestAnimationFrame(animate);
@@ -2267,6 +2010,7 @@ export function createPortfolioGame() {
     if (!replaying && !gameOver && (gameActive || crashing)) captureReplayFrame(delta);
     if (crashing && crashProgress >= 1 && !replaying && !gameOver) beginCrashReplay();
     if (replaying) updateCrashReplay(delta);
+    stepMotorcyclePhysics(delta);
     updateAdvertisementBoards();
     drawTrackMap();
 
@@ -2297,17 +2041,17 @@ export function createPortfolioGame() {
       renderer.render(scene, camera);
     } else {
       const heading = avatar.group.rotation.y;
-      firstPersonOffset.set(0, 2.08 - .62 * fallAmount, -.3).applyAxisAngle(THREE.Object3D.DEFAULT_UP, heading);
+      firstPersonOffset.set(0, 2.15 - .45 * fallAmount, 3.8).applyAxisAngle(THREE.Object3D.DEFAULT_UP, heading);
       cameraTarget.set(
         avatar.group.position.x + firstPersonOffset.x,
-        firstPersonOffset.y,
+        avatar.group.position.y + firstPersonOffset.y,
         avatar.group.position.z + firstPersonOffset.z
       );
-      camera.position.lerp(cameraTarget, 1 - Math.exp(-delta * 12));
+      camera.position.lerp(cameraTarget, 1 - Math.exp(-delta * 7));
       lookAtTarget.set(
-        cameraTarget.x - Math.sin(heading) * 24,
-        cameraTarget.y - .8,
-        cameraTarget.z - Math.cos(heading) * 24
+        avatar.group.position.x - Math.sin(heading) * 0.65,
+        avatar.group.position.y + .78 - fallAmount * .35,
+        avatar.group.position.z - Math.cos(heading) * 0.65
       );
       camera.lookAt(lookAtTarget);
       if (crashing) camera.rotateZ(crashDirection * fallAmount * 1.15);
@@ -2315,6 +2059,7 @@ export function createPortfolioGame() {
     }
   }
 
+  void initializeMotorcyclePhysics();
   animate();
 }
 
