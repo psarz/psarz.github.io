@@ -538,18 +538,23 @@ class MotorcycleV2 {
             [-0.39, 0.88], [-0.29, 0.65], [-0.48, 0.47], [-0.82, 0.45]
         ];
         const adventureProfile = [
-            [-1.02, 0.56], [-0.96, 0.88], [-0.77, 1.0], [-0.53, 0.97],
-            [-0.35, 0.76], [-0.29, 0.5], [-0.57, 0.4], [-0.9, 0.44]
+            [-0.98, 0.6], [-0.92, 0.86], [-0.76, 0.97], [-0.56, 0.94],
+            [-0.4, 0.78], [-0.36, 0.58], [-0.52, 0.48], [-0.82, 0.5]
         ];
         const profile = spec.id === 'streetfighter' ? streetProfile : spec.id === 'circuitRacer' ? racerProfile : adventureProfile;
         const mainPanel = paint;
         [-1, 1].forEach((side) => {
-            addSidePanel(this.bodyPanels, side, profile, 0.045, mainPanel, `main-fairing-panel-${side}`);
+            const isAdvPanel = spec.id === 'adventureTourer';
+            addSidePanel(this.bodyPanels, side, profile, isAdvPanel ? 0.03 : 0.045, mainPanel, `main-fairing-panel-${side}`, isAdvPanel ? 0.3 : 0.34);
             const graphic = spec.id === 'streetfighter'
                 ? [[-0.54, 0.59], [-0.38, 0.74], [-0.17, 0.67], [-0.28, 0.55]]
-                : [[-0.94, 0.67], [-0.78, 0.87], [-0.48, 0.82], [-0.59, 0.66], [-0.83, 0.57]];
-            addSidePanel(this.bodyPanels, side, graphic, 0.012, fairing, `fairing-graphic-${side}`, 0.4);
-            addSidePanel(this.bodyPanels, side, [[-0.84, 0.52], [-0.61, 0.61], [-0.42, 0.55], [-0.62, 0.46]], 0.014, accent, `lower-accent-panel-${side}`, 0.42);
+                : isAdvPanel
+                    ? [[-0.88, 0.68], [-0.74, 0.84], [-0.56, 0.8], [-0.64, 0.66], [-0.8, 0.6]]
+                    : [[-0.94, 0.67], [-0.78, 0.87], [-0.48, 0.82], [-0.59, 0.66], [-0.83, 0.57]];
+            addSidePanel(this.bodyPanels, side, graphic, 0.012, fairing, `fairing-graphic-${side}`, isAdvPanel ? 0.345 : 0.4);
+            if (!isAdvPanel) {
+                addSidePanel(this.bodyPanels, side, [[-0.84, 0.52], [-0.61, 0.61], [-0.42, 0.55], [-0.62, 0.46]], 0.014, accent, `lower-accent-panel-${side}`, 0.42);
+            }
             addBox(this.bodyPanels, [0.1, 0.21, 0.035], [side * 0.25, 0.52, -0.16], makeMaterial(0x262b2d, { metalness: 0.46 }), `engine-cover-${side}`, [0.12, side * 0.1, 0]);
             addBox(this.bodyPanels, [0.12, 0.045, 0.025], [side * 0.37, 0.47, -0.64], carbon, `fairing-vent-${side}`, [0.1, 0, side * 0.08]);
             for (let vent = 0; vent < 3; vent++) {
@@ -627,8 +632,7 @@ class MotorcycleV2 {
         rearFender.castShadow = true;
 
         if (spec.id === 'adventureTourer') {
-            // Clean ADV tail — no pannier/saddle boxes.
-            addBox(this.bodyPanels, [0.34, 0.12, 0.31], [0, 1.13, 0.27], black, 'adventure-tank-bag', [-0.06, 0, 0]);
+            // Clean ADV tail — no pannier/saddle boxes or floating tank bag.
         }
 
         if (spec.id === 'circuitRacer') {
@@ -654,11 +658,11 @@ class MotorcycleV2 {
                 addBeam(this.frontSuspension, [forkX, 0.06, 0], [forkX, 0.74, 0.015], 0.026, chrome, `fork-stanchion-${side}`);
                 const dustSeal = addMesh(this.frontFork, new THREE.CylinderGeometry(0.052, 0.052, 0.045, 20), black, `fork-seal-${side}`, [forkX, 0.3, 0.025]);
                 dustSeal.rotation.z = Math.PI / 2;
-                // Painted lower fork guard wrapping the slider, with a
+                // Painted lower fork guard hugging the slider, with a
                 // small amber reflector — as on the reference bike.
-                const guard = addBox(this.frontFork, [0.075, 0.34, 0.1], [side * 0.155, 0.14, 0.0], fender, `fork-guard-${side}`, [-0.06, 0, 0]);
+                const guard = addBox(this.frontFork, [0.055, 0.3, 0.085], [side * 0.145, 0.15, 0.005], fender, `fork-guard-${side}`, [-0.06, 0, 0]);
                 guard.castShadow = false;
-                addBox(this.frontFork, [0.02, 0.05, 0.06], [side * 0.195, 0.08, -0.03], makeMaterial(0xffa12d, { emissive: 0xe8750a, emissiveIntensity: 0.35 }), `fork-reflector-${side}`);
+                addBox(this.frontFork, [0.016, 0.045, 0.05], [side * 0.175, 0.09, -0.02], makeMaterial(0xffa12d, { emissive: 0xe8750a, emissiveIntensity: 0.35 }), `fork-reflector-${side}`);
             } else {
                 addBeam(this.frontFork, [forkX, 0.27, 0.025], [forkX, forkTop, -0.015], 0.049, gold, `fork-outer-${side}`);
                 addBeam(this.frontFork, [forkX, 0.04, 0.02], [forkX, 0.34, 0.025], 0.043, black, `fork-lower-slider-${side}`);
