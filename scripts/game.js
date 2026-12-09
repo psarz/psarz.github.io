@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=70';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=70';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=71';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=71';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -1407,6 +1407,33 @@ export function createPortfolioGame() {
   const gameCanvas = document.querySelector('#game-canvas');
   const trackMapCanvas = document.querySelector('#track-map-canvas');
   const trackMapContext = trackMapCanvas.getContext('2d');
+  // Logical (CSS-pixel) map size; the backing store is scaled by DPR in
+  // sizeTrackMapCanvas() so the plan stays crisp at any panel size.
+  const TRACK_MAP_WIDTH = 220;
+  const TRACK_MAP_HEIGHT = 280;
+  let trackMapScaleFactor = 1;
+
+  function sizeTrackMapCanvas() {
+    const rect = trackMapCanvas.getBoundingClientRect();
+    const displayWidth = rect.width || TRACK_MAP_WIDTH;
+    const displayHeight = displayWidth * TRACK_MAP_HEIGHT / TRACK_MAP_WIDTH;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    trackMapScaleFactor = displayWidth / TRACK_MAP_WIDTH;
+    const backingWidth = Math.round(displayWidth * dpr);
+    const backingHeight = Math.round(displayHeight * dpr);
+    if (trackMapCanvas.width !== backingWidth || trackMapCanvas.height !== backingHeight) {
+      trackMapCanvas.width = backingWidth;
+      trackMapCanvas.height = backingHeight;
+    }
+    trackMapContext.setTransform(
+      backingWidth / TRACK_MAP_WIDTH,
+      0,
+      0,
+      backingHeight / TRACK_MAP_HEIGHT,
+      0,
+      0
+    );
+  }
 
   const REPLAY_SECONDS = 2;
   const REPLAY_DURATION_SECONDS = 2;
@@ -1427,17 +1454,15 @@ export function createPortfolioGame() {
   // thick dark ribbon, yellow grandstand blocks, ACCESS points and a
   // chequered finish strip.
   function trackMapPoint(x, z) {
-    const width = trackMapCanvas.width;
-    const height = trackMapCanvas.height;
     const scale = Math.min(
-      (width - 24) / (trackMapMaxX - trackMapMinX),
-      (height - 24) / (trackMapMaxZ - trackMapMinZ)
+      (TRACK_MAP_WIDTH - 24) / (trackMapMaxX - trackMapMinX),
+      (TRACK_MAP_HEIGHT - 24) / (trackMapMaxZ - trackMapMinZ)
     );
     const usedWidth = (trackMapMaxX - trackMapMinX) * scale;
     const usedHeight = (trackMapMaxZ - trackMapMinZ) * scale;
     return {
-      x: (width - usedWidth) / 2 + (x - trackMapMinX) * scale,
-      y: (height + usedHeight) / 2 - (z - trackMapMinZ) * scale
+      x: (TRACK_MAP_WIDTH - usedWidth) / 2 + (x - trackMapMinX) * scale,
+      y: (TRACK_MAP_HEIGHT + usedHeight) / 2 - (z - trackMapMinZ) * scale
     };
   }
 
@@ -1469,8 +1494,9 @@ export function createPortfolioGame() {
   }
 
   function drawTrackMap() {
-    const width = trackMapCanvas.width;
-    const height = trackMapCanvas.height;
+    sizeTrackMapCanvas();
+    const width = TRACK_MAP_WIDTH;
+    const height = TRACK_MAP_HEIGHT;
     const points = trackMapPoints.map((point) => trackMapPoint(point.x, point.z));
     const context = trackMapContext;
     const atDistance = (distance) => points[Math.round(distance / RACE_LENGTH_M * TRACK_MAP_SAMPLES)];
@@ -2647,7 +2673,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=70');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=71');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(

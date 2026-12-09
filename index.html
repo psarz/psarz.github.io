@@ -267,7 +267,8 @@
       position: absolute;
       top: max(86px, calc(env(safe-area-inset-top) + 72px));
       left: max(18px, env(safe-area-inset-left));
-      width: 190px;
+      /* Scales with the viewport: ~19% of width, clamped for readability. */
+      width: clamp(150px, 19vw, 300px);
       padding: 10px 9px 8px;
       border: 1px solid rgba(20, 24, 27, .18);
       border-radius: 8px;
@@ -703,7 +704,7 @@
       .location { display: none; }
       .ride-panel { min-width: 0; }
       .ride-hint { max-width: 100%; }
-      .track-map { left: max(8px, env(safe-area-inset-left)); width: 82px; padding: 6px; }
+      .track-map { left: max(8px, env(safe-area-inset-left)); width: clamp(96px, 26vw, 150px); padding: 6px; }
       .track-map-header, .track-map-footer { font-size: 6px; letter-spacing: .08em; }
       .track-map-direction { display: none; }
       #track-map-canvas { margin: 4px 0; }
@@ -948,6 +949,6 @@
   </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./scripts/game.js?v=70"></script>
+  <script type="module" src="./scripts/game.js?v=71"></script>
 </body>
 </html>
