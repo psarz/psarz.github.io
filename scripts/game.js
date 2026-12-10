@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=121';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=121';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=122';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=122';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -2213,11 +2213,26 @@ export function createPortfolioGame() {
 
   [welcome, helpScreen, gameOverScreen, bikeViewerScreen, raceResultsScreen, pauseScreen].forEach(keepDialogFocus);
 
+  let toastQueue = [];
+  let toastShowing = false;
   function showToast(message) {
+    // Queue instead of clobbering: rapid events (difficulty up,
+    // off-track, finish) each get their moment instead of the
+    // last one overwriting the rest mid-read.
+    if (toastShowing) {
+      if (!toastQueue.includes(message)) toastQueue.push(message);
+      return;
+    }
+    toastShowing = true;
     toast.textContent = message;
     toast.classList.add('is-visible');
     clearTimeout(toastTimeout);
-    toastTimeout = setTimeout(() => toast.classList.remove('is-visible'), 2200);
+    toastTimeout = setTimeout(() => {
+      toast.classList.remove('is-visible');
+      toastShowing = false;
+      const next = toastQueue.shift();
+      if (next) showToast(next);
+    }, 2200);
   }
 
   function clearTouchInput(pointerId = null) {
@@ -2660,6 +2675,9 @@ export function createPortfolioGame() {
     }
     showRandomRaceoverBike();
     gameOverScreen.hidden = false;
+    gameOverScreen.classList.remove('is-entering');
+    void gameOverScreen.offsetWidth; // restart the entrance animation
+    gameOverScreen.classList.add('is-entering');
     restartButton.focus();
   }
 
@@ -3149,6 +3167,9 @@ export function createPortfolioGame() {
     bestTimeValue.textContent = formatRaceTime(bestRaceTime);
     finalScore.textContent = scoreValue.textContent;
     raceResultsScreen.hidden = false;
+    raceResultsScreen.classList.remove('is-entering');
+    void raceResultsScreen.offsetWidth; // restart the entrance animation
+    raceResultsScreen.classList.add('is-entering');
     resultsRestartButton.focus();
   }
 
@@ -3473,6 +3494,8 @@ export function createPortfolioGame() {
     if (
       event.button !== 0
       || !event.isPrimary
+      // Touch/pen only: a mouse drag must never spawn the stick.
+      || (event.pointerType !== 'touch' && event.pointerType !== 'pen')
       || touchPointerId !== null
       || paused
       || !started
@@ -3493,6 +3516,10 @@ export function createPortfolioGame() {
   window.addEventListener('pointermove', updateTouchInput, { passive: true });
   window.addEventListener('pointerup', (event) => clearTouchInput(event.pointerId));
   window.addEventListener('pointercancel', (event) => clearTouchInput(event.pointerId));
+  // Belt and braces: any of these must also drop the stick so it can
+  // never linger on screen after the finger lifts.
+  window.addEventListener('blur', () => clearTouchInput());
+  document.addEventListener('pointerlockchange', () => clearTouchInput());
   gyroToggle.addEventListener('click', toggleGyroSteering);
 
   function handleViewportResize() {
@@ -3587,6 +3614,20 @@ export function createPortfolioGame() {
     cameraSmoothedCurvature = THREE.MathUtils.damp(cameraSmoothedCurvature, rawCurvature, 1.2, delta);
     if (!cameraInCorner && cameraSmoothedCurvature > 0.0075) cameraInCorner = true;
     else if (cameraInCorner && cameraSmoothedCurvature < 0.0035) cameraInCorner = false;
+    // Safety cuts bypass the dwell timer: never stay in the front
+    // shot once rolling fast, and never stay in the side shot once
+    // the corner is over. This stops a launch shot being held at
+    // 400+ km/h just because it was picked at low speed.
+    const speed = Math.abs(vehicleSpeedKmh);
+    const currentId = CAMERA_MODES[cameraModeIndex].id;
+    if (currentId === 'front' && racePhase !== 'grid' && speed > 150) {
+      setCameraMode(pickAutoCameraShot());
+      return;
+    }
+    if (currentId === 'side' && !cameraInCorner && speed > 60) {
+      setCameraMode(pickAutoCameraShot());
+      return;
+    }
     if (cameraDwell < 4) return;
     const shot = pickAutoCameraShot();
     if (shot !== cameraModeIndex) setCameraMode(shot);
@@ -3721,7 +3762,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=121');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=122');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -3992,14 +4033,16 @@ export function createPortfolioGame() {
       let lerpRate = 18;
       if (mode === 'chase') {
         // Behind and above, looking over the rider down the road.
-        offsetX = 0; offsetY = 2.5; offsetZ = 5.2;
-        lookAhead = 14; lookHeight = 1.1; lerpRate = 7;
+        // Closer and lower than before so the bike fills the frame
+        // instead of sitting small in a sea of asphalt.
+        offsetX = 0; offsetY = 2.1; offsetZ = 4.2;
+        lookAhead = 12; lookHeight = 1.05; lerpRate = 7;
       } else if (mode === 'side') {
-        // Trackside pan: wider and slower than before, looking
-        // slightly ahead of the bike so corners pan smoothly
-        // instead of whipping around the rider.
-        offsetX = 9.5; offsetY = 1.5; offsetZ = 1.2;
-        lookAhead = 3.5; lookHeight = .9; lerpRate = 2.6;
+        // Trackside pan: closer than before and looking almost at
+        // the bike (small lead only) so the rider stays framed
+        // through the bend instead of drifting out of shot.
+        offsetX = 7; offsetY = 1.35; offsetZ = 1;
+        lookAhead = 1.2; lookHeight = .9; lerpRate = 3.2;
       } else if (mode === 'front') {
         // Ahead of the bike and raised, looking back at the rider
         // coming at camera with the track visible behind them.
@@ -4007,7 +4050,8 @@ export function createPortfolioGame() {
         lookAhead = -1; lookHeight = 1.1; lerpRate = 6;
       } else if (mode === 'wheel') {
         // Low ahead of the front wheel, looking back along the bike.
-        offsetX = 1.5; offsetY = .6; offsetZ = -3.6;
+        // Pulled back a touch so the wheel/fairing don't fill frame.
+        offsetX = 1.7; offsetY = .7; offsetZ = -4.4;
         lookAhead = -2.5; lookHeight = .85; lerpRate = 10;
       }
       firstPersonOffset.set(offsetX, offsetY, offsetZ).applyAxisAngle(THREE.Object3D.DEFAULT_UP, heading);
