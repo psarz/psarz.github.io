@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=119';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=119';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=120';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=120';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -1973,12 +1973,21 @@ export function createPortfolioGame() {
     context.fillText(label, point.x + labelSide * (length / 2 + 5), point.y);
   }
 
-  function drawTrackMap() {
-    sizeTrackMapCanvas();
+  // Static circuit-plan layer, rendered once to an offscreen canvas.
+  // Per frame we only blit it and draw the dynamic bits (progress
+  // tint + dots) — redrawing the whole plan every frame was a
+  // measurable stall source.
+  const trackMapStaticCanvas = document.createElement('canvas');
+  trackMapStaticCanvas.width = TRACK_MAP_WIDTH;
+  trackMapStaticCanvas.height = TRACK_MAP_HEIGHT;
+  let trackMapStaticReady = false;
+  let trackMapDrawTimer = 0;
+
+  function renderTrackMapStatic() {
     const width = TRACK_MAP_WIDTH;
     const height = TRACK_MAP_HEIGHT;
     const points = trackMapPoints.map((point) => trackMapPoint(point.x, point.z));
-    const context = trackMapContext;
+    const context = trackMapStaticCanvas.getContext('2d');
     const atDistance = (distance) => points[Math.round(distance / RACE_LENGTH_M * TRACK_MAP_SAMPLES)];
 
     context.fillStyle = '#ffffff';
@@ -2032,16 +2041,6 @@ export function createPortfolioGame() {
     context.strokeStyle = '#2b2f33';
     context.stroke();
 
-    // Completed portion tinted orange.
-    const playerProgress = THREE.MathUtils.clamp(playerS, 0, RACE_LENGTH_M);
-    const playerIndex = Math.floor(playerProgress / RACE_LENGTH_M * TRACK_MAP_SAMPLES);
-    if (playerIndex > 0) {
-      traceTrackMapPath(points.slice(0, playerIndex + 1));
-      context.lineWidth = 9;
-      context.strokeStyle = 'rgba(255, 101, 0, .35)';
-      context.stroke();
-    }
-
     // Chequered finish strip across the ribbon.
     context.save();
     context.translate(finishPoint.x, finishPoint.y);
@@ -2064,6 +2063,33 @@ export function createPortfolioGame() {
       context.fillStyle = 'rgba(255, 255, 255, .9)';
       context.fill();
     });
+    trackMapStaticReady = true;
+  }
+
+  function drawTrackMap(delta = 0) {
+    // ~15 Hz is plenty for a minimap and keeps the main thread free.
+    trackMapDrawTimer -= delta;
+    if (trackMapDrawTimer > 0) return;
+    trackMapDrawTimer = 1 / 15;
+    if (!trackMapStaticReady) renderTrackMapStatic();
+    sizeTrackMapCanvas();
+    const width = TRACK_MAP_WIDTH;
+    const height = TRACK_MAP_HEIGHT;
+    const points = trackMapPoints.map((point) => trackMapPoint(point.x, point.z));
+    const context = trackMapContext;
+
+    context.clearRect(0, 0, width, height);
+    context.drawImage(trackMapStaticCanvas, 0, 0, width, height);
+
+    // Completed portion tinted orange.
+    const playerProgress = THREE.MathUtils.clamp(playerS, 0, RACE_LENGTH_M);
+    const playerIndex = Math.floor(playerProgress / RACE_LENGTH_M * TRACK_MAP_SAMPLES);
+    if (playerIndex > 0) {
+      traceTrackMapPath(points.slice(0, playerIndex + 1));
+      context.lineWidth = 9;
+      context.strokeStyle = 'rgba(255, 101, 0, .35)';
+      context.stroke();
+    }
 
     // Rival dots.
     npcRacers.forEach((racer) => {
@@ -2935,20 +2961,32 @@ export function createPortfolioGame() {
     return entries;
   }
 
-  function updateRaceHud() {
+  let raceHudTimer = 0;
+  let raceHudCache = '';
+
+  function updateRaceHud(delta = 0) {
+    // Throttle DOM writes: rebuilding the standings list every frame
+    // forces layout thrash and can stall the render loop (visible as
+    // repeated frames). 10 Hz is plenty for gaps/timer text.
+    raceHudTimer -= delta;
+    if (raceHudTimer > 0) return;
+    raceHudTimer = 0.1;
     const standings = getRaceStandings();
     const playerIndex = standings.findIndex((entry) => entry.isPlayer);
     racePositionValue.textContent = `P${playerIndex + 1}`;
     const leader = standings[0];
-    const player = standings[playerIndex];
     standingsGapLabel.textContent = playerIndex === 0 ? 'Leader' : 'Gap';
-    standingsList.innerHTML = standings.map((entry, index) => {
+    const html = standings.map((entry, index) => {
       let gap;
       if (entry.finished) gap = formatRaceTime(entry.finishTime);
       else if (index === 0) gap = '—';
       else gap = `-${Math.max(0, (leader.progress - entry.progress) / 1000).toFixed(2)} km`;
       return `<li class="${entry.isPlayer ? 'is-player' : ''}"><span class="pos">${index + 1}</span><span class="name">${entry.name}</span><span class="gap">${gap}</span></li>`;
     }).join('');
+    if (html !== raceHudCache) {
+      raceHudCache = html;
+      standingsList.innerHTML = html;
+    }
     raceTimerValue.textContent = formatRaceTime(raceClock);
     raceBestValue.textContent = bestRaceTime ? `Best ${formatRaceTime(bestRaceTime)}` : 'Best —';
   }
@@ -3681,7 +3719,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=119');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=120');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -3748,7 +3786,7 @@ export function createPortfolioGame() {
       finishPlayerRace();
     }
     updateNpcRacers(delta, raceRunning);
-    if (started && !bikeViewerOpen) updateRaceHud();
+    if (started && !bikeViewerOpen) updateRaceHud(delta);
     if (playerFinished && !raceResultsShown && npcRacers.every((racer) => racer.finished)) {
       showRaceResults();
     }
@@ -3869,7 +3907,7 @@ export function createPortfolioGame() {
     if (replaying) updateCrashReplay(delta);
     stepMotorcyclePhysics(delta);
     updateAdvertisementBoards();
-    drawTrackMap();
+    drawTrackMap(delta);
     renderRaceoverHero(delta);
     renderResultsHero(delta);
     // Mirror the live circuit map into the race-over card thumbnail.
