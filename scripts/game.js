@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=115';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=115';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=116';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=116';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -3628,7 +3628,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=115');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=116');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
