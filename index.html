@@ -439,6 +439,13 @@
       transition: opacity .25s ease, visibility .25s ease;
     }
 
+    /* Intro screen: blur the world behind the card so the card stays
+       in focus (the card itself is a sibling, so it stays sharp). */
+    #welcome-screen {
+      backdrop-filter: blur(10px) saturate(.85);
+      -webkit-backdrop-filter: blur(10px) saturate(.85);
+    }
+
     .screen[hidden] { display: none; }
     .screen.is-closing { visibility: hidden; opacity: 0; }
 
@@ -1163,6 +1170,6 @@
   </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./scripts/game.js?v=112"></script>
+  <script type="module" src="./scripts/game.js?v=113"></script>
 </body>
 </html>
