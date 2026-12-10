@@ -123,7 +123,6 @@
 
     .icon-button:hover { background: rgba(18, 20, 22, .84); transform: translateY(-1px); }
     .icon-button:focus-visible, .action:focus-visible, .gyro-toggle:focus-visible, .bike-choice:focus-visible { outline: 2px solid #fff3be; outline-offset: 3px; }
-    #camera-button { width: 48px; font-size: 10px; font-weight: 800; letter-spacing: .04em; }
     #engine-audio-toggle[aria-pressed="false"] { color: rgba(255, 248, 233, .52); }
 
     .progress {
@@ -1013,7 +1012,6 @@
         <div class="status">Open to opportunities</div>
       </div>
       <div class="hud-actions">
-        <button class="icon-button" id="camera-button" type="button" aria-label="Cycle camera angle" title="Camera angle (C)">CAM</button>
         <button class="icon-button" id="help-button" type="button" aria-label="How to play" title="How to play">i</button>
         <button class="icon-button" id="fullscreen-button" type="button" aria-label="Toggle fullscreen" title="Toggle fullscreen">⛶</button>
         <button class="icon-button" id="engine-audio-toggle" type="button" aria-label="Mute engine sound" aria-pressed="true" title="Mute engine sound">♪</button>
@@ -1093,7 +1091,7 @@
         <p>Hold forward to accelerate. Your speed limit starts at <strong>435 km/h</strong> and climbs toward <strong>500 km/h</strong> as you gain difficulty levels; acceleration and track motion rise with it. Release to coast; hold back to brake or reverse.</p>
         <p>The circuit winds through tighter, linked bends. Steer to stay on the asphalt and pick your way past rivals; every 500 points, cornering pressure increases, so you'll need to balance more actively. On-road distance earns points; off-road riding drains them, and staying off track too long ends the run.</p>
         <p>A third-person crash highlight replays the fall in slow motion automatically. Skip it with the button or Escape.</p>
-        <p>Press <strong>C</strong> (or the CAM button) to cycle camera angles: cockpit, chase, side tracking, front chase and low wheel cam.</p>
+        <p>The camera directs itself: front chase at launch, side pan in the bends, low wheel cam when battling rivals, cockpit at full speed.</p>
       </div>
       <div class="card-footer">
         <span class="card-step">Tip: press Escape to close this briefing</span>
@@ -1188,6 +1186,6 @@
   </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./scripts/game.js?v=116"></script>
+  <script type="module" src="./scripts/game.js?v=117"></script>
 </body>
 </html>

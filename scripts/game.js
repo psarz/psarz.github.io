@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=116';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=116';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=117';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=117';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -3389,9 +3389,6 @@ export function createPortfolioGame() {
       event.preventDefault();
       if (!paused && started && helpScreen.hidden) keys.add(key);
     }
-    if (key === 'c' && !event.repeat && started && !bikeViewerOpen && helpScreen.hidden && !replaying && !gameOver) {
-      setCameraMode(cameraModeIndex + 1);
-    }
     if (bikeViewerOpen && !event.repeat && (key === 'arrowleft' || key === 'arrowright')) {
       event.preventDefault();
       setViewerSpotlight(viewerSpotlightIndex + (key === 'arrowright' ? 1 : -1), true);
@@ -3468,8 +3465,9 @@ export function createPortfolioGame() {
   let cockpitCameraSnapped = false;
   const lookAtTarget = new THREE.Vector3();
   const firstPersonOffset = new THREE.Vector3();
-  // MotoGP-style camera angles, cycled with C or the CAM button:
-  // cockpit (default), chase, side pan, front chase, low wheel cam.
+  // Automatic camera director: picks the shot from the race context
+  // (launch, corners, straights, overtakes, off-track) instead of a
+  // manual cycle. A dwell timer prevents rapid-fire cutting.
   const CAMERA_MODES = [
     { id: 'cockpit', label: 'Cockpit cam' },
     { id: 'chase', label: 'Chase cam' },
@@ -3479,13 +3477,14 @@ export function createPortfolioGame() {
   ];
   let cameraModeIndex = 0;
   let cameraSnapRequested = true;
-  const cameraButton = document.querySelector('#camera-button');
+  let cameraDwell = 0;
+  let cameraShotIndex = 0;
 
   function setCameraMode(index) {
     cameraModeIndex = ((index % CAMERA_MODES.length) + CAMERA_MODES.length) % CAMERA_MODES.length;
     cameraSnapRequested = true;
+    cameraDwell = 0;
     const mode = CAMERA_MODES[cameraModeIndex];
-    if (cameraButton) cameraButton.title = `${mode.label} (C)`;
     // External cams show the whole bike, so the rider comes back on.
     const external = mode.id !== 'cockpit';
     avatar.body.visible = external && !replaying ? true : avatar.body.visible;
@@ -3494,10 +3493,45 @@ export function createPortfolioGame() {
       avatar.body.visible = false;
       avatar.head.visible = false;
     }
-    showToast(`${mode.label} — press C to switch.`);
   }
 
-  cameraButton?.addEventListener('click', () => setCameraMode(cameraModeIndex + 1));
+  function pickAutoCameraShot() {
+    const speed = Math.abs(vehicleSpeedKmh);
+    const curvature = Math.abs(trackCurvatureAt(playerS));
+    const offRoad = Math.abs(lateralOffset) > 10.5;
+    // A rival close ahead/behind makes for a dramatic overtake shot.
+    const rivalNear = npcRacers.some((racer) => Math.abs(racer.s - playerS) < 22);
+    let shot;
+    if (racePhase === 'grid') {
+      shot = 3; // front chase on the grid
+    } else if (offRoad) {
+      shot = 1; // chase while off track
+    } else if (speed < 60) {
+      shot = 3; // front chase at launch / slow corners
+    } else if (curvature > 0.006) {
+      shot = 2; // side pan in the bends
+    } else if (rivalNear && speed > 300) {
+      shot = 4; // low wheel cam when battling
+    } else if (speed > 380) {
+      shot = 0; // cockpit at full chat on the straights
+    } else {
+      shot = 1; // chase as the default cruise shot
+    }
+    // Rotate through the contextual shots so long straights/cruises
+    // still get variety instead of one locked angle.
+    if (shot === cameraModeIndex && cameraDwell > 9) {
+      cameraShotIndex = (cameraShotIndex + 1) % CAMERA_MODES.length;
+      return cameraShotIndex;
+    }
+    return shot;
+  }
+
+  function updateAutoCamera(delta) {
+    cameraDwell += delta;
+    if (cameraDwell < 2.2) return;
+    const shot = pickAutoCameraShot();
+    if (shot !== cameraModeIndex) setCameraMode(shot);
+  }
 
   function updateAvatar(delta, moveX, moveZ, active) {
     const speedLimit = getSpeedLimitKmh();
@@ -3628,7 +3662,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=116');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=117');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -3719,6 +3753,7 @@ export function createPortfolioGame() {
       // Hold the grid until the lights go green: no throttle, no launch.
       if (racePhase === 'grid') moveZ = 0;
     }
+    if (gameActive && !crashing) updateAutoCamera(delta);
     updateAvatar(delta, moveX, moveZ, gameActive);
     // Keep the shadow camera centred on the rider anywhere on the loop.
     sunLight.position.set(avatar.group.position.x - 24, 34, avatar.group.position.z + 15);
