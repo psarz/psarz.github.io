@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#181b1e">
   <meta name="description" content="Bhanu Pratap Singh is a platform engineer with 10+ years of experience building reliable cloud platforms and better developer workflows. Explore his portfolio.">
   <title>Bhanu Pratap Singh | Platform Engineering Portfolio</title>
@@ -123,8 +123,6 @@
 
     .icon-button:hover { background: rgba(18, 20, 22, .84); transform: translateY(-1px); }
     .icon-button:focus-visible, .action:focus-visible, .gyro-toggle:focus-visible, .bike-choice:focus-visible { outline: 2px solid #fff3be; outline-offset: 3px; }
-    #bike-viewer-button { width: 48px; font-size: 11px; font-weight: 800; letter-spacing: .04em; }
-    #camera-button { width: 48px; font-size: 10px; font-weight: 800; letter-spacing: .04em; }
     #engine-audio-toggle[aria-pressed="false"] { color: rgba(255, 248, 233, .52); }
 
     .progress {
@@ -254,6 +252,132 @@
     }
 
     .countdown.is-go { color: #7ee2a0; }
+    .countdown.is-false-start { color: #ff755f; font-size: clamp(28px, 6vw, 56px); }
+    .countdown.is-finish {
+      color: #fff8e9;
+      font-size: clamp(64px, 14vw, 140px);
+      letter-spacing: .08em;
+      text-shadow: 0 0 24px rgba(255, 101, 0, .85), 0 8px 40px rgba(0, 0, 0, .6);
+      animation: finish-flash .5s ease-out;
+    }
+    @keyframes finish-flash {
+      from { transform: translateX(-50%) scale(1.35); opacity: 0; }
+      to { transform: translateX(-50%) scale(1); opacity: 1; }
+    }
+
+    /* Slow-mo finish vignette: darkens the frame edges while the
+       timescale is eased down so the crossing reads cinematic. */
+    .finish-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 52%, rgba(8, 10, 14, .55) 100%);
+      opacity: 0;
+      transition: opacity .12s linear;
+    }
+
+    /* Launch prompt: tells touch/keyboard players exactly what to do
+       the moment the lights go green. */
+    .launch-prompt {
+      position: absolute;
+      left: 50%;
+      bottom: 18%;
+      transform: translateX(-50%);
+      padding: 10px 18px;
+      border: 1px solid rgba(255, 101, 0, .65);
+      border-radius: 999px;
+      color: #fff8e9;
+      background: rgba(18, 20, 22, .82);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      pointer-events: none;
+      animation: launch-pulse 1s ease-in-out infinite;
+    }
+
+    @keyframes launch-pulse {
+      0%, 100% { transform: translateX(-50%) scale(1); }
+      50% { transform: translateX(-50%) scale(1.06); }
+    }
+
+    /* Pause overlay: shown when the race is paused mid-run. */
+    .pause-overlay {
+      position: fixed;
+      z-index: 4;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: rgba(8, 10, 12, .62);
+    }
+
+    .pause-overlay[hidden] { display: none; }
+    .pause-card {
+      width: min(380px, 100%);
+      padding: 28px;
+      border: 1px solid rgba(255, 101, 0, .42);
+      border-radius: 8px;
+      color: var(--paper);
+      background: linear-gradient(145deg, rgba(28, 30, 32, .98), rgba(15, 17, 19, .98));
+      box-shadow: 0 24px 90px rgba(0, 0, 0, .56);
+      text-align: center;
+    }
+
+    .pause-card h2 {
+      margin: 0 0 8px;
+      font-family: Impact, "Arial Narrow", "Franklin Gothic Condensed", sans-serif;
+      font-size: 34px;
+      font-style: italic;
+      font-weight: 900;
+      letter-spacing: -.02em;
+      text-transform: uppercase;
+    }
+
+    .pause-card p { margin: 0 0 18px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .pause-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+    /* Results hero: same rotating-bike showcase as the crash card. */
+    .results-hero {
+      position: relative;
+      height: 190px;
+      margin: -6px -6px 16px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, .14);
+      background: linear-gradient(180deg, #9fc3d4 0%, #c8d9de 55%, #7d8f6a 100%);
+    }
+
+    .results-hero canvas { display: block; width: 100%; height: 100%; }
+    .results-hero-label {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      padding: 5px 9px;
+      border-radius: 4px;
+      background: rgba(10, 12, 14, .62);
+      color: #fff8e9;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      backdrop-filter: blur(6px);
+    }
+
+    .results-hero-label strong { color: var(--orange); }
+    .results-hero-map {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      width: 84px;
+      padding: 5px;
+      border-radius: 5px;
+      background: #ffffff;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+    }
+
+    .results-hero-map canvas { display: block; width: 100%; height: auto; }
     .results-list { list-style: none; margin: 0; padding: 0; font-size: 13px; }
     .results-list li {
       display: flex;
@@ -336,8 +460,43 @@
       transition: opacity .25s ease, visibility .25s ease;
     }
 
+    /* Intro screen: blur the world behind the card so the card stays
+       in focus (the card itself is a sibling, so it stays sharp). */
+    #welcome-screen {
+      backdrop-filter: blur(10px) saturate(.85);
+      -webkit-backdrop-filter: blur(10px) saturate(.85);
+    }
+
+    .intro-footer {
+      position: absolute;
+      left: 50%;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, .5);
+      pointer-events: none;
+    }
+
+    .intro-footer .heart { color: #ff4d6d; }
+
     .screen[hidden] { display: none; }
     .screen.is-closing { visibility: hidden; opacity: 0; }
+
+    /* Results / race-over cards fade the backdrop in and slide the
+       card up instead of popping in abruptly. The card animation
+       only runs while the screen carries .is-entering. */
+    .screen.is-entering { animation: screen-fade-in .25s ease both; }
+    .screen.is-entering .card { animation: card-in .35s cubic-bezier(.2, .75, .2, 1) both; }
+
+    @keyframes screen-fade-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
 
     .bike-viewer {
       display: block;
@@ -383,30 +542,70 @@
     .bike-choice-detail { color: rgba(255, 255, 255, .55); font-size: 8px; letter-spacing: .04em; }
     .bike-swatch { width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: var(--bike-color); }
 
-    .bike-picker--viewer {
+    .viewer-bar {
       position: absolute;
       z-index: 1;
       bottom: max(62px, calc(env(safe-area-inset-bottom) + 56px));
       left: 50%;
-      width: min(580px, calc(100vw - 28px));
-      margin: 0;
+      width: min(860px, calc(100vw - 28px));
       transform: translateX(-50%);
       pointer-events: auto;
     }
 
-    .bike-picker--viewer .bike-picker-options { padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: rgba(18, 20, 22, .78); backdrop-filter: blur(10px); }
-    .bike-picker--viewer .bike-picker-label { margin-left: 2px; color: var(--paper); text-shadow: 0 1px 5px #000; }
-    .viewer-topbar {
-      position: absolute;
-      inset: max(20px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) auto max(22px, env(safe-area-inset-left));
+    .viewer-bar-inner {
       display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 16px;
-      pointer-events: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(18, 20, 22, .78);
+      backdrop-filter: blur(10px);
     }
 
-    .viewer-title, .viewer-instructions {
+    .viewer-bar-label { margin-left: 2px; color: var(--paper); text-shadow: 0 1px 5px #000; }
+    .viewer-bar-name {
+      flex: 1 1 auto;
+      min-width: 0;
+      color: var(--paper);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .viewer-bar-name strong { color: var(--orange); }
+    .viewer-bar-name .viewer-bar-detail {
+      display: block;
+      margin-top: 2px;
+      color: rgba(255, 255, 255, .55);
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: .06em;
+    }
+
+    .viewer-bar-start { flex: 0 0 auto; }
+    .viewer-bar-start[hidden] { display: none !important; }
+    .viewer-arrow {
+      display: grid;
+      flex: 0 0 auto;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      color: var(--paper);
+      background: rgba(255, 255, 255, .06);
+      font-size: 18px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .viewer-arrow:hover { background: rgba(255, 101, 0, .18); }
+    .viewer-instructions {
       padding: 11px 14px;
       border: 1px solid var(--line);
       border-radius: 5px;
@@ -414,10 +613,6 @@
       backdrop-filter: blur(10px);
     }
 
-    .viewer-title strong, .viewer-title span { display: block; }
-    .viewer-title strong { color: var(--orange); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
-    .viewer-title span { margin-top: 4px; color: var(--muted); font-size: 11px; }
-    .viewer-topbar .action { pointer-events: auto; }
     .viewer-instructions {
       position: absolute;
       bottom: max(22px, env(safe-area-inset-bottom));
@@ -478,6 +673,8 @@
     }
 
     .card h2 { font-size: clamp(30px, 5vw, 40px); }
+    .card--intro { width: min(380px, 100%); text-align: center; }
+    .card--intro .card-footer { justify-content: center; margin-top: 18px; }
     .card-copy { margin: 13px 0 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
     .card-copy p { margin: 0 0 12px; }
     .card-copy p:last-child { margin-bottom: 0; }
@@ -535,6 +732,24 @@
     }
 
     .raceover-hero-label strong { color: var(--orange); }
+
+    /* Compact Race Over card: narrower and shorter than the shared
+       .card so the crash summary reads at a glance without covering
+       the whole screen. */
+    .card--raceover {
+      width: min(460px, 100%);
+      padding: 20px 22px 18px;
+    }
+    .card--raceover .raceover-hero { height: 150px; margin-bottom: 12px; }
+    .card--raceover .raceover-hero-map { width: 76px; }
+    .card--raceover .card-kicker { margin-bottom: 8px; }
+    .card--raceover h2 { font-size: clamp(26px, 5vw, 34px); }
+    .card--raceover .card-copy { margin-top: 8px; font-size: 12px; line-height: 1.5; }
+    .card--raceover .facts { margin-top: 12px; gap: 6px; }
+    .card--raceover .fact { padding: 6px 9px; font-size: 10px; }
+    .card--raceover .share-actions { margin-top: 12px; }
+    .card--raceover .card-footer { margin-top: 14px; }
+
     .share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
     .share-actions .action { min-height: 38px; }
     .share-status { margin: 8px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
@@ -622,14 +837,14 @@
     }
 
     .gyro-toggle {
-      width: 82px;
-      min-height: 32px;
-      padding: 0 4px;
+      width: 92px;
+      min-height: 42px;
+      padding: 0 6px;
       border: 1px solid rgba(255,255,255,.26);
       border-radius: 6px;
       color: var(--paper);
       background: rgba(18, 20, 22, .82);
-      font-size: 8px;
+      font-size: 9px;
       font-weight: 700;
       letter-spacing: .08em;
       text-transform: uppercase;
@@ -646,7 +861,9 @@
       position: fixed;
       z-index: 3;
       left: 50%;
-      bottom: 86px;
+      /* Clears the bottom-left hint/score stack so toasts never
+         overlap it; centred horizontally, stacked above the HUD. */
+      bottom: max(150px, calc(env(safe-area-inset-bottom) + 132px));
       max-width: min(90vw, 420px);
       padding: 10px 15px;
       border: 1px solid rgba(255,101,0,.62);
@@ -721,7 +938,7 @@
       .hud { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
       .brand-copy span, .status, .location { display: none; }
       .brand-mark { width: 32px; height: 32px; font-size: 11px; }
-      .icon-button { width: 34px; height: 34px; font-size: 14px; }
+      .icon-button { width: 40px; height: 40px; font-size: 15px; }
       .progress strong { font-size: 18px; }
       .speed-readout strong { font-size: 18px; }
       .track-map { top: max(58px, calc(env(safe-area-inset-top) + 48px)); width: clamp(92px, 15vw, 140px); padding: 6px; }
@@ -731,7 +948,7 @@
       .ride-hint { display: none; }
       .race-stats { padding: 6px 9px; }
       .countdown { top: 16%; }
-      .toast { bottom: max(64px, calc(env(safe-area-inset-bottom) + 52px)); }
+      .toast { bottom: max(96px, calc(env(safe-area-inset-bottom) + 84px)); }
       .replay-controls { top: max(58px, calc(env(safe-area-inset-top) + 48px)); }
       .card { max-height: calc(100dvh - 20px); padding: 20px 24px; }
       .raceover-hero { height: 150px; }
@@ -740,6 +957,9 @@
 
     @media (max-width: 680px) {
       .screen:not(.bike-viewer) { padding: 12px; }
+      .results-hero { height: 160px; }
+      .results-hero-map { width: 70px; }
+      .launch-prompt { bottom: 24%; font-size: 10px; padding: 8px 14px; }
       .card {
         max-height: calc(100vh - 24px);
         max-height: calc(100dvh - 24px);
@@ -765,8 +985,7 @@
       .brand-copy strong { font-size: 10px; }
       .brand-copy span { font-size: 8px; }
       .status { display: none; }
-      .icon-button { width: 36px; height: 36px; border-radius: 6px; }
-      #bike-viewer-button { position: fixed; top: 60px; right: 14px; width: 42px; height: 36px; }
+      .icon-button { width: 40px; height: 40px; border-radius: 6px; }
       #engine-audio-toggle { position: fixed; top: 60px; right: 62px; }
       .progress { min-width: 52px; padding-left: 3px; }
       .progress strong { font-size: 20px; }
@@ -802,21 +1021,30 @@
       .standings-timer strong { font-size: 11px; }
       .standings-best { font-size: 8px; }
       .raceover-hero { height: 170px; }
+      .card--raceover .raceover-hero { height: 130px; }
       .raceover-hero-map { width: 76px; }
       .mobile-controls { display: flex; align-items: center; }
       .desktop-ride-hint { display: none; }
       .touch-ride-hint { display: inline; }
-      .toast { bottom: max(100px, calc(env(safe-area-inset-bottom) + 84px)); }
+      .toast { bottom: max(150px, calc(env(safe-area-inset-bottom) + 138px)); }
       body.bike-viewing .toast { bottom: max(150px, calc(env(safe-area-inset-bottom) + 132px)); }
       .replay-controls { top: max(84px, calc(env(safe-area-inset-top) + 58px)); gap: 8px; }
       .replay-label { font-size: 8px; letter-spacing: .08em; }
       .card-footer { align-items: flex-start; flex-direction: column-reverse; }
       .card-step { align-self: flex-end; }
-      .viewer-topbar { inset: max(14px, env(safe-area-inset-top)) 14px auto; }
-      .viewer-title { padding: 9px 11px; }
-      .viewer-title strong { font-size: 11px; }
-      .viewer-title span { font-size: 9px; }
       .viewer-instructions { bottom: max(14px, env(safe-area-inset-bottom)); font-size: 8px; }
+      .viewer-bar-inner { flex-wrap: wrap; }
+      .viewer-bar-name { flex-basis: 100%; order: -1; text-align: center; }
+      .viewer-bar-start { flex: 1 1 auto; }
+    }
+
+    /* Touch devices at ANY width (phones, tablets, large touch
+       laptops): show the gyro toggle and touch hint, hide the
+       keyboard hint. Width breakpoints alone missed tablets. */
+    @media (pointer: coarse) {
+      .mobile-controls { display: flex; }
+      .touch-ride-hint { display: inline; }
+      .desktop-ride-hint { display: none; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -847,8 +1075,7 @@
         <div class="status">Open to opportunities</div>
       </div>
       <div class="hud-actions">
-        <button class="icon-button" id="camera-button" type="button" aria-label="Cycle camera angle" title="Camera angle (C)">CAM</button>
-        <button class="icon-button" id="bike-viewer-button" type="button" aria-label="Inspect motorcycle in 360 degrees" title="Inspect motorcycle in 360 degrees">360°</button>
+        <button class="icon-button" id="pause-button" type="button" aria-label="Pause race" title="Pause race">❚❚</button>
         <button class="icon-button" id="help-button" type="button" aria-label="How to play" title="How to play">i</button>
         <button class="icon-button" id="fullscreen-button" type="button" aria-label="Toggle fullscreen" title="Toggle fullscreen">⛶</button>
         <button class="icon-button" id="engine-audio-toggle" type="button" aria-label="Mute engine sound" aria-pressed="true" title="Mute engine sound">♪</button>
@@ -868,11 +1095,11 @@
 
     <aside class="track-map" aria-label="Circuit plan. Dark ribbon is the track, yellow blocks are grandstands, chequered strip is the finish. Dots are rivals, the orange dot is you.">
       <div class="track-map-header">
-        <span>BPS Circuit · 2.61 km</span>
-        <span class="track-map-direction">Finish ↑</span>
+        <span>BPS Circuit · 5.3 km</span>
+        <span class="track-map-direction">S/FL ↑</span>
       </div>
       <canvas id="track-map-canvas" width="220" height="280" aria-hidden="true"></canvas>
-      <div class="track-map-footer"><span class="track-map-marker" aria-hidden="true"></span><span>You</span><span style="margin-left:auto">Start ↓</span></div>
+      <div class="track-map-footer"><span class="track-map-marker" aria-hidden="true"></span><span>You</span><span style="margin-left:auto">S/FL at top</span></div>
     </aside>
 
     <aside class="standings" aria-label="Race standings">
@@ -883,6 +1110,8 @@
     </aside>
 
     <div class="countdown" id="countdown" aria-live="assertive" hidden></div>
+    <div class="finish-vignette" id="finish-vignette" aria-hidden="true"></div>
+    <div class="launch-prompt" id="launch-prompt" hidden>Hold W to launch</div>
 
     <footer class="bottom-bar">
       <div class="ride-panel">
@@ -896,7 +1125,7 @@
           <span class="track-status" id="track-status" aria-live="polite">ON TRACK</span>
         </div>
       </div>
-      <div class="location" id="location-label">BPS International Circuit · 2.61 km lap</div>
+      <div class="location" id="location-label">BPS International Circuit · 5.3 km lap</div>
     </footer>
   </div>
 
@@ -906,45 +1135,13 @@
   <div class="touch-stick" id="touch-stick" aria-hidden="true"><span></span></div>
 
   <section class="screen" id="welcome-screen" aria-labelledby="welcome-title">
-    <div class="card" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
-      <p class="card-kicker">Platform engineering · Bengaluru, India</p>
-      <h1 id="welcome-title">Like the ride? Let’s build what’s next.</h1>
-      <div class="card-copy">
-        <p>Hi, I’m Bhanu—a platform engineer who helps teams ship faster with reliable cloud platforms and better developer workflows.</p>
-        <p>If this experience caught your eye, let’s talk. I’m open to opportunities where I can help your team scale with confidence.</p>
-      </div>
-      <div class="facts">
-        <span class="fact"><strong>10+</strong> years in engineering</span>
-        <span class="fact"><strong>6</strong> companies</span>
-        <span class="fact"><strong>9</strong> certifications</span>
-      </div>
-      <nav class="link-list" aria-label="Portfolio links">
-        <a class="text-link" href="https://linkedin.com/in/psarz" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
-        <a class="text-link" href="https://github.com/psarz" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-        <a class="text-link" href="mailto:bpsb97@gmail.com">Email ↗</a>
-      </nav>
-      <div class="bike-picker" role="group" aria-label="Choose your motorcycle">
-        <p class="bike-picker-label">Choose your motorcycle</p>
-        <div class="bike-picker-options">
-          <button class="bike-choice" type="button" data-bike-style="streetfighter" aria-pressed="true" style="--bike-color:#ff6500">
-            <span class="bike-choice-name"><span class="bike-swatch" aria-hidden="true"></span>Streetfighter</span>
-            <span class="bike-choice-detail">Naked · 1390</span>
-          </button>
-          <button class="bike-choice" type="button" data-bike-style="circuit-racer" aria-pressed="false" style="--bike-color:#c9362c">
-            <span class="bike-choice-name"><span class="bike-swatch" aria-hidden="true"></span>Circuit Racer</span>
-            <span class="bike-choice-detail">Full fairing · RR</span>
-          </button>
-          <button class="bike-choice" type="button" data-bike-style="adventure-tourer" aria-pressed="false" style="--bike-color:#167d91">
-            <span class="bike-choice-name"><span class="bike-swatch" aria-hidden="true"></span>Adventure</span>
-            <span class="bike-choice-detail">Touring · ADV</span>
-          </button>
-        </div>
-      </div>
+    <div class="card card--intro" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <h1 id="welcome-title">Ready for race?</h1>
       <div class="card-footer">
-        <button class="action" id="start-button" type="button" autofocus>Start riding <span aria-hidden="true">↗</span></button>
-        <span class="card-step">WASD / arrows · Touch and drag anywhere · 360° bike view</span>
+        <button class="action" id="open-garage-button" type="button" autofocus>Let's go <span aria-hidden="true">↗</span></button>
       </div>
     </div>
+    <p class="intro-footer">Built by <span class="heart" aria-hidden="true">❤️</span> psarz</p>
   </section>
 
   <section class="screen" id="help-screen" aria-labelledby="help-title" hidden>
@@ -954,13 +1151,12 @@
       <div class="card-copy">
         <p>Use <strong>W A S D</strong> or the arrow keys to ride. On a phone, touch and drag anywhere on the ride screen: drag left/right to steer, up to accelerate, and down to brake. You can also enable tilt steering.</p>
         <p>Inline-four engine audio starts with the ride. Use the sound button to mute or unmute it.</p>
-        <p>This is a <strong>2.61 km circuit race</strong> against five rival riders. You start from the grid — wait for the lights, then complete the lap and cross the finish gantry in the lowest time you can. The standings panel tracks positions and gaps live; your best time is saved between visits.</p>
+        <p>This is a <strong>5.3 km circuit race</strong> against five rival riders. You start from the grid — wait for the lights, then complete the lap and cross the finish gantry in the lowest time you can. The standings panel tracks positions and gaps live; your best time is saved between visits.</p>
         <p>Each overhead board carries the next line of my portfolio, from career highlights to skills and contact links.</p>
-        <p>Hold forward to accelerate. Your speed limit starts at <strong>435 km/h</strong> and climbs toward <strong>500 km/h</strong> as you gain difficulty levels; acceleration and track motion rise with it. Release to coast; hold back to brake or reverse.</p>
+        <p>Hold forward to accelerate — top speed is <strong>350 km/h</strong>. Release to coast; hold back to brake or reverse.</p>
         <p>The circuit winds through tighter, linked bends. Steer to stay on the asphalt and pick your way past rivals; every 500 points, cornering pressure increases, so you'll need to balance more actively. On-road distance earns points; off-road riding drains them, and staying off track too long ends the run.</p>
         <p>A third-person crash highlight replays the fall in slow motion automatically. Skip it with the button or Escape.</p>
-        <p>Select <strong>360°</strong> to pause and inspect the motorcycle. Drag to rotate it and scroll to zoom.</p>
-        <p>Press <strong>C</strong> (or the CAM button) to cycle camera angles: cockpit, chase, side tracking, front chase and low wheel cam.</p>
+        <p>The camera directs itself: front chase at launch, side pan and drone shots in the bends, low wheel cam when battling rivals, POV cockpit at full speed.</p>
       </div>
       <div class="card-footer">
         <span class="card-step">Tip: press Escape to close this briefing</span>
@@ -971,6 +1167,11 @@
 
   <section class="screen" id="race-results-screen" aria-labelledby="race-results-title" hidden>
     <div class="card" role="dialog" aria-modal="true" aria-labelledby="race-results-title">
+      <div class="results-hero" aria-hidden="true">
+        <canvas id="results-canvas"></canvas>
+        <div class="results-hero-label" id="results-hero-label">Adventure Tourer · <strong>ADV</strong></div>
+        <div class="results-hero-map"><canvas id="results-map-canvas" width="220" height="280"></canvas></div>
+      </div>
       <p class="card-kicker">Race finished</p>
       <h2 id="race-results-title">Chequered flag</h2>
       <div class="card-copy">
@@ -982,6 +1183,11 @@
         <span class="fact">Best time <strong id="best-time">—</strong></span>
         <span class="fact">Run score <strong id="final-score">000000</strong></span>
       </div>
+      <div class="share-actions" aria-label="Share your result">
+        <button class="action secondary" id="results-share-instagram" type="button" aria-label="Share your result on Instagram">Instagram ↗</button>
+        <button class="action secondary" id="results-share-facebook" type="button" aria-label="Share your result on Facebook with the score card and portfolio link">Facebook ↗</button>
+      </div>
+      <p class="share-status" id="results-share-status" role="status" aria-live="polite"></p>
       <div class="card-footer">
         <span class="card-step">Beat your best time — the rivals get quicker every race</span>
         <button class="action" id="results-restart-button" type="button">Race again <span aria-hidden="true">↗</span></button>
@@ -990,7 +1196,7 @@
   </section>
 
   <section class="screen" id="game-over-screen" aria-labelledby="game-over-title" hidden>
-    <div class="card" role="dialog" aria-modal="true" aria-labelledby="game-over-title">
+    <div class="card card--raceover" role="dialog" aria-modal="true" aria-labelledby="game-over-title">
       <div class="raceover-hero" aria-hidden="true">
         <canvas id="raceover-canvas"></canvas>
         <div class="raceover-hero-label">Adventure Tourer · <strong>ADV</strong></div>
@@ -1020,33 +1226,29 @@
     </div>
   </section>
 
-  <section class="screen bike-viewer" id="bike-viewer" role="dialog" aria-modal="true" aria-labelledby="viewer-title" hidden>
-    <div class="viewer-topbar">
-      <div class="viewer-title">
-        <strong id="viewer-title">1390 · 360° view</strong>
-        <span>Drag to inspect the bike</span>
-      </div>
-      <button class="action secondary" id="close-bike-viewer" type="button">Back to the ride</button>
-    </div>
-    <div class="bike-picker bike-picker--viewer" role="group" aria-label="Choose your motorcycle">
-      <p class="bike-picker-label">Switch motorcycle</p>
-      <div class="bike-picker-options">
-        <button class="bike-choice" type="button" data-bike-style="streetfighter" aria-pressed="true" style="--bike-color:#ff6500">
-          <span class="bike-choice-name"><span class="bike-swatch" aria-hidden="true"></span>Streetfighter</span>
-          <span class="bike-choice-detail">Naked · 1390</span>
-        </button>
-        <button class="bike-choice" type="button" data-bike-style="circuit-racer" aria-pressed="false" style="--bike-color:#c9362c">
-          <span class="bike-choice-name"><span class="bike-swatch" aria-hidden="true"></span>Circuit Racer</span>
-          <span class="bike-choice-detail">Full fairing · RR</span>
-        </button>
-        <button class="bike-choice" type="button" data-bike-style="adventure-tourer" aria-pressed="false" style="--bike-color:#167d91">
-          <span class="bike-choice-name"><span class="bike-swatch" aria-hidden="true"></span>Adventure</span>
-          <span class="bike-choice-detail">Touring · ADV</span>
-        </button>
+  <section class="screen bike-viewer" id="bike-viewer" role="dialog" aria-label="Garage" hidden>
+    <div class="viewer-bar" id="viewer-bar">
+      <p class="bike-picker-label viewer-bar-label" id="viewer-picker-label">Choose your motorcycle</p>
+      <div class="viewer-bar-inner">
+        <button class="viewer-arrow" id="viewer-prev" type="button" aria-label="Previous motorcycle">‹</button>
+        <div class="viewer-bar-name" id="viewer-bike-name" aria-live="polite">Streetfighter · <strong>1390</strong><span class="viewer-bar-detail">Naked</span></div>
+        <button class="viewer-arrow" id="viewer-next" type="button" aria-label="Next motorcycle">›</button>
+        <button class="action viewer-bar-start" id="viewer-start-race" type="button">Start race <span aria-hidden="true">↗</span></button>
       </div>
     </div>
-    <div class="viewer-instructions">Drag to rotate · Scroll to zoom · Esc to close</div>
+    <div class="viewer-instructions">Drag to rotate · Click a bike to select · ← → switch · Scroll to zoom · Esc to close</div>
   </section>
+
+  <div class="pause-overlay" id="pause-screen" hidden>
+    <div class="pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <h2 id="pause-title">Paused</h2>
+      <p id="pause-copy">The race clock is stopped. Jump back in when you're ready.</p>
+      <div class="pause-actions">
+        <button class="action" id="resume-button" type="button">Resume</button>
+        <button class="action secondary" id="pause-restart-button" type="button">Restart race</button>
+      </div>
+    </div>
+  </div>
 
   <aside class="replay-controls" id="crash-replay" aria-label="Crash highlights replay" hidden>
     <span class="replay-label">Crash highlight · Slow-mo fall</span>
@@ -1054,6 +1256,6 @@
   </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./scripts/game.js?v=91"></script>
+  <script type="module" src="./scripts/game.js?v=173"></script>
 </body>
 </html>

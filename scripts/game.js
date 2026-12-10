@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=91';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=91';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=173';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=173';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -20,27 +20,31 @@ const portfolioLines = [
   'LINKEDIN · GITHUB · BPSB97@GMAIL.COM'
 ];
 
-const MAX_SPEED_KMH = 500;
-const START_SPEED_LIMIT_KMH = 435;
+const MAX_SPEED_KMH = 350;
+const START_SPEED_LIMIT_KMH = 350;
 const SPEED_LIMIT_STEP_KMH = 10;
 const SPEED_BURST_PER_LEVEL_KMH = 10;
-const BASE_ACCELERATION_KMH_PER_SECOND = 100;
-const ACCELERATION_STEP_KMH_PER_SECOND = 10;
+const BASE_ACCELERATION_KMH_PER_SECOND = 210;
+const ACCELERATION_STEP_KMH_PER_SECOND = 12;
 const MAX_ACCELERATION_LEVEL = 5;
+// Acceleration tapers as speed approaches the limit (like a real bike:
+// violent off the line, gentle near top speed). At 0 km/h the bike gets
+// the full rate; at the limit it gets ACCELERATION_MIN_FRACTION of it.
+const ACCELERATION_MIN_FRACTION = .22;
 const SCORE_PER_DIFFICULTY_LEVEL = 500;
 const CURVE_PRESSURE_PER_LEVEL = .1;
 const REPLAY_SLOW_MOTION_RATE = .75;
 const BEST_SCORE_STORAGE_KEY = 'bps-race-day-best-score';
-const BEST_TIME_STORAGE_KEY = 'bps-race-day-best-time';
+const BEST_TIME_STORAGE_KEY = 'bps-race-day-best-time-5.3km';
 const MOTORCYCLE_STYLE_STORAGE_KEY = 'bps-race-day-motorcycle-style';
 // Closed-loop race circuit (MotoGP-style plan): main straight with the
 // start/finish line, hairpins and S-bends. One lap = one race; crossing
 // the line after a full lap finishes the race.
-const RACE_LENGTH_KM = 2.61;
+const RACE_LENGTH_KM = 5.3;
 const NPC_COUNT = 5;
 const NPC_NAMES = ['V. Rossi', 'M. Marquez', 'J. Mir', 'F. Quartararo', 'P. Bagnaia'];
 const NPC_STYLES = ['circuitRacer', 'streetfighter', 'adventureTourer', 'circuitRacer', 'streetfighter'];
-const NPC_BASE_SPEEDS = [452, 444, 436, 428, 420]; // km/h cruise targets, pole first
+const NPC_BASE_SPEEDS = [348, 342, 336, 330, 324]; // km/h cruise targets, pole first
 const NPC_ACCELERATION = [150, 146, 142, 138, 134]; // km/h per second
 const NPC_GRID_OFFSETS = [-3.4, 3.4, -3.4, 3.4, -3.4]; // lateral, staggered rows
 const NPC_GRID_S = [-4, -4, -9.5, -9.5, -15]; // metres behind the start line
@@ -101,7 +105,10 @@ function readBestScore() {
 function readBestTime() {
   try {
     const storedTime = Number(window.localStorage.getItem(BEST_TIME_STORAGE_KEY));
-    return Number.isFinite(storedTime) && storedTime > 0 ? storedTime : null;
+    // Discard implausibly fast stored bests (e.g. set during the
+    // half-loop era): a genuine 5.3 km lap at the 350 km/h cap
+    // cannot beat ~50 s, and a stale value would block real bests.
+    return Number.isFinite(storedTime) && storedTime >= 40 ? storedTime : null;
   } catch (error) {
     return null;
   }
@@ -557,18 +564,34 @@ function beam(parent, start, end, radius, material, segments = 7) {
 }
 
 // --- Closed-loop circuit -------------------------------------------------
-// Control points shaped like a MotoGP circuit plan: long main straight
-// along the top, hairpin at the top-left, flowing right-hand side,
-// diagonal back straight and a bottom hairpin. The spline is sampled
-// once into an arc-length table; everything (movement, ribbons, barriers,
-// boards, map) reads position/heading from `trackPointAt(s)`.
+// Control points traced from the reference circuit plan (18 turns):
+// start/finish (S) on the long top straight heading right, FL further
+// along it, a tight right-hand kink (16-18) at the top-right, flowing
+// esses down the right side (5-8), a long diagonal (9-13) to a tight
+// bottom hairpin (11), then back up the left side through the
+// top-left hairpin complex (1-4) onto the straight. The spline is
+// sampled once into an arc-length table; everything (movement,
+// ribbons, barriers, boards, map) reads from `trackPointAt(s)`.
 const TRACK_CONTROL_POINTS = [
-  [-260, -190], [-120, -190], [40, -190], [200, -190], [330, -190],
-  [395, -150], [405, -60], [380, 40], [330, 120], [250, 190],
-  [150, 260], [40, 330], [-60, 400], [-150, 460], [-240, 500],
-  [-320, 470], [-360, 380], [-330, 290], [-260, 230], [-190, 160],
-  [-150, 80], [-170, -10], [-230, -80], [-290, -130], [-330, -170]
+  // Start/finish straight (S -> FL), heading +X along the top.
+  [-300, -320], [-180, -320], [-60, -320], [60, -320], [180, -320], [300, -320],
+  // Top-right kink (16-18): flick right, then drop down the right side.
+  [380, -300], [420, -250], [410, -190], [380, -140],
+  // Right-side esses (5-8) flowing down.
+  [360, -60], [385, 30], [360, 120], [330, 210],
+  // Diagonal back straight (9-13) running down-left.
+  [260, 300], [180, 380], [90, 460], [0, 540],
+  // Bottom hairpin (11) and exit.
+  [-90, 600], [-170, 610], [-230, 570], [-240, 500],
+  // Left side climbing back up (14-15 area on the plan's left edge).
+  [-260, 420], [-280, 340], [-300, 260],
+  // Top-left hairpin complex (1-4): tight loop back onto the straight.
+  [-330, 180], [-380, 110], [-400, 30], [-380, -60],
+  [-330, -130], [-300, -200], [-320, -270]
 ].map(([x, z]) => new THREE.Vector3(x, 0, z));
+// The traced plan is wider (X) than tall (Z) at unit scale; the
+// world scale below is uniform, so the 3D circuit keeps true
+// proportions. Only the minimap stretches axes (see trackMapPoint).
 
 const trackCurve = new THREE.CatmullRomCurve3(TRACK_CONTROL_POINTS, true, 'catmullrom', .5);
 const TRACK_SAMPLES = 1200;
@@ -579,6 +602,18 @@ for (let index = 1; index <= TRACK_SAMPLES; index++) {
     trackCumulative[index - 1] + trackSamples[index].distanceTo(trackSamples[index - 1])
   );
 }
+const SPLINE_LENGTH_M = trackCumulative[TRACK_SAMPLES];
+// The control-point loop is ~2.6 km of spline at unit scale, but the
+// world scrolls at true ground speed (km/h / 3.6), so the circuit is
+// scaled to a genuine 5.3 km lap: lap times stay believable (~45-50s
+// at race pace) while the background rushes past at real speed.
+// RACE_LENGTH_M must be the SCALED total: wrapTrackS, the ribbons,
+// barriers and the minimap all sample the scaled table by it.
+const TRACK_WORLD_SCALE = (RACE_LENGTH_KM * 1000) / SPLINE_LENGTH_M;
+trackSamples.forEach((point) => point.multiplyScalar(TRACK_WORLD_SCALE));
+trackCumulative.forEach((value, index) => {
+  trackCumulative[index] = value * TRACK_WORLD_SCALE;
+});
 const RACE_LENGTH_M = trackCumulative[TRACK_SAMPLES];
 
 function wrapTrackS(s) {
@@ -601,19 +636,29 @@ function trackPointAt(s) {
   const to = trackSamples[index + 1];
   const x = THREE.MathUtils.lerp(from.x, to.x, amount);
   const z = THREE.MathUtils.lerp(from.z, to.z, amount);
-  const dx = to.x - from.x;
-  const dz = to.z - from.z;
+  // Smooth the direction across neighbouring segments: the raw
+  // per-segment heading is piecewise-constant (~2.2m steps), which
+  // makes the bike yaw and the track normal snap at every sample
+  // boundary in turns — visible as jitter. Blend the segment
+  // direction with its neighbours (circular mean) for a continuous
+  // heading/normal.
+  const prev = trackSamples[(index - 1 + TRACK_SAMPLES) % TRACK_SAMPLES];
+  const next = trackSamples[(index + 2) % TRACK_SAMPLES];
+  let dx = (to.x - from.x) + (from.x - prev.x) * 0.5 + (next.x - to.x) * 0.5;
+  let dz = (to.z - from.z) + (from.z - prev.z) * 0.5 + (next.z - to.z) * 0.5;
   const length = Math.hypot(dx, dz) || 1;
+  dx /= length;
+  dz /= length;
   return {
     x,
     z,
     // The motorcycle model faces local -Z, so yaw = atan2(-dx, -dz) points
     // the nose along travel. Normal is the model's local +X (right side).
     heading: Math.atan2(-dx, -dz),
-    tangentX: dx / length,
-    tangentZ: dz / length,
-    normalX: -dz / length,
-    normalZ: dx / length
+    tangentX: dx,
+    tangentZ: dz,
+    normalX: -dz,
+    normalZ: dx
   };
 }
 
@@ -806,6 +851,9 @@ function createStartLights(scene) {
   const position = trackOffsetPosition(0, 0);
   group.position.set(position.x, 0, position.z);
   group.rotation.y = trackHeadingAt(0);
+  // Nudge the start-lights gantry 3m ahead of the finish truss
+  // so the two structures read as one start/finish line.
+  group.translateZ(-3);
   scene.add(group);
   return {
     group,
@@ -821,42 +869,282 @@ function createStartLights(scene) {
 }
 
 function createFinishGantry(scene) {
+  // Redesigned real-race finish scene: light aluminium truss with
+  // orange accent chords, a bordered FINISH banner (chequered
+  // top/bottom borders, circuit name, illuminated strip), a
+  // finish light panel that flashes green on crossing, chequered
+  // marshal posts, tyre stacks, a framed chequered line with
+  // painted FINISH text on the asphalt, and approach boards.
+  // Sits on the s=0 line, just behind the start lights.
   const group = new THREE.Group();
-  const frame = makeMaterial(0x22262a, { metalness: .4, roughness: .5 });
+  const truss = makeMaterial(0xd9dde2, { metalness: .55, roughness: .38 });
+  const trussDark = makeMaterial(0x9aa1a8, { metalness: .6, roughness: .45 });
   const accent = makeMaterial(colors.orange, { roughness: .5 });
-  box(group, [.55, 7.6, .55], [-12.6, 3.8, 0], frame);
-  box(group, [.55, 7.6, .55], [12.6, 3.8, 0], frame);
-  box(group, [26.4, .6, .6], [0, 7.5, 0], frame);
-  box(group, [26.4, 1.7, .45], [0, 6.5, 0], makeMaterial(0x14181b, { metalness: .3, roughness: .6 }));
-  box(group, [26.4, .18, .5], [0, 5.6, 0], accent);
-  const sign = new THREE.Mesh(
-    new THREE.PlaneGeometry(25.6, 1.5),
-    new THREE.MeshBasicMaterial({ map: makeSignTexture(['FINISH', 'BPS INTERNATIONAL CIRCUIT · 2.61 KM']) })
-  );
-  sign.position.set(0, 6.5, .24);
-  group.add(sign);
+  const housingDark = makeMaterial(0x14181b, { metalness: .3, roughness: .6 });
+  const span = 26.4;
+  const columnX = 12.6;
+  const topY = 8.4;
+
+  // Lattice columns: four corner chords with X-bracing.
+  [-columnX, columnX].forEach((x) => {
+    const chordOffsets = [[-.32, -.32], [.32, -.32], [-.32, .32], [.32, .32]];
+    chordOffsets.forEach(([dx, dz]) => {
+      box(group, [.16, topY, .16], [x + dx, topY / 2, dz], truss);
+    });
+    for (let y = .8; y < topY - .4; y += 1.6) {
+      box(group, [.8, .12, .12], [x, y, -.32], trussDark);
+      box(group, [.8, .12, .12], [x, y, .32], trussDark);
+      box(group, [.12, .12, .8], [x - .32, y, 0], trussDark);
+      box(group, [.12, .12, .8], [x + .32, y, 0], trussDark);
+      beam(group, [x - .32, y, -.32], [x + .32, y + 1.6, -.32], .045, trussDark, 6);
+      beam(group, [x + .32, y, -.32], [x - .32, y + 1.6, -.32], .045, trussDark, 6);
+    }
+    // Concrete footing.
+    box(group, [1.5, .5, 1.5], [x, .25, 0], makeMaterial(0x8f8c84, { roughness: .95 }));
+  });
+
+  // Lattice top beam: chords top/bottom with verticals + diagonals.
+  box(group, [span, .18, .18], [0, topY, -.35], truss);
+  box(group, [span, .18, .18], [0, topY, .35], truss);
+  box(group, [span, .18, .18], [0, topY - 1.1, -.35], truss);
+  box(group, [span, .18, .18], [0, topY - 1.1, .35], truss);
+  for (let x = -columnX; x <= columnX; x += 2.2) {
+    box(group, [.12, 1.1, .12], [x, topY - .55, -.35], trussDark);
+    box(group, [.12, 1.1, .12], [x, topY - .55, .35], trussDark);
+    beam(group, [x, topY - 1.1, -.35], [x + 2.2, topY, -.35], .04, trussDark, 6);
+  }
+
+  // Banner housing with bordered FINISH sign on both faces, both
+  // bright orange (like real sponsor gantries) so the line reads
+  // from either direction.
+  box(group, [span - .8, 2.5, .5], [0, topY - 2.5, 0], housingDark);
+  const finishTexture = makeFinishBannerTexture(true);
+  [-1, 1].forEach((side) => {
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(span - 1.6, 2.3),
+      new THREE.MeshBasicMaterial({ map: finishTexture, side: THREE.DoubleSide })
+    );
+    sign.position.set(0, topY - 2.5, side * .35);
+    if (side < 0) sign.rotation.y = Math.PI;
+    group.add(sign);
+  });
+
+  // Illuminated strip under the banner (both faces): a thin
+  // emissive bar that reads as LED lighting from down the straight.
+  const stripMaterial = new THREE.MeshStandardMaterial({
+    color: 0xfff3d6, emissive: 0xffdf9e, emissiveIntensity: 1.6, roughness: .4
+  });
+  [-1, 1].forEach((side) => {
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(span - 1.2, .14, .06), stripMaterial);
+    strip.position.set(0, topY - 3.85, side * .28);
+    group.add(strip);
+  });
+  box(group, [span - .8, .18, .52], [0, topY - 4.05, 0], accent);
+
+  // Sponsor boards on the column faces.
+  const sponsorTexture = makeSignTexture(['BPS'], { width: 256, height: 256 });
+  [-columnX, columnX].forEach((x) => {
+    [-1, 1].forEach((side) => {
+      const board = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.1, 1.1),
+        new THREE.MeshBasicMaterial({ map: sponsorTexture })
+      );
+      board.position.set(x, 3.4, side * .42);
+      if (side < 0) board.rotation.y = Math.PI;
+      group.add(board);
+    });
+  });
+
+  // Floodlight heads under the beam ends.
+  const lampHousing = makeMaterial(0x14181b, { metalness: .4, roughness: .5 });
+  const lampLens = new THREE.MeshStandardMaterial({
+    color: 0xfff6dd, emissive: 0xffedb8, emissiveIntensity: .8, roughness: .3
+  });
+  [-9, -4.5, 4.5, 9].forEach((x) => {
+    box(group, [.7, .35, .3], [x, topY - 1.35, 0], lampHousing);
+    const lens = new THREE.Mesh(new THREE.PlaneGeometry(.58, .24), lampLens);
+    lens.position.set(x, topY - 1.42, .16);
+    lens.rotation.x = .5;
+    group.add(lens);
+  });
+
+  // Finish light panel: a row of lamps on the approach face that
+  // flash green when the player crosses (setFinishLight below).
+  const panelLamps = [];
+  const panelRed = new THREE.MeshStandardMaterial({ color: 0x3a0d08, emissive: 0xff2a18, emissiveIntensity: .15, roughness: .35 });
+  const panelGreen = new THREE.MeshStandardMaterial({ color: 0x0a2e16, emissive: 0x2aff66, emissiveIntensity: 0, roughness: .35 });
+  box(group, [7.2, .9, .18], [0, topY - 4.75, .3], housingDark);
+  for (let index = 0; index < 5; index++) {
+    const x = -2.8 + index * 1.4;
+    const red = new THREE.Mesh(new THREE.SphereGeometry(.34, 16, 12), panelRed.clone());
+    red.position.set(x, topY - 4.75, .42);
+    const green = new THREE.Mesh(new THREE.SphereGeometry(.34, 16, 12), panelGreen.clone());
+    green.position.set(x, topY - 4.75, .42);
+    green.visible = false;
+    group.add(red, green);
+    panelLamps.push({ red, green });
+  }
+
   const position = trackOffsetPosition(0, 0);
   group.position.set(position.x, 0, position.z);
   group.rotation.y = trackHeadingAt(0);
   scene.add(group);
-  return group;
+
+  // Chequered marshal posts flanking the line (both sides).
+  const postTexture = makeCheckerTexture(64, 256, 4, 16);
+  [-13.8, 13.8].forEach((x) => {
+    const post = new THREE.Mesh(
+      new THREE.BoxGeometry(.5, 3.2, .5),
+      new THREE.MeshStandardMaterial({ map: postTexture, roughness: .7 })
+    );
+    post.position.set(x, 1.6, 0);
+    post.castShadow = true;
+    group.add(post);
+    box(group, [.9, .25, .9], [x, .12, 0], makeMaterial(0x8f8c84, { roughness: .95 }));
+  });
+
+  // Tyre stacks just outside the columns.
+  const tyreMaterial = makeMaterial(0x1b1d1f, { roughness: .95 });
+  const tyrePaint = makeMaterial(0xd8d5cc, { roughness: .8 });
+  [-15.2, 15.2].forEach((x) => {
+    for (let level = 0; level < 3; level++) {
+      const tyre = new THREE.Mesh(
+        new THREE.TorusGeometry(.55, .22, 10, 20),
+        level === 1 ? tyrePaint : tyreMaterial
+      );
+      tyre.rotation.x = Math.PI / 2;
+      tyre.position.set(x, .28 + level * .44, 0);
+      tyre.castShadow = true;
+      group.add(tyre);
+    }
+  });
+
+  // Timing loop: dark strip across the asphalt at the line.
+  const loop = new THREE.Mesh(
+    new THREE.PlaneGeometry(22, .5),
+    new THREE.MeshStandardMaterial({ color: 0x1c1f22, roughness: .9 })
+  );
+  loop.rotation.x = -Math.PI / 2;
+  loop.rotation.z = -trackHeadingAt(0);
+  loop.position.set(position.x, -.045, position.z);
+  loop.receiveShadow = true;
+  scene.add(loop);
+
+  // Approach boards: FINISH markers 100m and 50m before the line
+  // so the finish is visible well down the straight.
+  const approachTexture = makeSignTexture(['FINISH'], { width: 512, height: 192, background: '#ff6500', accent: '#14181b' });
+  [-100, -50].forEach((distance) => {
+    [-13.5, 13.5].forEach((offset) => {
+      const boardGroup = new THREE.Group();
+      const boardPosition = trackOffsetPosition(distance, offset);
+      boardGroup.position.set(boardPosition.x, 0, boardPosition.z);
+      boardGroup.rotation.y = trackHeadingAt(distance);
+      box(boardGroup, [.18, 2.2, .18], [-1.1, 1.1, 0], trussDark);
+      box(boardGroup, [.18, 2.2, .18], [1.1, 1.1, 0], trussDark);
+      box(boardGroup, [2.8, 1.05, .12], [0, 2.2, 0], housingDark);
+      const face = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.6, .9),
+        new THREE.MeshBasicMaterial({ map: approachTexture })
+      );
+      face.position.set(0, 2.2, -.07);
+      face.rotation.y = Math.PI;
+      boardGroup.add(face);
+      scene.add(boardGroup);
+    });
+  });
+
+  return {
+    group,
+    setFinishLight(on) {
+      panelLamps.forEach((lamp) => {
+        lamp.red.visible = !on;
+        lamp.green.visible = on;
+        lamp.green.material.emissiveIntensity = on ? 2.6 : 0;
+      });
+    }
+  };
 }
 
-function createCheckeredLine(scene, s) {
+// Bordered FINISH banner texture: chequered top/bottom borders,
+// big FINISH word, circuit name below. Approach face is bright
+// orange; the back face is dark.
+function makeFinishBannerTexture(bright) {
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 64;
+  canvas.width = 1024;
+  canvas.height = 256;
   const context = canvas.getContext('2d');
-  for (let row = 0; row < 4; row++) {
-    for (let column = 0; column < 16; column++) {
+  context.fillStyle = bright ? '#ff6500' : '#14181b';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  // Chequered borders top and bottom.
+  const cell = 32;
+  for (let column = 0; column < canvas.width / cell; column++) {
+    context.fillStyle = column % 2 ? '#14181b' : '#f4f3ef';
+    context.fillRect(column * cell, 0, cell, cell);
+    context.fillStyle = column % 2 ? '#f4f3ef' : '#14181b';
+    context.fillRect(column * cell, canvas.height - cell, cell, cell);
+  }
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillStyle = bright ? '#14181b' : '#fff8e9';
+  context.font = '900 104px Arial, sans-serif';
+  context.fillText('FINISH', canvas.width / 2, canvas.height / 2 - 18);
+  context.fillStyle = bright ? 'rgba(20,24,27,.75)' : 'rgba(255,248,233,.72)';
+  context.font = '700 40px Arial, sans-serif';
+  context.fillText('BPS INTERNATIONAL CIRCUIT · 5.3 KM', canvas.width / 2, canvas.height / 2 + 52);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+// Small chequered canvas texture (columns x rows of squares).
+function makeCheckerTexture(width, height, columns, rows) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  const cellW = width / columns;
+  const cellH = height / rows;
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < columns; column++) {
       context.fillStyle = (row + column) % 2 ? '#14181b' : '#f4f3ef';
-      context.fillRect(column * 16, row * 16, 16, 16);
+      context.fillRect(column * cellW, row * cellH, cellW, cellH);
     }
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function createCheckeredLine(scene, s) {
+  // Framed chequered finish line: white border frame around the
+  // chequer field, plus painted FINISH text on the asphalt just
+  // before the line so riders read it at speed.
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#f4f3ef';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  const innerX = 16;
+  const innerY = 16;
+  const innerW = canvas.width - innerX * 2;
+  const innerH = canvas.height - innerY * 2;
+  const columns = 16;
+  const rows = 3;
+  const cellW = innerW / columns;
+  const cellH = innerH / rows;
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < columns; column++) {
+      context.fillStyle = (row + column) % 2 ? '#14181b' : '#f4f3ef';
+      context.fillRect(innerX + column * cellW, innerY + row * cellH, cellW, cellH);
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
   const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(22, 2.2),
+    new THREE.PlaneGeometry(22, 3),
     new THREE.MeshStandardMaterial({ map: texture, roughness: .85 })
   );
   mesh.rotation.x = -Math.PI / 2;
@@ -865,6 +1153,36 @@ function createCheckeredLine(scene, s) {
   mesh.rotation.z = -trackHeadingAt(s);
   mesh.receiveShadow = true;
   scene.add(mesh);
+
+  // Painted FINISH text 12m before the line, readable to riders.
+  const textCanvas = document.createElement('canvas');
+  textCanvas.width = 1024;
+  textCanvas.height = 256;
+  const textContext = textCanvas.getContext('2d');
+  textContext.clearRect(0, 0, textCanvas.width, textCanvas.height);
+  textContext.fillStyle = 'rgba(244,243,239,.92)';
+  textContext.font = '900 170px Arial, sans-serif';
+  textContext.textAlign = 'center';
+  textContext.textBaseline = 'middle';
+  textContext.fillText('FINISH', textCanvas.width / 2, textCanvas.height / 2);
+  const textTexture = new THREE.CanvasTexture(textCanvas);
+  textTexture.colorSpace = THREE.SRGBColorSpace;
+  textTexture.anisotropy = 4;
+  // Bake the flat orientation into the geometry, then yaw only:
+  // Euler rotation.x + rotation.z mirrored the text for riders.
+  // With the baked rotation the texture top points along local
+  // -Z, and yaw = heading puts that along travel, so approaching
+  // riders read FINISH upright.
+  const textGeometry = new THREE.PlaneGeometry(16, 4);
+  textGeometry.rotateX(-Math.PI / 2);
+  const textMesh = new THREE.Mesh(
+    textGeometry,
+    new THREE.MeshBasicMaterial({ map: textTexture, transparent: true, opacity: .9 })
+  );
+  const textPosition = trackOffsetPosition(s - 12, 0);
+  textMesh.position.set(textPosition.x, -.015, textPosition.z);
+  textMesh.rotation.y = trackHeadingAt(s - 12);
+  scene.add(textMesh);
   return mesh;
 }
 
@@ -1103,6 +1421,7 @@ function createAvatar(scene, styleId = 'streetfighter', existingGroup = null) {
   const motorcycle = MotorcycleFactory.create(group, styleId);
   const bike = motorcycle.root;
   // On-track cockpit: no rider at all — just the motorcycle, bars and dash.
+  // (External shots bring the rider back via setCameraMode.)
   motorcycle.rider.visible = false;
   motorcycle.head.visible = false;
   motorcycle.firstPersonHands.visible = false;
@@ -1209,7 +1528,7 @@ function createWorld(scene) {
   // Closed-loop circuit: textured grass covers the whole loop footprint.
   const grassTexture = makeGrassTexture();
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(1100, 1100),
+    new THREE.PlaneGeometry(2200, 2200),
     new THREE.MeshStandardMaterial({ map: grassTexture, roughness: 1 })
   );
   ground.rotation.x = -Math.PI / 2;
@@ -1289,9 +1608,11 @@ function createWorld(scene) {
     createTrackRibbon(scene, .9, offset, curbMaterial, -.006);
   });
 
-  // Race infrastructure: start/finish gantry (one line on the loop),
-  // grid slots, chequered line, pit complex and continuous barriers.
+  // Race infrastructure: start lights gantry + finish gantry on
+  // the same s=0 line (start lights just ahead of the finish
+  // truss), grid slots, chequered line, pit complex and barriers.
   const startLights = createStartLights(scene);
+  const finishGantry = createFinishGantry(scene);
   createCheckeredLine(scene, 0);
   createGridSlots(scene);
   createPitComplex(scene);
@@ -1315,14 +1636,34 @@ function createWorld(scene) {
   );
   const ridgePalette = [0xb0a99a, 0xc0b8a8, 0x9a9587].map((color) => new THREE.Color(color));
   const instance = new THREE.Object3D();
+  // The circuit folds back on itself, so a ridge placed 110-150m
+  // from one straight can land right on another part of the track.
+  // Check each ridge against the nearest centreline point and
+  // shrink/hide any that intrude on the circuit (asphalt half-width
+  // 11m + barrier margin; ridge footprint radius ~scale.x).
+  const ridgeClearanceM = 26;
   for (let row = 0; row < ridgeRows; row++) {
     const s = row * ridgePeriod;
     for (let column = 0; column < ridgeColumns; column++) {
       const index = row * ridgeColumns + column;
       const position = trackOffsetPosition(s, ridgeOffsets[column]);
-      instance.position.set(position.x, 7 + (column % 3) * 2, position.z);
+      const scaleX = 24 + (column % 3) * 6;
+      const scaleY = 13 + (column % 4) * 3;
+      const nearestS = nearestTrackS(position.x, position.z);
+      const nearestPoint = trackPointAt(nearestS);
+      const nearestDistance = Math.hypot(nearestPoint.x - position.x, nearestPoint.z - position.z);
+      const intrusion = nearestDistance - ridgeClearanceM;
+      if (intrusion <= 0) {
+        // On (or under) the track: hide the instance entirely.
+        instance.position.set(position.x, -60, position.z);
+        instance.scale.set(0.001, 0.001, 0.001);
+      } else {
+        // Shrink so the footprint edge stays clear of the circuit.
+        const fit = Math.min(1, intrusion / scaleX);
+        instance.position.set(position.x, 7 + (column % 3) * 2, position.z);
+        instance.scale.set(scaleX * fit, scaleY * fit, 12 * fit);
+      }
       instance.rotation.set(0, trackHeadingAt(s), 0);
-      instance.scale.set(24 + (column % 3) * 6, 13 + (column % 4) * 3, 12);
       instance.updateMatrix();
       ridges.setMatrixAt(index, instance.matrix);
       ridges.setColorAt(index, ridgePalette[(row + column) % ridgePalette.length]);
@@ -1332,7 +1673,7 @@ function createWorld(scene) {
   ridges.instanceColor.needsUpdate = true;
   scene.add(ridges);
 
-  return { startLights, barriers };
+  return { startLights, barriers, finishGantry };
 }
 
 // Visible viewport size: visualViewport tracks mobile URL-bar collapse,
@@ -1368,7 +1709,7 @@ export function createPortfolioGame() {
   } catch (error) {
     console.error('Unable to initialize the portfolio game renderer.', error);
     document.querySelector('#welcome-title').textContent = 'This browser cannot start the race.';
-    document.querySelector('#start-button').disabled = true;
+    document.querySelector('#open-garage-button').disabled = true;
     return;
   }
 
@@ -1417,7 +1758,7 @@ export function createPortfolioGame() {
   // The light follows the rider around the loop so shadows stay crisp
   // everywhere (updated per frame in animate()).
 
-  const { startLights, barriers } = createWorld(scene);
+  const { startLights, barriers, finishGantry } = createWorld(scene);
 
   let selectedMotorcycleStyle = readMotorcycleStyle();
   let motorcyclePhysics = null;
@@ -1500,13 +1841,64 @@ export function createPortfolioGame() {
   viewerPlatform.position.set(0, -.08, 0);
   viewerPlatform.receiveShadow = true;
   bikeViewerScene.add(viewerPlatform);
-  const viewerAvatar = createAvatar(bikeViewerScene, selectedMotorcycleStyle.id);
-  viewerAvatar.group.position.set(0, 0, 0);
-  // 360° viewer shows the motorcycle on its own — no rider.
-  viewerAvatar.body.visible = false;
-  viewerAvatar.head.visible = false;
-  viewerAvatar.bike.getObjectByName('firstPersonHands').visible = false;
+  // Showroom row: all three motorcycles parked side by side. The
+  // spotlighted bike is fully lit; the others are dimmed to ghosts.
+  // Arrow keys (or the ‹ › buttons / swipe) move the spotlight.
+  const VIEWER_BIKE_SPACING = 3.1;
+  const viewerAvatars = MOTORCYCLE_STYLES.map((style, index) => {
+    const avatarModel = createAvatar(bikeViewerScene, style.id);
+    avatarModel.group.position.set((index - 1) * VIEWER_BIKE_SPACING, 0, 0);
+    avatarModel.group.rotation.y = Math.PI / 2 + .38;
+    // 360° viewer shows the motorcycles on their own — no rider.
+    avatarModel.body.visible = false;
+    avatarModel.head.visible = false;
+    avatarModel.bike.getObjectByName('firstPersonHands').visible = false;
+    const { context, texture } = avatarModel.numberPlate;
+    context.fillStyle = '#171a1c';
+    context.fillRect(0, 0, 256, 128);
+    context.fillStyle = `#${style.primary.toString(16).padStart(6, '0')}`;
+    context.fillRect(0, 0, 256, 12);
+    context.fillStyle = '#ffffff';
+    context.font = `900 ${style.number.length > 3 ? 62 : 76}px system-ui, sans-serif`;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(style.number, 128, 74);
+    texture.needsUpdate = true;
+    const materials = new Set();
+    avatarModel.bike.traverse((object) => {
+      if (object.isMesh && object.material) materials.add(object.material);
+    });
+    return { style, avatar: avatarModel, materials: [...materials], dim: 1 };
+  });
+  const viewerAvatar = viewerAvatars[0].avatar;
   let viewerBike = viewerAvatar.bike;
+  let viewerSpotlightIndex = Math.max(
+    0,
+    MOTORCYCLE_STYLES.findIndex((style) => style.id === selectedMotorcycleStyle.id)
+  );
+  let viewerSpotlightX = (viewerSpotlightIndex - 1) * VIEWER_BIKE_SPACING;
+
+  function setViewerSpotlight(index, announce = false) {
+    const wrapped = ((index % MOTORCYCLE_STYLES.length) + MOTORCYCLE_STYLES.length) % MOTORCYCLE_STYLES.length;
+    viewerSpotlightIndex = wrapped;
+    viewerSpotlightX = (wrapped - 1) * VIEWER_BIKE_SPACING;
+    const style = MOTORCYCLE_STYLES[wrapped];
+    if (style.id !== selectedMotorcycleStyle.id) applyMotorcycleStyle(style, announce);
+  }
+
+  function updateViewerShowroom(delta) {
+    viewerAvatars.forEach((entry, index) => {
+      const target = index === viewerSpotlightIndex ? 1 : 0.16;
+      entry.dim = THREE.MathUtils.damp(entry.dim, target, 6, delta);
+      entry.materials.forEach((material) => {
+        material.transparent = entry.dim < 0.999;
+        material.opacity = entry.dim;
+        material.depthWrite = entry.dim > 0.5;
+      });
+      entry.avatar.group.visible = entry.dim > 0.02;
+    });
+    viewerPlatform.position.x = THREE.MathUtils.damp(viewerPlatform.position.x, viewerSpotlightX, 6, delta);
+  }
   const bikeViewerCamera = new THREE.PerspectiveCamera(43, initialViewport.width / initialViewport.height, .1, 40);
 
   // Race-over hero showcase: the Adventure Tourer on a turntable over a
@@ -1576,6 +1968,108 @@ export function createPortfolioGame() {
   raceoverAvatar.head.visible = false;
   raceoverAvatar.bike.getObjectByName('firstPersonHands').visible = false;
   const raceoverHeroLabel = document.querySelector('.raceover-hero-label');
+  const resultsCanvas = document.querySelector('#results-canvas');
+  const resultsHeroLabel = document.querySelector('#results-hero-label');
+  let resultsRenderer = null;
+  let resultsAvatar = null;
+  let resultsYaw = 0;
+  if (resultsCanvas) {
+    try {
+      resultsRenderer = new THREE.WebGLRenderer({ canvas: resultsCanvas, antialias: true, alpha: true });
+      resultsRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      resultsRenderer.outputColorSpace = THREE.SRGBColorSpace;
+      resultsRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+      resultsRenderer.toneMappingExposure = 1.12;
+    } catch (error) {
+      console.error('Results hero renderer unavailable.', error);
+    }
+  }
+  const resultsScene = new THREE.Scene();
+  resultsScene.environment = environmentTexture;
+  resultsScene.environmentIntensity = 0.9;
+  resultsScene.add(new THREE.HemisphereLight(0xf4f0e5, 0x635b4d, 1.1));
+  const resultsKeyLight = new THREE.DirectionalLight(0xffedcf, 2.2);
+  resultsKeyLight.position.set(3, 5, 4);
+  resultsScene.add(resultsKeyLight);
+  const resultsRimLight = new THREE.DirectionalLight(0xbcd8ff, 1.1);
+  resultsRimLight.position.set(-4, 3, -3);
+  resultsScene.add(resultsRimLight);
+  const resultsGrass = new THREE.Mesh(
+    new THREE.PlaneGeometry(30, 18),
+    new THREE.MeshStandardMaterial({ map: makeGrassTexture(), roughness: 1 })
+  );
+  resultsGrass.rotation.x = -Math.PI / 2;
+  resultsGrass.position.y = -0.16;
+  resultsScene.add(resultsGrass);
+  const resultsAsphalt = new THREE.Mesh(
+    new THREE.PlaneGeometry(30, 5.2),
+    new THREE.MeshStandardMaterial({ color: 0x3a3f44, roughness: .95 })
+  );
+  resultsAsphalt.rotation.x = -Math.PI / 2;
+  resultsAsphalt.position.y = -0.065;
+  resultsScene.add(resultsAsphalt);
+  [-2.45, 2.45].forEach((z) => {
+    const line = new THREE.Mesh(
+      new THREE.PlaneGeometry(30, .18),
+      new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: .8 })
+    );
+    line.rotation.x = -Math.PI / 2;
+    line.position.set(0, -0.06, z);
+    resultsScene.add(line);
+  });
+  const resultsKerb = new THREE.Mesh(
+    new THREE.BoxGeometry(30, .12, .5),
+    new THREE.MeshStandardMaterial({ color: 0xc9362c, roughness: .8 })
+  );
+  resultsKerb.position.set(0, -0.02, -2.85);
+  resultsScene.add(resultsKerb);
+  for (let i = 0; i < 7; i++) {
+    const rail = new THREE.Mesh(
+      new THREE.BoxGeometry(3.6, .28, .08),
+      makeMaterial(0x9aa0a3, { metalness: .6, roughness: .45 })
+    );
+    rail.position.set(-12.6 + i * 4.2, .72, -4.6);
+    resultsScene.add(rail);
+    const post = new THREE.Mesh(
+      new THREE.BoxGeometry(.16, .85, .16),
+      makeMaterial(0x6b7073, { metalness: .5, roughness: .5 })
+    );
+    post.position.set(-12.6 + i * 4.2, .42, -4.6);
+    resultsScene.add(post);
+  }
+  resultsAvatar = createAvatar(resultsScene, 'adventureTourer');
+  resultsAvatar.group.position.set(0, 0, 0);
+  resultsAvatar.body.visible = false;
+  resultsAvatar.head.visible = false;
+  resultsAvatar.bike.getObjectByName('firstPersonHands').visible = false;
+  const resultsCamera = new THREE.PerspectiveCamera(38, 2.4, .1, 60);
+  resultsCamera.position.set(3.6, 1.6, 4.8);
+  resultsCamera.lookAt(0, .85, 0);
+  function showRandomResultsBike() {
+    const style = MOTORCYCLE_STYLES[Math.floor(Math.random() * MOTORCYCLE_STYLES.length)];
+    replaceMotorcycle(resultsAvatar, style.id);
+    resultsAvatar.body.visible = false;
+    resultsAvatar.head.visible = false;
+    resultsAvatar.bike.getObjectByName('firstPersonHands').visible = false;
+    if (resultsHeroLabel) {
+      resultsHeroLabel.innerHTML = `${style.name} · <strong>${style.model}</strong>`;
+    }
+  }
+  function renderResultsHero(delta) {
+    if (!resultsRenderer || raceResultsScreen.hidden) return;
+    resultsYaw += delta * .35;
+    resultsAvatar.group.rotation.y = resultsYaw;
+    const width = resultsCanvas.clientWidth || 520;
+    const height = resultsCanvas.clientHeight || 190;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (resultsCanvas.width !== Math.round(width * dpr) || resultsCanvas.height !== Math.round(height * dpr)) {
+      resultsRenderer.setPixelRatio(dpr);
+      resultsRenderer.setSize(width, height, false);
+    }
+    resultsCamera.aspect = width / height;
+    resultsCamera.updateProjectionMatrix();
+    resultsRenderer.render(resultsScene, resultsCamera);
+  }
   function showRandomRaceoverBike() {
     const style = MOTORCYCLE_STYLES[Math.floor(Math.random() * MOTORCYCLE_STYLES.length)];
     replaceMotorcycle(raceoverAvatar, style.id);
@@ -1587,8 +2081,8 @@ export function createPortfolioGame() {
     }
   }
   const raceoverCamera = new THREE.PerspectiveCamera(38, 2.4, .1, 60);
-  raceoverCamera.position.set(2.9, 1.3, 3.9);
-  raceoverCamera.lookAt(0, .8, 0);
+  raceoverCamera.position.set(3.6, 1.6, 4.8);
+  raceoverCamera.lookAt(0, .85, 0);
   let raceoverYaw = 0;
 
   function renderRaceoverHero(delta) {
@@ -1621,10 +2115,14 @@ export function createPortfolioGame() {
   const replayLookTarget = new THREE.Vector3();
   let bikeViewerYaw = Math.PI / 2 + .38;
   let bikeViewerPitch = .2;
-  let bikeViewerDistance = 4.4;
+  let bikeViewerDistance = 5.2;
   let bikeViewerPointer = null;
   let bikeViewerOpen = false;
   let lateralOffset = 0;
+  // Lateral velocity (m/s, + = right of travel). Steering accelerates
+  // it, cornering pushes it outward; it is damped so the bike needs
+  // active counter-steering in bends instead of following the spline.
+  let lateralVelocity = 0;
   let vehicleSpeedKmh = 0;
   let raceScore = 0;
   let difficultyLevel = 0;
@@ -1646,6 +2144,9 @@ export function createPortfolioGame() {
   let nextBoardNumber = 0;
   let started = false;
   let paused = true;
+  let pauseOverlayOpen = false;
+  let physicsReady = false;
+  let falseStartShown = false;
   // Race state machine: 'grid' (countdown) -> 'racing' -> 'finished'.
   let racePhase = 'grid';
   let raceClock = 0;
@@ -1654,6 +2155,19 @@ export function createPortfolioGame() {
   let playerFinishTime = null;
   let bestRaceTime = readBestTime();
   let raceResultsShown = false;
+  // Seconds between crossing the line and the results card, so
+  // the finish-line drone shot gets its moment first.
+  const RESULTS_DELAY_SECONDS = 5;
+  let resultsReadyAt = null;
+  // Slow-motion finish (5s): timescale eases in over the final
+  // 60m, holds at FINISH_SLOWMO_SCALE while the bike crosses
+  // the line and brakes to a stop, then the results card
+  // appears at RESULTS_DELAY_SECONDS. Real-time delta is scaled
+  // for world updates; raceClock keeps real time.
+  const FINISH_SLOWMO_SCALE = .2;
+  const FINISH_SLOWMO_START_M = 60;
+  let finishSlowmo = false;
+  let finishSlowmoBlend = 0;
   let engineSound = null;
   let engineSoundEnabled = true;
   let toastTimeout;
@@ -1664,9 +2178,7 @@ export function createPortfolioGame() {
   const crashReplayControls = document.querySelector('#crash-replay');
   const skipReplayButton = document.querySelector('#skip-replay');
   const bikeViewerScreen = document.querySelector('#bike-viewer');
-  const bikeViewerTitle = document.querySelector('#viewer-title');
   const helpButton = document.querySelector('#help-button');
-  const bikeViewerButton = document.querySelector('#bike-viewer-button');
   const engineSoundToggle = document.querySelector('#engine-audio-toggle');
   const toast = document.querySelector('#toast');
   const speedValue = document.querySelector('#speed-value');
@@ -1680,6 +2192,18 @@ export function createPortfolioGame() {
   const raceTimerValue = document.querySelector('#race-timer');
   const raceBestValue = document.querySelector('#race-best');
   const countdownValue = document.querySelector('#countdown');
+  const finishVignette = document.querySelector('#finish-vignette');
+  const launchPrompt = document.querySelector('#launch-prompt');
+  const pauseScreen = document.querySelector('#pause-screen');
+  const pauseCopy = document.querySelector('#pause-copy');
+  const resumeButton = document.querySelector('#resume-button');
+  const pauseRestartButton = document.querySelector('#pause-restart-button');
+  const startButton = document.querySelector('#open-garage-button');
+  const openGarageButton = document.querySelector('#open-garage-button');
+  const viewerStartRaceButton = document.querySelector('#viewer-start-race');
+  const viewerBikeName = document.querySelector('#viewer-bike-name');
+  const viewerPrevButton = document.querySelector('#viewer-prev');
+  const viewerNextButton = document.querySelector('#viewer-next');
   const raceResultsScreen = document.querySelector('#race-results-screen');
   const raceResultsSummary = document.querySelector('#race-results-summary');
   const raceResultsList = document.querySelector('#race-results-list');
@@ -1693,6 +2217,18 @@ export function createPortfolioGame() {
   const shareInstagramButton = document.querySelector('#share-instagram');
   const shareFacebookButton = document.querySelector('#share-facebook');
   const shareStatus = document.querySelector('#share-status');
+  const resultsShareInstagramButton = document.querySelector('#results-share-instagram');
+  const resultsShareFacebookButton = document.querySelector('#results-share-facebook');
+  const resultsShareStatus = document.querySelector('#results-share-status');
+  // Share feedback goes to whichever end-of-race card is visible
+  // (crash card or Chequered Flag results card).
+  function setShareStatus(message) {
+    if (raceResultsScreen && !raceResultsScreen.hidden && resultsShareStatus) {
+      resultsShareStatus.textContent = message;
+    } else if (shareStatus) {
+      shareStatus.textContent = message;
+    }
+  }
   const gyroToggle = document.querySelector('#gyro-toggle');
   const touchStick = document.querySelector('#touch-stick');
   const gameCanvas = document.querySelector('#game-canvas');
@@ -1731,7 +2267,7 @@ export function createPortfolioGame() {
   const REPLAY_CAMERA_FOV = 58;
   // Full-circuit map: the whole loop centreline, uniformly scaled to fit
   // the panel (true plan shape). Precomputed once from the spline.
-  const TRACK_MAP_SAMPLES = 240;
+  const TRACK_MAP_SAMPLES = 480;
   const trackMapPoints = Array.from({ length: TRACK_MAP_SAMPLES }, (_, index) => {
     const point = trackPointAt(index / TRACK_MAP_SAMPLES * RACE_LENGTH_M);
     return { x: point.x, z: point.z };
@@ -1745,6 +2281,10 @@ export function createPortfolioGame() {
   // thick dark ribbon, yellow grandstand blocks, ACCESS points and a
   // chequered finish strip.
   function trackMapPoint(x, z) {
+    // North-up plan projection: uniform scale, centred, with -Z at
+    // the top so the start straight (z=-320) sits at the top of the
+    // panel exactly as on the reference plan. (The previous Y-flip
+    // put the straight at the bottom and read as a sliver.)
     const scale = Math.min(
       (TRACK_MAP_WIDTH - 24) / (trackMapMaxX - trackMapMinX),
       (TRACK_MAP_HEIGHT - 24) / (trackMapMaxZ - trackMapMinZ)
@@ -1753,15 +2293,15 @@ export function createPortfolioGame() {
     const usedHeight = (trackMapMaxZ - trackMapMinZ) * scale;
     return {
       x: (TRACK_MAP_WIDTH - usedWidth) / 2 + (x - trackMapMinX) * scale,
-      y: (TRACK_MAP_HEIGHT + usedHeight) / 2 - (z - trackMapMinZ) * scale
+      y: (TRACK_MAP_HEIGHT - usedHeight) / 2 + (z - trackMapMinZ) * scale
     };
   }
 
-  function traceTrackMapPath(points) {
-    trackMapContext.beginPath();
+  function traceTrackMapPath(points, context = trackMapContext) {
+    context.beginPath();
     points.forEach((point, index) => {
-      if (index === 0) trackMapContext.moveTo(point.x, point.y);
-      else trackMapContext.lineTo(point.x, point.y);
+      if (index === 0) context.moveTo(point.x, point.y);
+      else context.lineTo(point.x, point.y);
     });
   }
 
@@ -1784,12 +2324,21 @@ export function createPortfolioGame() {
     context.fillText(label, point.x + labelSide * (length / 2 + 5), point.y);
   }
 
-  function drawTrackMap() {
-    sizeTrackMapCanvas();
+  // Static circuit-plan layer, rendered once to an offscreen canvas.
+  // Per frame we only blit it and draw the dynamic bits (progress
+  // tint + dots) — redrawing the whole plan every frame was a
+  // measurable stall source.
+  const trackMapStaticCanvas = document.createElement('canvas');
+  trackMapStaticCanvas.width = TRACK_MAP_WIDTH;
+  trackMapStaticCanvas.height = TRACK_MAP_HEIGHT;
+  let trackMapStaticReady = false;
+  let trackMapDrawTimer = 0;
+
+  function renderTrackMapStatic() {
     const width = TRACK_MAP_WIDTH;
     const height = TRACK_MAP_HEIGHT;
     const points = trackMapPoints.map((point) => trackMapPoint(point.x, point.z));
-    const context = trackMapContext;
+    const context = trackMapStaticCanvas.getContext('2d');
     const atDistance = (distance) => points[Math.round(distance / RACE_LENGTH_M * TRACK_MAP_SAMPLES)];
 
     context.fillStyle = '#ffffff';
@@ -1805,13 +2354,15 @@ export function createPortfolioGame() {
       drawTrackMapStand(context, { x: point.x + side * 16, y: point.y }, angle, length, label, side);
     };
     drawTrackMapStand(context, { x: finishPoint.x + 30, y: finishPoint.y + 2 }, 0, 30, 'MAIN', 1);
-    standAt(120, -1, 0, 22, 'A');
-    standAt(520, 1, .3, 20, 'B');
-    standAt(920, -1, -.3, 20, 'C');
-    standAt(1320, 1, .2, 18, 'D');
-    standAt(1720, -1, -.2, 20, 'E');
-    standAt(2080, 1, .3, 20, 'F');
-    standAt(2300, -1, -.15, 18, 'G');
+    // Spread by lap fraction so the stands cover the whole
+    // 5.3 km circuit instead of clustering on the first half.
+    standAt(RACE_LENGTH_M * .04, -1, 0, 22, 'A');
+    standAt(RACE_LENGTH_M * .18, 1, .3, 20, 'B');
+    standAt(RACE_LENGTH_M * .34, -1, -.3, 20, 'C');
+    standAt(RACE_LENGTH_M * .50, 1, .2, 18, 'D');
+    standAt(RACE_LENGTH_M * .66, -1, -.2, 20, 'E');
+    standAt(RACE_LENGTH_M * .80, 1, .3, 20, 'F');
+    standAt(RACE_LENGTH_M * .92, -1, -.15, 18, 'G');
 
     // ACCESS points with leader lines.
     context.font = '800 8px Arial, sans-serif';
@@ -1838,20 +2389,10 @@ export function createPortfolioGame() {
     });
 
     // Track ribbon: thick dark stroke on white.
-    traceTrackMapPath(points);
+    traceTrackMapPath(points, context);
     context.lineWidth = 9;
     context.strokeStyle = '#2b2f33';
     context.stroke();
-
-    // Completed portion tinted orange.
-    const playerProgress = THREE.MathUtils.clamp(playerS, 0, RACE_LENGTH_M);
-    const playerIndex = Math.floor(playerProgress / RACE_LENGTH_M * TRACK_MAP_SAMPLES);
-    if (playerIndex > 0) {
-      traceTrackMapPath(points.slice(0, playerIndex + 1));
-      context.lineWidth = 9;
-      context.strokeStyle = 'rgba(255, 101, 0, .35)';
-      context.stroke();
-    }
 
     // Chequered finish strip across the ribbon.
     context.save();
@@ -1864,8 +2405,20 @@ export function createPortfolioGame() {
     }
     context.restore();
 
-    // Direction arrows pointing up-track.
-    [600, 1200, 1800].forEach((distance) => {
+    // Sector markers like the reference plan: S/FL at the start
+    // line, i1/i2/i3 ticks at the sector boundaries.
+    context.font = '800 8px Arial, sans-serif';
+    context.textBaseline = 'middle';
+    context.fillStyle = '#14181b';
+    context.textAlign = 'left';
+    context.fillText('S/FL', finishPoint.x + 12, finishPoint.y - 8);
+    [[RACE_LENGTH_M * .33, 'i1'], [RACE_LENGTH_M * .66, 'i2'], [RACE_LENGTH_M * .92, 'i3']].forEach(([distance, label]) => {
+      const point = atDistance(distance);
+      context.fillText(label, point.x + 8, point.y - 7);
+    });
+
+    // Direction arrows pointing up-track (by lap fraction).
+    [RACE_LENGTH_M * .15, RACE_LENGTH_M * .38, RACE_LENGTH_M * .62, RACE_LENGTH_M * .85].forEach((distance) => {
       const point = atDistance(distance);
       context.beginPath();
       context.moveTo(point.x, point.y - 4);
@@ -1875,6 +2428,36 @@ export function createPortfolioGame() {
       context.fillStyle = 'rgba(255, 255, 255, .9)';
       context.fill();
     });
+    trackMapStaticReady = true;
+  }
+
+  function drawTrackMap(delta = 0) {
+    // ~15 Hz is plenty for a minimap and keeps the main thread free.
+    trackMapDrawTimer -= delta;
+    if (trackMapDrawTimer > 0) return;
+    trackMapDrawTimer = 1 / 15;
+    // Always re-render the static layer from the live spline on
+    // the first draw after load (flag starts false), so a rebuilt
+    // circuit can never show a stale cached plan.
+    if (!trackMapStaticReady) renderTrackMapStatic();
+    sizeTrackMapCanvas();
+    const width = TRACK_MAP_WIDTH;
+    const height = TRACK_MAP_HEIGHT;
+    const points = trackMapPoints.map((point) => trackMapPoint(point.x, point.z));
+    const context = trackMapContext;
+
+    context.clearRect(0, 0, width, height);
+    context.drawImage(trackMapStaticCanvas, 0, 0, width, height);
+
+    // Completed portion tinted orange.
+    const playerProgress = THREE.MathUtils.clamp(playerS, 0, RACE_LENGTH_M);
+    const playerIndex = Math.floor(playerProgress / RACE_LENGTH_M * TRACK_MAP_SAMPLES);
+    if (playerIndex > 0) {
+      traceTrackMapPath(points.slice(0, playerIndex + 1));
+      context.lineWidth = 9;
+      context.strokeStyle = 'rgba(255, 101, 0, .35)';
+      context.stroke();
+    }
 
     // Rival dots.
     npcRacers.forEach((racer) => {
@@ -1904,8 +2487,14 @@ export function createPortfolioGame() {
   }
 
   function getAccelerationKmhPerSecond() {
-    return BASE_ACCELERATION_KMH_PER_SECOND
+    const base = BASE_ACCELERATION_KMH_PER_SECOND
       + Math.min(difficultyLevel, MAX_ACCELERATION_LEVEL) * ACCELERATION_STEP_KMH_PER_SECOND;
+    const speedFraction = THREE.MathUtils.clamp(
+      Math.abs(vehicleSpeedKmh) / Math.max(getSpeedLimitKmh(), 1),
+      0,
+      1
+    );
+    return base * (1 - speedFraction * (1 - ACCELERATION_MIN_FRACTION));
   }
 
   function replaceMotorcycle(avatarModel, styleId) {
@@ -1937,10 +2526,14 @@ export function createPortfolioGame() {
   function applyMotorcycleStyle(style, announce = false) {
     selectedMotorcycleStyle = style;
     replaceMotorcycle(avatar, style.id);
-    replaceMotorcycle(viewerAvatar, style.id);
-    viewerBike = viewerAvatar.bike;
+    viewerSpotlightIndex = Math.max(
+      0,
+      MOTORCYCLE_STYLES.findIndex((candidate) => candidate.id === style.id)
+    );
+    viewerSpotlightX = (viewerSpotlightIndex - 1) * VIEWER_BIKE_SPACING;
+    viewerBike = viewerAvatars[viewerSpotlightIndex].avatar.bike;
 
-    [avatar, viewerAvatar].forEach((avatarModel) => {
+    [avatar].forEach((avatarModel) => {
       const { context, texture } = avatarModel.numberPlate;
       context.fillStyle = '#171a1c';
       context.fillRect(0, 0, 256, 128);
@@ -1954,10 +2547,9 @@ export function createPortfolioGame() {
       texture.needsUpdate = true;
     });
 
-    bikeViewerTitle.textContent = `${style.model} · 360° view`;
-    document.querySelectorAll('[data-bike-style]').forEach((button) => {
-      button.setAttribute('aria-pressed', String(button.dataset.bikeStyle === style.id));
-    });
+    if (viewerBikeName) {
+      viewerBikeName.innerHTML = `${style.name} · <strong>${style.model}</strong><span class="viewer-bar-detail">${style.bodywork === 'race' ? 'Full fairing' : style.bodywork === 'adventure' ? 'Touring' : 'Naked'}</span>`;
+    }
     setDashboardSpeed(avatar.motorcycle, Number(speedValue.textContent), getSpeedLimitKmh());
     try {
       window.localStorage.setItem(MOTORCYCLE_STYLE_STORAGE_KEY, style.id);
@@ -1987,13 +2579,28 @@ export function createPortfolioGame() {
     });
   }
 
-  [welcome, helpScreen, gameOverScreen, bikeViewerScreen].forEach(keepDialogFocus);
+  [welcome, helpScreen, gameOverScreen, bikeViewerScreen, raceResultsScreen, pauseScreen].forEach(keepDialogFocus);
 
+  let toastQueue = [];
+  let toastShowing = false;
   function showToast(message) {
+    // Queue instead of clobbering: rapid events (difficulty up,
+    // off-track, finish) each get their moment instead of the
+    // last one overwriting the rest mid-read.
+    if (toastShowing) {
+      if (!toastQueue.includes(message)) toastQueue.push(message);
+      return;
+    }
+    toastShowing = true;
     toast.textContent = message;
     toast.classList.add('is-visible');
     clearTimeout(toastTimeout);
-    toastTimeout = setTimeout(() => toast.classList.remove('is-visible'), 2200);
+    toastTimeout = setTimeout(() => {
+      toast.classList.remove('is-visible');
+      toastShowing = false;
+      const next = toastQueue.shift();
+      if (next) showToast(next);
+    }, 2200);
   }
 
   function clearTouchInput(pointerId = null) {
@@ -2009,7 +2616,7 @@ export function createPortfolioGame() {
 
   function updateTouchInput(event) {
     if (event.pointerId !== touchPointerId || !touchOrigin) return;
-    const radius = 72;
+    const radius = 88;
     const deadZone = .12;
     const deltaX = event.clientX - touchOrigin.x;
     const deltaY = event.clientY - touchOrigin.y;
@@ -2021,8 +2628,8 @@ export function createPortfolioGame() {
     };
     touchMoveX = normalizeAxis(deltaX);
     touchMoveZ = normalizeAxis(deltaY);
-    touchStick.style.setProperty('--touch-x', `${THREE.MathUtils.clamp(deltaX, -42, 42)}px`);
-    touchStick.style.setProperty('--touch-y', `${THREE.MathUtils.clamp(deltaY, -42, 42)}px`);
+    touchStick.style.setProperty('--touch-x', `${THREE.MathUtils.clamp(deltaX, -52, 52)}px`);
+    touchStick.style.setProperty('--touch-y', `${THREE.MathUtils.clamp(deltaY, -52, 52)}px`);
   }
 
   function updateEngineSoundToggle() {
@@ -2175,7 +2782,7 @@ export function createPortfolioGame() {
     maxLife: 1,
     x: 0, y: -10, z: 0,
     vx: 0, vy: 0, vz: 0,
-    kind: 0 // 0 = spark (orange), 1 = dust (tan)
+    kind: 0 // 0 = spark (orange), 1 = dust (tan), 2 = finish confetti
   }));
   let crashParticleCursor = 0;
   let crashShake = 0;
@@ -2192,12 +2799,16 @@ export function createPortfolioGame() {
       crashParticleCursor = (crashParticleCursor + 1) % CRASH_PARTICLE_COUNT;
       particle.kind = kind;
       particle.life = 0;
-      particle.maxLife = kind === 0 ? .35 + Math.random() * .5 : .7 + Math.random() * .9;
+      particle.maxLife = kind === 0
+        ? .35 + Math.random() * .5
+        : kind === 2 ? 1.6 + Math.random() * 1.4 : .7 + Math.random() * .9;
       particle.x = origin.x + (Math.random() - .5) * .5;
       particle.y = Math.max(origin.y, .02);
       particle.z = origin.z + (Math.random() - .5) * .5;
       particle.vx = (Math.random() - .5) * spread;
-      particle.vy = Math.random() * (kind === 0 ? 3.2 : 1.6);
+      particle.vy = kind === 2
+        ? 2.5 + Math.random() * 3.5
+        : Math.random() * (kind === 0 ? 3.2 : 1.6);
       particle.vz = (Math.random() - .5) * spread;
     }
   }
@@ -2209,10 +2820,17 @@ export function createPortfolioGame() {
       if (particle.life < particle.maxLife) {
         anyAlive = true;
         particle.life += delta;
-        particle.vy -= (particle.kind === 0 ? 9.8 : 2.2) * delta;
+        particle.vy -= (particle.kind === 0 ? 9.8 : particle.kind === 2 ? 3.2 : 2.2) * delta;
         if (particle.kind === 1) {
           particle.vx *= (1 - 1.8 * delta);
           particle.vz *= (1 - 1.8 * delta);
+        }
+        if (particle.kind === 2) {
+          // Confetti flutters: strong drag + sideways sway.
+          particle.vx *= (1 - 1.2 * delta);
+          particle.vz *= (1 - 1.2 * delta);
+          particle.vy = Math.max(particle.vy, -1.1);
+          particle.x += Math.sin(particle.life * 9 + i) * .6 * delta;
         }
         particle.x += particle.vx * delta;
         particle.y += particle.vy * delta;
@@ -2224,7 +2842,9 @@ export function createPortfolioGame() {
         const fade = 1 - particle.life / particle.maxLife;
         const base = particle.kind === 0
           ? [1.0 * fade + .25, .55 * fade, .12 * fade]
-          : [.62 * fade, .55 * fade, .42 * fade];
+          : particle.kind === 2
+            ? (i % 3 === 0 ? [.95, .95, .92] : i % 3 === 1 ? [1.0, .4, .05] : [.08, .09, .1]).map((c) => c * fade)
+            : [.62 * fade, .55 * fade, .42 * fade];
         crashParticleColors[i * 3] = base[0];
         crashParticleColors[i * 3 + 1] = base[1];
         crashParticleColors[i * 3 + 2] = base[2];
@@ -2340,7 +2960,7 @@ export function createPortfolioGame() {
   }
 
   function startCrash() {
-    if (crashing || gameOver) return;
+    if (crashing || gameOver || playerFinished) return;
     crashing = true;
     paused = true;
     crashProgress = 0;
@@ -2436,17 +3056,267 @@ export function createPortfolioGame() {
     }
     showRandomRaceoverBike();
     gameOverScreen.hidden = false;
+    gameOverScreen.classList.remove('is-entering');
+    void gameOverScreen.offsetWidth; // restart the entrance animation
+    gameOverScreen.classList.add('is-entering');
     restartButton.focus();
   }
 
+  // Winner-card share image: a 1080x1350 (4:5) PNG mirroring the
+  // end-of-race card on screen — hero bike render, title, summary,
+  // standings/facts and footer — so what you share looks like what
+  // you just saw. Falls back to the personal-best card when no end
+  // card is showing.
+  function buildEndCardShareImage() {
+    const isResults = raceResultsScreen && !raceResultsScreen.hidden;
+    const isRaceover = gameOverScreen && !gameOverScreen.hidden;
+    if (!isResults && !isRaceover) return createScoreShareImage(bestScore);
+
+    const W = 1080;
+    const H = 1350;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas is unavailable for creating the share card.');
+
+    // Card background: same dark gradient + orange top bar as .card.
+    const background = context.createLinearGradient(0, 0, W, H);
+    background.addColorStop(0, '#1c1e20');
+    background.addColorStop(1, '#0f1113');
+    context.fillStyle = background;
+    context.fillRect(0, 0, W, H);
+    context.fillStyle = '#ff6500';
+    context.fillRect(0, 0, W, 14);
+
+    const margin = 64;
+    const contentW = W - margin * 2;
+
+    // Hero strip: render the visible card's 3D hero scene at capture
+    // size (camera pulled closer so the bike fills the strip), then
+    // draw it in with rounded corners + bike label chip.
+    const heroH = 400;
+    const heroY = 56;
+    const renderer = isResults ? resultsRenderer : raceoverRenderer;
+    const heroScene = isResults ? resultsScene : raceoverScene;
+    const heroCamera = isResults ? resultsCamera : raceoverCamera;
+    const heroCanvas = isResults ? resultsCanvas : raceoverCanvas;
+    const heroLabel = isResults ? resultsHeroLabel : raceoverHeroLabel;
+    if (renderer && heroScene && heroCamera && heroCanvas) {
+      const prevW = heroCanvas.width;
+      const prevH = heroCanvas.height;
+      const prevCamPos = heroCamera.position.clone();
+      renderer.setPixelRatio(1);
+      renderer.setSize(W, heroH, false);
+      heroCamera.aspect = W / heroH;
+      heroCamera.position.set(2.7, 1.25, 3.6);
+      heroCamera.lookAt(0, .8, 0);
+      heroCamera.updateProjectionMatrix();
+      renderer.render(heroScene, heroCamera);
+      heroCamera.position.copy(prevCamPos);
+      heroCamera.lookAt(0, .85, 0);
+      context.save();
+      context.beginPath();
+      context.roundRect(margin, heroY, contentW, heroH, 18);
+      context.clip();
+      context.drawImage(heroCanvas, margin, heroY, contentW, heroH);
+      context.restore();
+      context.strokeStyle = 'rgba(255,255,255,.18)';
+      context.lineWidth = 2;
+      context.beginPath();
+      context.roundRect(margin, heroY, contentW, heroH, 18);
+      context.stroke();
+      // Restore the live hero size; the per-frame render fixes the
+      // rest, but avoid a one-frame stretch.
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(prevW, prevH, false);
+      if (heroLabel) {
+        context.font = '800 26px Arial, sans-serif';
+        const labelText = heroLabel.textContent.replace(/\s+/g, ' ').trim().toUpperCase();
+        const labelW = context.measureText(labelText).width + 36;
+        context.fillStyle = 'rgba(10,12,14,.62)';
+        context.beginPath();
+        context.roundRect(margin + 20, heroY + heroH - 58, labelW, 38, 8);
+        context.fill();
+        context.fillStyle = '#fff8e9';
+        context.textAlign = 'left';
+        context.textBaseline = 'middle';
+        context.fillText(labelText, margin + 38, heroY + heroH - 38);
+      }
+    }
+
+    let y = heroY + heroH + 54;
+    context.textAlign = 'left';
+    context.textBaseline = 'alphabetic';
+
+    // Kicker + title + summary, mirroring the on-screen card.
+    context.fillStyle = '#ff6500';
+    context.font = '700 32px Arial, sans-serif';
+    context.fillText(isResults ? 'RACE FINISHED' : 'RACE OVER', margin, y);
+    y += 88;
+    context.fillStyle = '#fff8e9';
+    context.font = '900 104px Impact, "Arial Narrow", sans-serif';
+    const title = isResults ? 'CHEQUERED FLAG' : 'OFF THE TRACK';
+    context.fillText(title, margin, y);
+    y += 52;
+    context.fillStyle = '#b8bcbe';
+    context.font = '400 34px Arial, sans-serif';
+    const summaryEl = document.querySelector(isResults ? '#race-results-summary' : '#crash-copy');
+    const summary = summaryEl ? summaryEl.textContent : '';
+    // Word-wrap the summary to the content width (max 2 lines).
+    const words = summary.split(' ');
+    let line = '';
+    let lines = 0;
+    for (const word of words) {
+      const test = line ? `${line} ${word}` : word;
+      if (context.measureText(test).width > contentW && line) {
+        context.fillText(line, margin, y);
+        y += 44;
+        lines++;
+        line = word;
+        if (lines >= 2) break;
+      } else {
+        line = test;
+      }
+    }
+    if (line && lines < 2) {
+      context.fillText(line, margin, y);
+      y += 44;
+    }
+    y += 26;
+
+    if (isResults) {
+      // Standings table: position, name, time; player row orange.
+      const standings = getRaceStandings();
+      context.font = '600 38px Arial, sans-serif';
+      standings.forEach((entry, index) => {
+        const rowY = y + 46;
+        context.fillStyle = entry.isPlayer ? '#ff6500' : '#e8e6df';
+        context.textAlign = 'left';
+        context.fillText(String(index + 1), margin, rowY);
+        context.fillText(entry.name, margin + 90, rowY);
+        context.textAlign = 'right';
+        context.fillText(entry.finished ? formatRaceTime(entry.finishTime) : 'DNF', W - margin, rowY);
+        context.textAlign = 'left';
+        y = rowY;
+        if (index < standings.length - 1) {
+          context.strokeStyle = 'rgba(255,255,255,.12)';
+          context.lineWidth = 1;
+          context.beginPath();
+          context.moveTo(margin, y + 14);
+          context.lineTo(W - margin, y + 14);
+          context.stroke();
+          y += 14;
+        }
+      });
+      y += 30;
+      // Facts row: your time / best time / run score as chips.
+      const facts = [
+        ['Your time', formatRaceTime(playerFinishTime)],
+        ['Best time', formatRaceTime(bestRaceTime)],
+        ['Run score', String(Math.floor(raceScore)).padStart(6, '0')]
+      ];
+      drawShareFacts(context, facts, margin, y, contentW);
+      y += 104;
+      context.fillStyle = '#ff6500';
+      context.font = '800 34px Arial, sans-serif';
+      context.fillText('CAN YOU BEAT IT?', margin, y);
+    } else {
+      // Race-over facts: position / race time / score / best / distance.
+      const standings = getRaceStandings();
+      const playerIndex = standings.findIndex((entry) => entry.isPlayer);
+      const facts = [
+        ['Position', `P${playerIndex + 1}`],
+        ['Race time', formatRaceTime(raceClock)],
+        ['Run score', String(Math.floor(raceScore)).padStart(6, '0')],
+        ['Personal best', String(bestScore).padStart(6, '0')],
+        ['Distance', `${distanceValue.textContent} km`]
+      ];
+      drawShareFacts(context, facts, margin, y, contentW);
+      y += 104;
+      context.fillStyle = '#ff6500';
+      context.font = '800 34px Arial, sans-serif';
+      context.fillText('RIDE AGAIN — BEAT YOUR BEST', margin, y);
+    }
+
+    // Footer: portfolio link.
+    context.fillStyle = '#ff6500';
+    context.font = '800 34px Arial, sans-serif';
+    context.fillText('psarz.github.io', margin, H - 64);
+    context.fillStyle = '#8a8f93';
+    context.font = '600 26px Arial, sans-serif';
+    context.textAlign = 'right';
+    context.fillText('RACE DAY · BPS INTERNATIONAL CIRCUIT', W - margin, H - 64);
+    context.textAlign = 'left';
+
+    const encodedImage = canvas.toDataURL('image/png').split(',')[1];
+    if (!encodedImage) throw new Error('Unable to encode the share card image.');
+    const binaryImage = window.atob(encodedImage);
+    const imageBytes = new Uint8Array(binaryImage.length);
+    for (let index = 0; index < binaryImage.length; index += 1) {
+      imageBytes[index] = binaryImage.charCodeAt(index);
+    }
+    return new File(
+      [imageBytes],
+      isResults ? 'bhanu-pratap-singh-race-result.png' : 'bhanu-pratap-singh-race-over.png',
+      { type: 'image/png' }
+    );
+  }
+
+  // Fact chips row for the share card: rounded pills laid out left
+  // to right, wrapping if needed. Returns nothing; caller advances y.
+  function drawShareFacts(context, facts, x, y, maxW) {
+    context.font = '600 30px Arial, sans-serif';
+    let cursorX = x;
+    let cursorY = y;
+    facts.forEach(([label, value]) => {
+      const text = `${label} `;
+      const valueText = String(value);
+      const w = context.measureText(text).width + context.measureText(valueText).width + 44;
+      if (cursorX + w > x + maxW && cursorX > x) {
+        cursorX = x;
+        cursorY += 64;
+      }
+      context.fillStyle = 'rgba(255,255,255,.06)';
+      context.strokeStyle = 'rgba(255,255,255,.16)';
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.roundRect(cursorX, cursorY, w, 52, 26);
+      context.fill();
+      context.stroke();
+      context.fillStyle = '#e8e6df';
+      context.textAlign = 'left';
+      context.fillText(text, cursorX + 22, cursorY + 36);
+      const labelW = context.measureText(text).width;
+      context.fillStyle = '#ff6500';
+      context.font = '700 30px Arial, sans-serif';
+      context.fillText(valueText, cursorX + 22 + labelW, cursorY + 36);
+      context.font = '600 30px Arial, sans-serif';
+      cursorX += w + 16;
+    });
+  }
+
+  // Share message matching the visible end card.
+  function endCardShareMessage() {
+    const isResults = raceResultsScreen && !raceResultsScreen.hidden;
+    if (isResults && playerFinishTime) {
+      const standings = getRaceStandings();
+      const playerIndex = standings.findIndex((entry) => entry.isPlayer);
+      return playerIndex === 0
+        ? `I won the race at BPS International Circuit in ${formatRaceTime(playerFinishTime)}! Race Day Portfolio — can you beat it?`
+        : `I finished P${playerIndex + 1} in ${formatRaceTime(playerFinishTime)} at BPS International Circuit. Race Day Portfolio — can you beat it?`;
+    }
+    return scoreShareMessage(bestScore);
+  }
+
   function sharePersonalBestOnInstagram() {
-    shareStatus.textContent = '';
+    setShareStatus('');
     let scoreImage;
     try {
-      scoreImage = createScoreShareImage(bestScore);
+      scoreImage = buildEndCardShareImage();
     } catch (error) {
-      console.error('Unable to create the personal-best score card.', error);
-      shareStatus.textContent = 'Could not create your score card. Please try sharing again.';
+      console.error('Unable to create the share card.', error);
+      setShareStatus('Could not create your share card. Please try sharing again.');
       return;
     }
 
@@ -2454,10 +3324,10 @@ export function createPortfolioGame() {
       try {
         navigator.share({
           files: [scoreImage],
-          title: 'My personal best · Race Day Portfolio',
-          text: `${scoreShareMessage(bestScore)} ${getPortfolioShareUrl()}`
+          title: 'Race Day Portfolio',
+          text: `${endCardShareMessage()} ${getPortfolioShareUrl()}`
         }).then(() => {
-          shareStatus.textContent = 'Share sheet opened. Choose Instagram to post your score card.';
+          setShareStatus('Share sheet opened. Choose Instagram to post your score card.');
         }).catch((error) => {
           if (error.name === 'AbortError') return;
           console.error('Unable to share the score card from this browser.', error);
@@ -2473,13 +3343,13 @@ export function createPortfolioGame() {
   }
 
   async function sharePersonalBestOnFacebook() {
-    shareStatus.textContent = '';
+    setShareStatus('');
     let scoreImage;
     try {
-      scoreImage = createScoreShareImage(bestScore);
+      scoreImage = buildEndCardShareImage();
     } catch (error) {
-      console.error('Unable to create the personal-best score card.', error);
-      shareStatus.textContent = 'Could not create your score card. Please try sharing again.';
+      console.error('Unable to create the share card.', error);
+      setShareStatus('Could not create your share card. Please try sharing again.');
       return;
     }
 
@@ -2487,10 +3357,10 @@ export function createPortfolioGame() {
       try {
         await navigator.share({
           files: [scoreImage],
-          title: 'My personal best · Race Day Portfolio',
-          text: `${scoreShareMessage(bestScore)} ${getPortfolioShareUrl()}`
+          title: 'Race Day Portfolio',
+          text: `${endCardShareMessage()} ${getPortfolioShareUrl()}`
         });
-        shareStatus.textContent = 'Share sheet opened. Choose Facebook to share the score card and portfolio link.';
+        setShareStatus('Share sheet opened. Choose Facebook to share the score card and portfolio link.');
         return;
       } catch (error) {
         if (error.name === 'AbortError') return;
@@ -2502,22 +3372,22 @@ export function createPortfolioGame() {
       downloadScoreShareImage(scoreImage);
       const facebookUrl = new URL('https://www.facebook.com/sharer/sharer.php');
       facebookUrl.searchParams.set('u', getPortfolioShareUrl());
-      facebookUrl.searchParams.set('quote', scoreShareMessage(bestScore));
+      facebookUrl.searchParams.set('quote', endCardShareMessage());
       window.open(facebookUrl.href, '_blank', 'noopener,noreferrer');
-      shareStatus.textContent = 'Score card downloaded. Attach the PNG in Facebook to share it with the portfolio link.';
+      setShareStatus('Score card downloaded. Attach the PNG in Facebook to share it with the portfolio link.');
     } catch (error) {
       console.error('Unable to prepare the Facebook score-card share.', error);
-      shareStatus.textContent = 'Could not prepare your Facebook post. Please try sharing again.';
+      setShareStatus('Could not prepare your Facebook post. Please try sharing again.');
     }
   }
 
   function downloadInstagramCard(scoreImage) {
     try {
       downloadScoreShareImage(scoreImage);
-      shareStatus.textContent = 'Score card downloaded. Upload it to an Instagram post or Story.';
+      setShareStatus('Score card downloaded. Upload it to an Instagram post or Story.');
     } catch (error) {
       console.error('Unable to download the personal-best score card.', error);
-      shareStatus.textContent = 'Could not share the score card from this browser. Please try again.';
+      setShareStatus('Could not share the score card from this browser. Please try again.');
     }
   }
 
@@ -2547,6 +3417,15 @@ export function createPortfolioGame() {
   function interpolateAngle(start, end, amount) {
     const difference = THREE.MathUtils.euclideanModulo(end - start + Math.PI, Math.PI * 2) - Math.PI;
     return start + difference * amount;
+  }
+
+  // Shortest-path damped yaw: plain damp() on raw angles spins
+  // the long way round when heading wraps past ±π (the bike
+  // visibly flips for a moment). Damp toward the equivalent
+  // angle nearest the current yaw instead.
+  function dampAngle(current, target, lambda, delta) {
+    const nearest = current + (THREE.MathUtils.euclideanModulo(target - current + Math.PI, Math.PI * 2) - Math.PI);
+    return THREE.MathUtils.damp(current, nearest, lambda, delta);
   }
 
   function updateCrashReplay(delta) {
@@ -2647,14 +3526,13 @@ export function createPortfolioGame() {
   function updateRaceProgress(delta, speed, offRoad, active) {
     let travelledKm = 0;
     if (active && speed > 0) {
-      // True ground speed: the arcade scale is speed/13 m/s.
-      travelledKm = speed / 13 * delta / 1000;
+      // True ground speed: km/h / 3.6 = m/s.
+      travelledKm = speed / 3.6 * delta / 1000;
       distanceKm += travelledKm;
     }
     if (active && offRoad) raceScore = Math.max(0, raceScore - 180 * delta);
     else if (active) raceScore += travelledKm * 1000;
 
-    let difficultyIncreased = false;
     const reachedDifficultyLevel = Math.floor(raceScore / SCORE_PER_DIFFICULTY_LEVEL);
     if (active && reachedDifficultyLevel > difficultyLevel) {
       const newLevels = reachedDifficultyLevel - difficultyLevel;
@@ -2665,7 +3543,6 @@ export function createPortfolioGame() {
           vehicleSpeedKmh + newLevels * SPEED_BURST_PER_LEVEL_KMH
         );
       }
-      difficultyIncreased = true;
     }
 
     const displayedScore = String(Math.floor(raceScore)).padStart(6, '0');
@@ -2679,9 +3556,8 @@ export function createPortfolioGame() {
       if (active) showToast(offRoad ? 'Off track — score is draining.' : 'Back on track — score is building.');
       wasOffRoad = offRoad;
     }
-    if (difficultyIncreased) {
-      showToast(`Difficulty up · Level ${difficultyLevel + 1} · Max ${getSpeedLimitKmh()} km/h`);
-    }
+    // Difficulty levels still raise curve pressure silently;
+    // no toast (the warning was removed by request).
   }
 
   function closeScreen(screen) {
@@ -2737,20 +3613,34 @@ export function createPortfolioGame() {
     return entries;
   }
 
-  function updateRaceHud() {
+  let raceHudTimer = 0;
+  let raceHudCache = '';
+
+  function updateRaceHud(delta = 0) {
+    // Throttle DOM writes: rebuilding the standings list every frame
+    // forces layout thrash and can stall the render loop (visible as
+    // repeated frames). 10 Hz is plenty for gaps/timer text.
+    raceHudTimer -= delta;
+    if (raceHudTimer > 0) return;
+    raceHudTimer = 0.1;
     const standings = getRaceStandings();
     const playerIndex = standings.findIndex((entry) => entry.isPlayer);
     racePositionValue.textContent = `P${playerIndex + 1}`;
     const leader = standings[0];
-    const player = standings[playerIndex];
     standingsGapLabel.textContent = playerIndex === 0 ? 'Leader' : 'Gap';
-    standingsList.innerHTML = standings.map((entry, index) => {
+    const html = standings.map((entry, index) => {
       let gap;
-      if (entry.finished) gap = formatRaceTime(entry.finishTime);
+      // Finished riders show their time with a FIN tag so the
+      // column never mixes bare times and gaps confusingly.
+      if (entry.finished) gap = `${formatRaceTime(entry.finishTime)} FIN`;
       else if (index === 0) gap = '—';
       else gap = `-${Math.max(0, (leader.progress - entry.progress) / 1000).toFixed(2)} km`;
       return `<li class="${entry.isPlayer ? 'is-player' : ''}"><span class="pos">${index + 1}</span><span class="name">${entry.name}</span><span class="gap">${gap}</span></li>`;
     }).join('');
+    if (html !== raceHudCache) {
+      raceHudCache = html;
+      standingsList.innerHTML = html;
+    }
     raceTimerValue.textContent = formatRaceTime(raceClock);
     raceBestValue.textContent = bestRaceTime ? `Best ${formatRaceTime(bestRaceTime)}` : 'Best —';
   }
@@ -2761,16 +3651,36 @@ export function createPortfolioGame() {
     if (remaining > 0) {
       startLights.setState('red');
       countdownValue.hidden = false;
-      countdownValue.classList.remove('is-go');
+      countdownValue.classList.remove('is-go', 'is-false-start');
       countdownValue.textContent = String(Math.ceil(remaining));
+      // False-start guard: throttle held before green holds the bike on
+      // the grid and warns once, instead of launching early.
+      const throttleHeld = keys.has('w') || keys.has('arrowup') || touchMoveZ < -.35;
+      if (throttleHeld) {
+        countdownValue.classList.add('is-false-start');
+        countdownValue.textContent = 'Wait for green!';
+        if (!falseStartShown) {
+          falseStartShown = true;
+          showToast('False start — release the throttle until the lights go green.');
+        }
+      } else {
+        falseStartShown = false;
+      }
     } else if (racePhase === 'grid') {
       racePhase = 'racing';
       raceClock = 0;
       startLights.setState('green');
       countdownValue.hidden = false;
+      countdownValue.classList.remove('is-false-start');
       countdownValue.classList.add('is-go');
       countdownValue.textContent = 'GO!';
       showToast('Lights out — race on! Reach the finish gantry in record time.');
+      if (launchPrompt) {
+        launchPrompt.textContent = window.matchMedia('(pointer: coarse)').matches
+          ? 'Drag up to launch'
+          : 'Hold W to launch';
+        launchPrompt.hidden = false;
+      }
     } else {
       countdownValue.hidden = true;
     }
@@ -2810,7 +3720,7 @@ export function createPortfolioGame() {
       } else {
         racer.speedKmh = Math.max(targetSpeed, racer.speedKmh - 260 * delta);
       }
-      racer.s += racer.speedKmh / 13 * delta;
+      racer.s += racer.speedKmh / 3.6 * delta;
       racer.weavePhase += delta * racer.weaveSpeed;
       const weave = Math.sin(racer.weavePhase) * racer.weaveAmplitude;
       racer.targetOffset = THREE.MathUtils.clamp(
@@ -2825,7 +3735,7 @@ export function createPortfolioGame() {
         0,
         point.z + point.normalZ * racer.lateralOffset
       );
-      racer.group.rotation.y = THREE.MathUtils.damp(racer.group.rotation.y, point.heading, 5, delta);
+      racer.group.rotation.y = dampAngle(racer.group.rotation.y, point.heading, 5, delta);
       const speedFactor = THREE.MathUtils.clamp(racer.speedKmh / 60, 0, 1);
       const lean = THREE.MathUtils.clamp(
         THREE.MathUtils.clamp(trackCurvatureAt(racer.s) * 90, -.65, .65) * speedFactor,
@@ -2839,7 +3749,7 @@ export function createPortfolioGame() {
         .4
       );
       if (racer.speedKmh > .01) {
-        const spin = racer.speedKmh * delta / (13 * .36);
+        const spin = racer.speedKmh * delta / (3.6 * .36);
         racer.wheels.forEach((wheel) => {
           wheel.rotation.x = (wheel.rotation.x + spin) % (Math.PI * 2);
         });
@@ -2855,6 +3765,21 @@ export function createPortfolioGame() {
     if (playerFinished) return;
     playerFinished = true;
     playerFinishTime = raceClock;
+    finishSlowmo = true;
+    finishGantry?.setFinishLight(true);
+    // Chequered confetti burst at the line as the bike crosses.
+    const linePoint = trackPointAt(0);
+    emitCrashParticles(
+      new THREE.Vector3(linePoint.x, 2.2, linePoint.z), 90, 7, 2
+    );
+    resultsReadyAt = raceClock + RESULTS_DELAY_SECONDS;
+    countdownValue.hidden = false;
+    countdownValue.classList.remove('is-false-start', 'is-go');
+    countdownValue.classList.add('is-finish');
+    countdownValue.textContent = 'FINISH!';
+    setTimeout(() => {
+      if (playerFinished) countdownValue.hidden = true;
+    }, 1800);
     const isRecord = !bestRaceTime || playerFinishTime < bestRaceTime;
     if (isRecord) {
       bestRaceTime = playerFinishTime;
@@ -2872,6 +3797,7 @@ export function createPortfolioGame() {
   function showRaceResults() {
     if (raceResultsShown) return;
     raceResultsShown = true;
+    showRandomResultsBike();
     const standings = getRaceStandings();
     const playerIndex = standings.findIndex((entry) => entry.isPlayer);
     raceResultsSummary.textContent = playerIndex === 0
@@ -2885,21 +3811,38 @@ export function createPortfolioGame() {
     bestTimeValue.textContent = formatRaceTime(bestRaceTime);
     finalScore.textContent = scoreValue.textContent;
     raceResultsScreen.hidden = false;
+    raceResultsScreen.classList.remove('is-entering');
+    void raceResultsScreen.offsetWidth; // restart the entrance animation
+    raceResultsScreen.classList.add('is-entering');
     resultsRestartButton.focus();
   }
 
   function restartRace() {
     gameOverScreen.hidden = true;
     raceResultsScreen.hidden = true;
+    pauseScreen.hidden = true;
+    pauseOverlayOpen = false;
+    // Force the next ride-camera frame to snap: without this the
+    // camera lerps across the world from the old race position
+    // and the bike reads as a distant speck for a second.
+    cockpitCameraSnapped = false;
+    cameraSnapRequested = true;
+    cameraDwell = 0;
+    if (launchPrompt) launchPrompt.hidden = true;
+    falseStartShown = false;
     raceResultsShown = false;
     racePhase = 'grid';
     raceClock = 0;
     countdownClock = 0;
     playerFinished = false;
     playerFinishTime = null;
+    resultsReadyAt = null;
+    finishSlowmo = false;
+    finishSlowmoBlend = 0;
+    finishGantry?.setFinishLight(false);
     startLights.setState('red');
     countdownValue.hidden = true;
-    countdownValue.classList.remove('is-go');
+    countdownValue.classList.remove('is-go', 'is-finish');
     npcRacers.forEach((racer, index) => {
       racer.speedKmh = 0;
       racer.s = NPC_GRID_S[index];
@@ -2931,6 +3874,7 @@ export function createPortfolioGame() {
     crashReplayControls.hidden = true;
     offRoadDuration = 0;
     lateralOffset = 0;
+    lateralVelocity = 0;
     vehicleSpeedKmh = 0;
     raceScore = 0;
     difficultyLevel = 0;
@@ -2988,30 +3932,56 @@ export function createPortfolioGame() {
     gameCanvas.focus();
   }
 
-  document.querySelector('#start-button').addEventListener('click', () => {
+  function startRaceFromHome() {
+    if (!physicsReady) return;
+    closeGarage();
     closeScreen(welcome);
     startEngineSound();
     // Full grid reset (also used by restart buttons) so a second click
     // after a finished/aborted run starts a clean countdown.
     restartRace();
-  });
+  }
+
+  viewerStartRaceButton?.addEventListener('click', startRaceFromHome);
+  openGarageButton?.addEventListener('click', openGarage);
 
   restartButton.addEventListener('click', restartRace);
   resultsRestartButton.addEventListener('click', restartRace);
+  pauseRestartButton.addEventListener('click', restartRace);
+  resumeButton.addEventListener('click', () => setPaused(false));
   skipReplayButton.addEventListener('click', finishCrashReplay);
   engineSoundToggle.addEventListener('click', toggleEngineSound);
-  document.querySelectorAll('[data-bike-style]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const style = MOTORCYCLE_STYLES.find((candidate) => candidate.id === button.dataset.bikeStyle);
-      if (!style) {
-        console.error('Ignoring an unknown motorcycle selection.', button.dataset.bikeStyle);
-        return;
-      }
-      if (style.id !== selectedMotorcycleStyle.id) applyMotorcycleStyle(style, true);
-    });
-  });
+  viewerPrevButton?.addEventListener('click', () => setViewerSpotlight(viewerSpotlightIndex - 1, true));
+  viewerNextButton?.addEventListener('click', () => setViewerSpotlight(viewerSpotlightIndex + 1, true));
   shareInstagramButton.addEventListener('click', sharePersonalBestOnInstagram);
   shareFacebookButton.addEventListener('click', sharePersonalBestOnFacebook);
+  resultsShareInstagramButton?.addEventListener('click', sharePersonalBestOnInstagram);
+  resultsShareFacebookButton?.addEventListener('click', sharePersonalBestOnFacebook);
+
+  function setPaused(value, reason = 'manual') {
+    if (!started || crashing || replaying || gameOver || bikeViewerOpen || !helpScreen.hidden) return;
+    // Never stack the pause card over the results screen.
+    if (value && raceResultsShown) return;
+    if (value && pauseOverlayOpen) return;
+    pauseOverlayOpen = value;
+    paused = value || !started;
+    if (value) {
+      keys.clear();
+      clearTouchInput();
+      if (pauseCopy) {
+        pauseCopy.textContent = reason === 'hidden'
+          ? 'The tab lost focus, so the race auto-paused. Jump back in when you\'re ready.'
+          : 'The race clock is stopped. Jump back in when you\'re ready.';
+      }
+      pauseScreen.hidden = false;
+      resumeButton.focus();
+    } else {
+      pauseScreen.hidden = true;
+      gameCanvas.focus();
+    }
+  }
+
+  document.querySelector('#pause-button')?.addEventListener('click', () => setPaused(true));
 
   helpButton.addEventListener('click', () => {
     if (crashing || replaying || gameOver) return;
@@ -3022,29 +3992,41 @@ export function createPortfolioGame() {
     document.querySelector('#close-help-button').focus();
   });
 
-  bikeViewerButton.addEventListener('click', () => {
-    if (crashing || replaying || gameOver) return;
+  function openGarage() {
+    if (crashing || replaying || gameOver || started) return;
     paused = true;
     keys.clear();
     clearTouchInput();
     bikeViewerOpen = true;
     bikeViewerScreen.hidden = false;
+    // The welcome card would show through the translucent viewer and
+    // hide the bikes — park it while the Garage is open.
+    welcome.hidden = true;
     document.body.classList.add('bike-viewing');
-    document.querySelector('#close-bike-viewer').focus();
-  });
+    viewerStartRaceButton?.focus();
+  }
 
-  document.querySelector('#close-bike-viewer').addEventListener('click', () => {
+  function closeGarage() {
+    if (!bikeViewerOpen) return;
     bikeViewerOpen = false;
     bikeViewerScreen.hidden = true;
     bikeViewerScreen.classList.remove('is-dragging');
     document.body.classList.remove('bike-viewing');
+    bikeViewerPointer = null;
     paused = !started;
-    bikeViewerButton.focus();
-  });
+    if (!started) welcome.hidden = false;
+    startButton?.focus();
+  }
 
   bikeViewerScreen.addEventListener('pointerdown', (event) => {
     if (event.target.closest('button')) return;
-    bikeViewerPointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    bikeViewerPointer = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      startX: event.clientX,
+      startY: event.clientY
+    };
     bikeViewerScreen.setPointerCapture(event.pointerId);
     bikeViewerScreen.classList.add('is-dragging');
   });
@@ -3061,7 +4043,48 @@ export function createPortfolioGame() {
     bikeViewerPointer.y = event.clientY;
   });
 
-  const stopBikeViewerDrag = () => {
+  // Click/tap a motorcycle in the showroom to spotlight it. The
+  // ghosted bikes are transparent, so raycast against their meshes
+  // directly (raycaster ignores material opacity).
+  const viewerRaycaster = new THREE.Raycaster();
+  const viewerPointerNdc = new THREE.Vector2();
+  function pickViewerBike(clientX, clientY) {
+    const rect = bikeViewerScreen.getBoundingClientRect();
+    viewerPointerNdc.set(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1
+    );
+    viewerRaycaster.setFromCamera(viewerPointerNdc, bikeViewerCamera);
+    const hits = viewerRaycaster.intersectObjects(
+      viewerAvatars.map((entry) => entry.avatar.bike),
+      true
+    );
+    if (!hits.length) return -1;
+    let object = hits[0].object;
+    while (object) {
+      const index = viewerAvatars.findIndex((entry) => entry.avatar.bike === object);
+      if (index >= 0) return index;
+      object = object.parent;
+    }
+    return -1;
+  }
+
+  const stopBikeViewerDrag = (event) => {
+    if (bikeViewerPointer && event?.clientX !== undefined) {
+      const flickX = event.clientX - bikeViewerPointer.startX;
+      const flickY = event.clientY - bikeViewerPointer.startY;
+      const travelled = Math.hypot(flickX, flickY);
+      if (travelled <= 8) {
+        // A tap: select the clicked motorcycle, if any.
+        const picked = pickViewerBike(event.clientX, event.clientY);
+        if (picked >= 0 && picked !== viewerSpotlightIndex) {
+          setViewerSpotlight(picked, true);
+        }
+      } else if (Math.abs(flickX) > 90 && Math.abs(flickY) < 60) {
+        // A quick horizontal flick switches the spotlighted motorcycle.
+        setViewerSpotlight(viewerSpotlightIndex + (flickX < 0 ? 1 : -1), true);
+      }
+    }
     bikeViewerPointer = null;
     bikeViewerScreen.classList.remove('is-dragging');
   };
@@ -3096,20 +4119,19 @@ export function createPortfolioGame() {
       event.preventDefault();
       if (!paused && started && helpScreen.hidden) keys.add(key);
     }
-    if (key === 'c' && !event.repeat && started && !bikeViewerOpen && helpScreen.hidden && !replaying && !gameOver) {
-      setCameraMode(cameraModeIndex + 1);
+    if (bikeViewerOpen && !event.repeat && (key === 'arrowleft' || key === 'arrowright')) {
+      event.preventDefault();
+      setViewerSpotlight(viewerSpotlightIndex + (key === 'arrowright' ? 1 : -1), true);
+    }
+    if ((key === 'p' || key === 'escape') && !event.repeat && started && !bikeViewerOpen && helpScreen.hidden && !replaying && !gameOver && !crashing) {
+      setPaused(!pauseOverlayOpen);
+      return;
     }
     if (key === 'escape') {
       if (replaying) {
         finishCrashReplay();
       } else if (bikeViewerOpen) {
-        bikeViewerOpen = false;
-        bikeViewerScreen.hidden = true;
-        bikeViewerScreen.classList.remove('is-dragging');
-        document.body.classList.remove('bike-viewing');
-        bikeViewerPointer = null;
-        paused = !started;
-        bikeViewerButton.focus();
+        closeGarage();
       } else if (!helpScreen.hidden) {
         closeScreen(helpScreen);
         paused = !started;
@@ -3126,10 +4148,15 @@ export function createPortfolioGame() {
     gyroSteering = 0;
     gyroNeutralAngle = null;
   });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) setPaused(true, 'hidden');
+  });
   gameCanvas.addEventListener('pointerdown', (event) => {
     if (
       event.button !== 0
       || !event.isPrimary
+      // Touch/pen only: a mouse drag must never spawn the stick.
+      || (event.pointerType !== 'touch' && event.pointerType !== 'pen')
       || touchPointerId !== null
       || paused
       || !started
@@ -3150,6 +4177,10 @@ export function createPortfolioGame() {
   window.addEventListener('pointermove', updateTouchInput, { passive: true });
   window.addEventListener('pointerup', (event) => clearTouchInput(event.pointerId));
   window.addEventListener('pointercancel', (event) => clearTouchInput(event.pointerId));
+  // Belt and braces: any of these must also drop the stick so it can
+  // never linger on screen after the finger lifts.
+  window.addEventListener('blur', () => clearTouchInput());
+  document.addEventListener('pointerlockchange', () => clearTouchInput());
   gyroToggle.addEventListener('click', toggleGyroSteering);
 
   function handleViewportResize() {
@@ -3169,26 +4200,37 @@ export function createPortfolioGame() {
   const cameraTarget = new THREE.Vector3();
   let cockpitCameraSnapped = false;
   const lookAtTarget = new THREE.Vector3();
+  const smoothedLookTarget = new THREE.Vector3(0, 1, 0);
   const firstPersonOffset = new THREE.Vector3();
-  // MotoGP-style camera angles, cycled with C or the CAM button:
-  // cockpit (default), chase, side pan, front chase, low wheel cam.
+  // Automatic camera director: picks the shot from the race context
+  // (launch, corners, straights, overtakes, off-track) instead of a
+  // manual cycle. A dwell timer prevents rapid-fire cutting.
+  // No behind-bike chase shot: it hides the player motorcycle
+  // (worst around speed stage 2). POV cockpit stays — the bike's
+  // bars/dash/tank are the frame. Indices: 0 cockpit, 1 side,
+  // 2 front, 3 wheel, 4 drone, 5 topdown.
   const CAMERA_MODES = [
     { id: 'cockpit', label: 'Cockpit cam' },
-    { id: 'chase', label: 'Chase cam' },
     { id: 'side', label: 'Side tracking cam' },
     { id: 'front', label: 'Front chase cam' },
-    { id: 'wheel', label: 'Low wheel cam' }
+    { id: 'wheel', label: 'Low wheel cam' },
+    { id: 'drone', label: 'Drone cam' },
+    { id: 'topdown', label: 'Top-down drone cam' }
   ];
   let cameraModeIndex = 0;
   let cameraSnapRequested = true;
-  const cameraButton = document.querySelector('#camera-button');
+  let cameraDwell = 0;
+  let cameraShotIndex = 0;
+  let cameraInCorner = false;
+  let cameraSmoothedCurvature = 0;
 
   function setCameraMode(index) {
     cameraModeIndex = ((index % CAMERA_MODES.length) + CAMERA_MODES.length) % CAMERA_MODES.length;
     cameraSnapRequested = true;
+    cameraDwell = 0;
     const mode = CAMERA_MODES[cameraModeIndex];
-    if (cameraButton) cameraButton.title = `${mode.label} (C)`;
     // External cams show the whole bike, so the rider comes back on.
+    // Cockpit hides the rider (the bike is the viewpoint).
     const external = mode.id !== 'cockpit';
     avatar.body.visible = external && !replaying ? true : avatar.body.visible;
     avatar.head.visible = external && !replaying ? true : avatar.head.visible;
@@ -3196,14 +4238,122 @@ export function createPortfolioGame() {
       avatar.body.visible = false;
       avatar.head.visible = false;
     }
-    showToast(`${mode.label} — press C to switch.`);
   }
 
-  cameraButton?.addEventListener('click', () => setCameraMode(cameraModeIndex + 1));
+  function pickAutoCameraShot() {
+    const speed = Math.abs(vehicleSpeedKmh);
+    const offRoad = Math.abs(lateralOffset) > 10.5;
+    // A rival close ahead/behind makes for a dramatic overtake shot.
+    const rivalNear = npcRacers.some((racer) => Math.abs(racer.s - playerS) < 22);
+    let shot;
+    // Finish-line hero shot: in the final stretch the director
+    // always cuts to the FPV drone cam so the crossing is
+    // captured from that angle, whatever came before.
+    const metresToFinish = RACE_LENGTH_M - playerS;
+    if (racePhase === 'racing' && metresToFinish < 120 && metresToFinish > -400) {
+      shot = 4; // drone cam for the finish-line crossing + cool-down stop
+    } else if (racePhase === 'grid') {
+      shot = 2; // front chase on the grid
+    } else if (offRoad) {
+      shot = 0; // cockpit while off track (road ahead, no bike to lose)
+    } else if (speed < 60) {
+      shot = 2; // front chase at launch / slow corners
+    } else if (cameraInCorner) {
+      // Alternate side pan and top-down drone through a corner
+      // sequence so long bends don't lock onto one angle.
+      shot = cameraShotIndex % 2 === 0 ? 1 : 5;
+    } else if (rivalNear && speed > 300) {
+      shot = 3; // low wheel cam when battling
+    } else if (speed > 380) {
+      // Alternate POV cockpit and high drone chase at full chat.
+      shot = cameraShotIndex % 2 === 0 ? 0 : 4;
+    } else {
+      shot = 0; // cockpit as the default cruise shot
+    }
+    // Hard guard: front chase is a grid/launch shot only. Above
+    // 150 km/h it must never be returned, whatever branch fired
+    // (e.g. a stale low-speed read during the launch transition).
+    if (shot === 2 && racePhase !== 'grid' && speed > 150) {
+      shot = cameraInCorner ? 1 : 0;
+    }
+    // Rotate through the contextual shots so long straights/cruises
+    // still get variety instead of one locked angle. Front chase is
+    // grid/launch-only, so rotation stays within the rolling shots.
+    if (shot === cameraModeIndex && cameraDwell > 14) {
+      const rotation = [0, 1, 3, 4, 5];
+      cameraShotIndex = (cameraShotIndex + 1) % rotation.length;
+      return rotation[cameraShotIndex];
+    }
+    return shot;
+  }
+
+  function updateAutoCamera(delta) {
+    cameraDwell += delta;
+    // Smooth the curvature signal and apply hysteresis: enter a
+    // corner at 0.0075, leave at 0.0035, so S-bends don't strobe
+    // the side cam on/off at every wiggle. Sample ahead of the
+    // bike (speed-scaled, ~0.35s of travel) so the latch engages
+    // BEFORE turn-in — sampling at the bike meant the cut to the
+    // side/topdown shot landed mid-turn on the first corner,
+    // which read as a camera glitch.
+    const lookaheadM = Math.abs(vehicleSpeedKmh) / 3.6 * .35;
+    const rawCurvature = Math.abs(trackCurvatureAt(playerS + lookaheadM));
+    cameraSmoothedCurvature = THREE.MathUtils.damp(cameraSmoothedCurvature, rawCurvature, 1.2, delta);
+    if (!cameraInCorner && cameraSmoothedCurvature > 0.0075) cameraInCorner = true;
+    else if (cameraInCorner && cameraSmoothedCurvature < 0.0035) cameraInCorner = false;
+    // Safety cuts bypass the dwell timer: never stay in the front
+    // shot once rolling fast, and never stay in the side shot once
+    // the corner is over. This stops a launch shot being held at
+    // 400+ km/h just because it was picked at low speed.
+    const speed = Math.abs(vehicleSpeedKmh);
+    const currentId = CAMERA_MODES[cameraModeIndex].id;
+    // Finish-line hero shot bypasses dwell/corner protection:
+    // cut to the drone cam as soon as the final stretch begins
+    // so the crossing is always framed from that angle.
+    const metresToFinish = RACE_LENGTH_M - playerS;
+    if (racePhase === 'racing' && metresToFinish < 120 && metresToFinish > -400 && currentId !== 'drone') {
+      setCameraMode(4);
+      return;
+    }
+    if (currentId === 'front' && racePhase !== 'grid' && speed > 150) {
+      // Explicit non-front target: never re-pick through the
+      // contextual picker here, it may hand front straight back.
+      setCameraMode(cameraInCorner ? 1 : 0);
+      return;
+    }
+    // (0 is cockpit now — the safe default when front must exit.)
+    if (currentId === 'side' && !cameraInCorner && speed > 60) {
+      setCameraMode(pickAutoCameraShot());
+      return;
+    }
+    if (currentId === 'topdown' && !cameraInCorner && speed > 60) {
+      setCameraMode(pickAutoCameraShot());
+      return;
+    }
+    // Corner protection: while the latch is engaged, never cut
+    // away from a corner shot (side/topdown) mid-bend — the
+    // variety rotation and rivalNear branches must wait until
+    // the corner releases. This was the first-turn flicker:
+    // side cam entered, then rotation cut it away a beat later.
+    if (cameraInCorner && (currentId === 'side' || currentId === 'topdown')) {
+      return;
+    }
+    if (cameraDwell < 4) return;
+    const shot = pickAutoCameraShot();
+    if (shot !== cameraModeIndex) setCameraMode(shot);
+  }
 
   function updateAvatar(delta, moveX, moveZ, active) {
     const speedLimit = getSpeedLimitKmh();
-    if (crashing && !replaying) {
+    if (playerFinished && !crashing) {
+      // Cool-down stop: after crossing the line the bike brakes
+      // to a halt inside the 5s slow-mo window (throttle ignored),
+      // so the finish reads as a proper run-off in slow motion.
+      const stopDeceleration = 340 * delta;
+      vehicleSpeedKmh = Math.abs(vehicleSpeedKmh) <= stopDeceleration
+        ? 0
+        : vehicleSpeedKmh - Math.sign(vehicleSpeedKmh) * stopDeceleration;
+    } else if (crashing && !replaying) {
       const deceleration = 230 * delta;
       vehicleSpeedKmh = Math.abs(vehicleSpeedKmh) <= deceleration
         ? 0
@@ -3227,12 +4377,23 @@ export function createPortfolioGame() {
     speedValue.textContent = String(speed).padStart(3, '0');
     setDashboardSpeed(avatar.motorcycle, speed, speedLimit);
     if (active) {
-      playerS += vehicleSpeedKmh / 13 * delta;
+      playerS += vehicleSpeedKmh / 3.6 * delta;
+      // Lateral dynamics: steering accelerates lateral velocity, the
+      // cornering force pushes the bike outward (proportional to
+      // speed^2 x curvature, like a real centrifugal effect), and
+      // damping bleeds it off. Hands-off in a bend the bike runs
+      // wide and off the road — counter-steering is required.
+      // Steering authority scales with speed so the bike cannot
+      // slide sideways at a standstill.
+      const speedMs = Math.abs(vehicleSpeedKmh) / 3.6;
+      const speedFactor = THREE.MathUtils.clamp(speedMs / 16, 0, 1);
       const curvePressure = 1 + difficultyLevel * CURVE_PRESSURE_PER_LEVEL;
-      // Curve pressure pushes the bike outward in bends; steering counters it.
-      lateralOffset += trackCurvatureAt(playerS) * Math.abs(vehicleSpeedKmh) * .012 * curvePressure * delta;
-      const steeringSpeed = 2 + Math.abs(vehicleSpeedKmh) / speedLimit * 7;
-      lateralOffset += moveX * steeringSpeed * delta;
+      const cornering = -trackCurvatureAt(playerS) * speedMs * speedMs * .16 * curvePressure;
+      const steeringAccel = moveX * 26 * speedFactor;
+      lateralVelocity += (cornering + steeringAccel) * delta;
+      lateralVelocity *= Math.exp(-2.2 * delta);
+      lateralVelocity = THREE.MathUtils.clamp(lateralVelocity, -22, 22);
+      lateralOffset += lateralVelocity * delta;
     } else if (crashing && !replaying) {
       // Crash slide is owned by the crash animation in animate()
       // (crashSlideS/crashSlideLateral); keep playerS in sync so the
@@ -3248,19 +4409,27 @@ export function createPortfolioGame() {
     );
     const offRoad = Math.abs(lateralOffset) > 10.5;
     updateRaceProgress(delta, speed, offRoad, active);
-    if (active && offRoad) {
+    // Once the player has crossed the finish line the run is over:
+    // the cool-down stop must never crash, however wide it drifts.
+    if (active && offRoad && !playerFinished) {
       offRoadDuration += delta;
       if (offRoadDuration >= 1.15) startCrash();
     } else if (active) {
       offRoadDuration = 0;
     }
     const heading = trackPoint.heading;
-    avatar.group.rotation.y = THREE.MathUtils.damp(avatar.group.rotation.y, heading - moveX * .12, 5, delta);
+    // Yaw follows the bike's actual velocity direction: track heading
+    // plus the slip angle from lateral velocity. Hands-off the nose
+    // points where the bike is sliding, not magically along the road.
+    const slipAngle = active
+      ? Math.atan2(lateralVelocity, Math.max(Math.abs(vehicleSpeedKmh) / 3.6, 1))
+      : 0;
+    avatar.group.rotation.y = dampAngle(avatar.group.rotation.y, heading - slipAngle, 5, delta);
     avatar.motorcycle.frontAssembly.rotation.y = active
       ? moveX * avatar.motorcycle.specs.maxSteeringAngle
       : 0;
     if (Math.abs(vehicleSpeedKmh) > .01) {
-      const spin = vehicleSpeedKmh * delta / (13 * .36);
+      const spin = vehicleSpeedKmh * delta / (3.6 * .36);
       avatar.wheels.forEach((wheel) => {
         wheel.rotation.x = (wheel.rotation.x + spin) % (Math.PI * 2);
       });
@@ -3268,9 +4437,11 @@ export function createPortfolioGame() {
     if (!crashing) {
       // Lean only with speed: at a standstill the bike must stay upright,
       // otherwise the curve term tips it over and it slides left on its own.
-      const speedFactor = THREE.MathUtils.clamp(Math.abs(vehicleSpeedKmh) / 60, 0, 1);
+      // Lean comes from the cornering demand plus the rider's steering
+      // input, so counter-steering visibly leans the bike into the bend.
+      const leanSpeedFactor = THREE.MathUtils.clamp(Math.abs(vehicleSpeedKmh) / 60, 0, 1);
       const curveLean = THREE.MathUtils.clamp(trackCurvatureAt(playerS) * 90, -.65, .65);
-      const lean = THREE.MathUtils.clamp((curveLean - moveX * .38) * speedFactor, -.65, .65);
+      const lean = THREE.MathUtils.clamp((curveLean - moveX * .38) * leanSpeedFactor, -.65, .65);
       avatar.bike.rotation.z = THREE.MathUtils.damp(avatar.bike.rotation.z, lean, 5, delta);
     }
   }
@@ -3330,7 +4501,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=91');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=173');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -3349,6 +4520,11 @@ export function createPortfolioGame() {
         return;
       }
       motorcyclePhysics = dynamics;
+      physicsReady = true;
+      if (startButton) {
+        startButton.disabled = false;
+        startButton.innerHTML = 'Let\'s go <span aria-hidden="true">↗</span>';
+      }
       physicsDebugView = new PhysicsDebugView(scene, motorcyclePhysics, physicsDebugRequested);
       // Settle suspension height only — do not move the bike to the
       // physics body's world position (arcade movement owns X/Z/yaw).
@@ -3361,6 +4537,13 @@ export function createPortfolioGame() {
     } catch (error) {
       if (buildId === physicsBuildId) {
         console.error('Rapier motorcycle physics could not initialize; the existing ride remains available.', error);
+        // Never trap the player behind a loading gate: if the physics
+        // CDN fails, let them ride without it.
+        physicsReady = true;
+        if (startButton) {
+          startButton.disabled = false;
+          startButton.innerHTML = 'Let\'s go <span aria-hidden="true">↗</span>';
+        }
       }
     }
   }
@@ -3373,21 +4556,38 @@ export function createPortfolioGame() {
 
   function animate() {
     requestAnimationFrame(animate);
-    const delta = Math.min(clock.getDelta(), .05);
+    const rawDelta = Math.min(clock.getDelta(), .05);
+    // Slow-motion finish: engage in the final 60m so the ease-in
+    // is visible before the line, hold at 0.2x through the
+    // crossing and stop. raceClock advances in real time so the
+    // results delay stays 5s; everything else uses delta.
+    const metresToFinishNow = RACE_LENGTH_M - playerS;
+    const slowmoWanted = finishSlowmo
+      || (racePhase === 'racing' && !playerFinished && metresToFinishNow < FINISH_SLOWMO_START_M && metresToFinishNow > 0);
+    finishSlowmoBlend = THREE.MathUtils.damp(
+      finishSlowmoBlend, slowmoWanted ? 1 : 0, 2.2, rawDelta
+    );
+    if (finishVignette) finishVignette.style.opacity = String(finishSlowmoBlend);
+    const timeScale = 1 - finishSlowmoBlend * (1 - FINISH_SLOWMO_SCALE);
+    const delta = rawDelta * timeScale;
     let moveX = 0;
     let moveZ = 0;
     const gameActive = !paused && started && helpScreen.hidden && !bikeViewerOpen && !crashing && !gameOver;
     const raceRunning = gameActive && racePhase === 'racing';
     if (gameActive && racePhase === 'grid') updateCountdown(delta);
     else if (racePhase === 'racing') countdownValue.hidden = true;
-    if (raceRunning) raceClock += delta;
+    if (raceRunning) raceClock += rawDelta;
     if (raceRunning && !playerFinished && playerS >= RACE_LENGTH_M) {
       finishPlayerRace();
     }
     updateNpcRacers(delta, raceRunning);
-    if (started && !bikeViewerOpen) updateRaceHud();
-    if (playerFinished && !raceResultsShown && npcRacers.every((racer) => racer.finished)) {
+    if (started && !bikeViewerOpen) updateRaceHud(delta);
+    if (playerFinished && !raceResultsShown && raceClock >= (resultsReadyAt ?? Infinity)
+      && npcRacers.every((racer) => racer.finished)) {
       showRaceResults();
+    }
+    if (launchPrompt && !launchPrompt.hidden && Math.abs(vehicleSpeedKmh) > 25) {
+      launchPrompt.hidden = true;
     }
     if (gameActive) {
       moveX = touchMoveX;
@@ -3406,6 +4606,7 @@ export function createPortfolioGame() {
       // Hold the grid until the lights go green: no throttle, no launch.
       if (racePhase === 'grid') moveZ = 0;
     }
+    if (gameActive && !crashing) updateAutoCamera(delta);
     updateAvatar(delta, moveX, moveZ, gameActive);
     // Keep the shadow camera centred on the rider anywhere on the loop.
     sunLight.position.set(avatar.group.position.x - 24, 34, avatar.group.position.z + 15);
@@ -3418,7 +4619,7 @@ export function createPortfolioGame() {
       const speedAtCrash = Math.abs(vehicleSpeedKmh);
       // Slide: the bike keeps travelling along the track, decelerating,
       // and drifts outward as it goes down.
-      crashSlideS += (speedAtCrash / 13) * delta * (1 - fallAmount * .55);
+      crashSlideS += (speedAtCrash / 3.6) * delta * (1 - fallAmount * .55);
       crashSlideLateral += crashDirection * Math.min(4.5, speedAtCrash / 90) * delta * (1 - fallAmount);
       const slidePoint = trackPointAt(crashSlideS);
       avatar.group.position.x = slidePoint.x + slidePoint.normalX * crashSlideLateral;
@@ -3502,8 +4703,9 @@ export function createPortfolioGame() {
     if (replaying) updateCrashReplay(delta);
     stepMotorcyclePhysics(delta);
     updateAdvertisementBoards();
-    drawTrackMap();
+    drawTrackMap(delta);
     renderRaceoverHero(delta);
+    renderResultsHero(delta);
     // Mirror the live circuit map into the race-over card thumbnail.
     if (!gameOverScreen.hidden) {
       const thumb = document.querySelector('#raceover-map-canvas');
@@ -3513,8 +4715,19 @@ export function createPortfolioGame() {
         thumbContext.drawImage(trackMapCanvas, 0, 0, thumb.width, thumb.height);
       }
     }
+    if (!raceResultsScreen.hidden) {
+      const thumb = document.querySelector('#results-map-canvas');
+      const thumbContext = thumb?.getContext('2d');
+      if (thumb && thumbContext) {
+        thumbContext.clearRect(0, 0, thumb.width, thumb.height);
+        thumbContext.drawImage(trackMapCanvas, 0, 0, thumb.width, thumb.height);
+      }
+    }
 
     if (bikeViewerOpen) {
+      updateViewerShowroom(delta);
+      // Pan the camera target to the spotlighted bike in the row.
+      bikeViewerTarget.x = THREE.MathUtils.damp(bikeViewerTarget.x, viewerSpotlightX, 6, delta);
       // Pull the viewer camera back on narrow screens so the whole bike
       // fits horizontally instead of being cropped by the aspect ratio.
       const viewerAspect = bikeViewerCamera.aspect || 1;
@@ -3565,28 +4778,59 @@ export function createPortfolioGame() {
       const forwardZ = -Math.cos(heading);
       const rightX = Math.cos(heading);
       const rightZ = -Math.sin(heading);
+      // Defaults are the POV cockpit shot (mode 0 falls through).
       let offsetX = 0;
       let offsetY = 2.06 - .45 * fallAmount;
       let offsetZ = 1.7;
       let lookAhead = 24;
       let lookHeight = 2.08 - fallAmount * .35;
       let lerpRate = 18;
-      if (mode === 'chase') {
-        // Behind and above, looking over the rider down the road.
-        offsetX = 0; offsetY = 2.5; offsetZ = 5.2;
-        lookAhead = 14; lookHeight = 1.1; lerpRate = 7;
-      } else if (mode === 'side') {
-        // Trackside pan: level with the bike, looking across it.
-        offsetX = 7.5; offsetY = 1.15; offsetZ = .4;
-        lookAhead = 0; lookHeight = .85; lerpRate = 5;
+      // How strongly the look target is pulled onto the bike
+      // itself (0 = pure ahead-of-bike, 1 = dead centre on bike).
+      // External shots keep the player bike centred; cockpit
+      // keeps centreBias 0 (road ahead, bike is the viewpoint).
+      let centreBias = 0;
+      if (mode === 'side') {
+        // Trackside pan: look target sits on the bike itself
+        // (zero lead) and the camera is closer, so the rider
+        // cannot drift out of frame mid-bend.
+        offsetX = 5.2; offsetY = 1.25; offsetZ = 1;
+        lookAhead = 0; lookHeight = .9; lerpRate = 3.2; centreBias = 1;
       } else if (mode === 'front') {
-        // Ahead of the bike, looking back at the rider coming at camera.
-        offsetX = 1.6; offsetY = 1.7; offsetZ = -7;
-        lookAhead = -1; lookHeight = 1; lerpRate = 6;
+        // Ahead of the bike and raised, looking back at the rider
+        // coming at camera with the track visible behind them.
+        // Closer than before so the bike reads large, not a speck.
+        offsetX = 1; offsetY = 2.2; offsetZ = -6.5;
+        lookAhead = -1; lookHeight = 1.1; lerpRate = 6; centreBias = .8;
       } else if (mode === 'wheel') {
         // Low ahead of the front wheel, looking back along the bike.
-        offsetX = 1.5; offsetY = .6; offsetZ = -3.6;
-        lookAhead = -2.5; lookHeight = .85; lerpRate = 10;
+        // Pulled well back and centred so the whole bike stays in
+        // frame instead of cropping at the edge.
+        offsetX = 1.4; offsetY = .8; offsetZ = -5.5;
+        lookAhead = -1.5; lookHeight = .85; lerpRate = 10; centreBias = .85;
+      } else if (mode === 'drone') {
+        // FPV drone chase: high rear-quarter with the track
+        // sweeping past underneath (reference video). Close
+        // enough that the bike reads large, still centred.
+        // During the slow-mo finish, pull back and raise so the
+        // gantry/line stays in frame behind the bike.
+        if (finishSlowmoBlend > .05) {
+          // Slow-mo finish framing: pulled back and raised so
+          // bike + gantry + line stay together in frame through
+          // the crossing and the stop. Fixed offsets (no settle
+          // interpolation) keep the framing stable.
+          offsetX = 3.5; offsetY = 5.6; offsetZ = 8.5;
+          lookAhead = 2; lookHeight = .8; lerpRate = 3.5; centreBias = .6;
+        } else {
+          offsetX = 2.2; offsetY = 3.6; offsetZ = 4.8;
+          lookAhead = 5; lookHeight = .6; lerpRate = 4.5; centreBias = .7;
+        }
+      } else if (mode === 'topdown') {
+        // Near-vertical drone: almost overhead, looking down at
+        // the bike with the circuit unrolling beneath it. Low
+        // enough that the bike is clearly readable from above.
+        offsetX = 0; offsetY = 7.5; offsetZ = 2.2;
+        lookAhead = 2; lookHeight = 0; lerpRate = 5; centreBias = .9;
       }
       firstPersonOffset.set(offsetX, offsetY, offsetZ).applyAxisAngle(THREE.Object3D.DEFAULT_UP, heading);
       cameraTarget.set(baseX + firstPersonOffset.x, baseY + firstPersonOffset.y, baseZ + firstPersonOffset.z);
@@ -3595,17 +4839,49 @@ export function createPortfolioGame() {
         cockpitCameraSnapped = true;
         cameraSnapRequested = false;
       } else camera.position.lerp(cameraTarget, 1 - Math.exp(-delta * lerpRate));
+      // Blend the ahead-of-bike look point toward the bike itself
+      // so the player motorcycle stays near frame centre in every
+      // external shot (cockpit keeps centreBias 0: road ahead).
+      const aheadX = baseX + forwardX * lookAhead;
+      const aheadZ = baseZ + forwardZ * lookAhead;
       lookAtTarget.set(
-        baseX + forwardX * lookAhead,
+        aheadX + (baseX - aheadX) * centreBias,
         baseY + lookHeight,
-        baseZ + forwardZ * lookAhead
+        aheadZ + (baseZ - aheadZ) * centreBias
       );
-      camera.lookAt(lookAtTarget);
+      // Damp the look target so heading changes pan the view smoothly
+      // instead of snapping with every yaw update. On a camera
+      // switch (snap frame) copy it outright: lerping from the old
+      // shot's target swung the view sideways for ~1s on the first
+      // curve (the "shift right then correct" glitch).
+      if (cameraSnapRequested || !cockpitCameraSnapped) {
+        smoothedLookTarget.copy(lookAtTarget);
+      } else {
+        smoothedLookTarget.lerp(lookAtTarget, 1 - Math.exp(-delta * 10));
+      }
+      camera.lookAt(smoothedLookTarget);
+      // Framing safety for external cams: if the bike has drifted
+      // outside the central frame (projected NDC beyond the
+      // per-mode limit), cut straight to cockpit instead of
+      // holding an empty or edge-cropped shot. This overrides
+      // corner protection — an empty frame is never acceptable,
+      // even mid-bend. Cockpit is exempt (bike is the viewpoint).
+      if (mode !== 'cockpit' && !cameraSnapRequested) {
+        const limit = mode === 'side' ? .55 : .65;
+        const bikeScreen = new THREE.Vector3(baseX, baseY + .9, baseZ).project(camera);
+        if (Math.abs(bikeScreen.x) > limit || Math.abs(bikeScreen.y) > limit) {
+          setCameraMode(0);
+        }
+      }
       if (crashing && mode === 'cockpit') camera.rotateZ(crashDirection * fallAmount * 1.15);
       renderer.render(scene, camera);
     }
   }
 
+  if (startButton) {
+    startButton.disabled = true;
+    startButton.innerHTML = 'Loading physics…';
+  }
   void initializeMotorcyclePhysics();
   animate();
 }
