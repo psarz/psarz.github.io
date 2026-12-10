@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=111';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=111';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=112';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=112';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -3313,12 +3313,46 @@ export function createPortfolioGame() {
     bikeViewerPointer.y = event.clientY;
   });
 
+  // Click/tap a motorcycle in the showroom to spotlight it. The
+  // ghosted bikes are transparent, so raycast against their meshes
+  // directly (raycaster ignores material opacity).
+  const viewerRaycaster = new THREE.Raycaster();
+  const viewerPointerNdc = new THREE.Vector2();
+  function pickViewerBike(clientX, clientY) {
+    const rect = bikeViewerScreen.getBoundingClientRect();
+    viewerPointerNdc.set(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1
+    );
+    viewerRaycaster.setFromCamera(viewerPointerNdc, bikeViewerCamera);
+    const hits = viewerRaycaster.intersectObjects(
+      viewerAvatars.map((entry) => entry.avatar.bike),
+      true
+    );
+    if (!hits.length) return -1;
+    let object = hits[0].object;
+    while (object) {
+      const index = viewerAvatars.findIndex((entry) => entry.avatar.bike === object);
+      if (index >= 0) return index;
+      object = object.parent;
+    }
+    return -1;
+  }
+
   const stopBikeViewerDrag = (event) => {
-    // A quick horizontal flick switches the spotlighted motorcycle.
     if (bikeViewerPointer && event?.clientX !== undefined) {
-      const flick = event.clientX - bikeViewerPointer.startX;
-      if (Math.abs(flick) > 90 && Math.abs(event.clientY - bikeViewerPointer.startY) < 60) {
-        setViewerSpotlight(viewerSpotlightIndex + (flick < 0 ? 1 : -1), true);
+      const flickX = event.clientX - bikeViewerPointer.startX;
+      const flickY = event.clientY - bikeViewerPointer.startY;
+      const travelled = Math.hypot(flickX, flickY);
+      if (travelled <= 8) {
+        // A tap: select the clicked motorcycle, if any.
+        const picked = pickViewerBike(event.clientX, event.clientY);
+        if (picked >= 0 && picked !== viewerSpotlightIndex) {
+          setViewerSpotlight(picked, true);
+        }
+      } else if (Math.abs(flickX) > 90 && Math.abs(flickY) < 60) {
+        // A quick horizontal flick switches the spotlighted motorcycle.
+        setViewerSpotlight(viewerSpotlightIndex + (flickX < 0 ? 1 : -1), true);
       }
     }
     bikeViewerPointer = null;
@@ -3594,7 +3628,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=111');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=112');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
