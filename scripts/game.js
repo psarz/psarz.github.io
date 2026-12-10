@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=124';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=124';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=126';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=126';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -1127,6 +1127,7 @@ function createAvatar(scene, styleId = 'streetfighter', existingGroup = null) {
   const motorcycle = MotorcycleFactory.create(group, styleId);
   const bike = motorcycle.root;
   // On-track cockpit: no rider at all — just the motorcycle, bars and dash.
+  // (External shots bring the rider back via setCameraMode.)
   motorcycle.rider.visible = false;
   motorcycle.head.visible = false;
   motorcycle.firstPersonHands.visible = false;
@@ -3550,9 +3551,12 @@ export function createPortfolioGame() {
   // Automatic camera director: picks the shot from the race context
   // (launch, corners, straights, overtakes, off-track) instead of a
   // manual cycle. A dwell timer prevents rapid-fire cutting.
+  // No behind-bike chase shot: it hides the player motorcycle
+  // (worst around speed stage 2). POV cockpit stays — the bike's
+  // bars/dash/tank are the frame. Indices: 0 cockpit, 1 side,
+  // 2 front, 3 wheel, 4 drone, 5 topdown.
   const CAMERA_MODES = [
     { id: 'cockpit', label: 'Cockpit cam' },
-    { id: 'chase', label: 'Chase cam' },
     { id: 'side', label: 'Side tracking cam' },
     { id: 'front', label: 'Front chase cam' },
     { id: 'wheel', label: 'Low wheel cam' },
@@ -3572,6 +3576,7 @@ export function createPortfolioGame() {
     cameraDwell = 0;
     const mode = CAMERA_MODES[cameraModeIndex];
     // External cams show the whole bike, so the rider comes back on.
+    // Cockpit hides the rider (the bike is the viewpoint).
     const external = mode.id !== 'cockpit';
     avatar.body.visible = external && !replaying ? true : avatar.body.visible;
     avatar.head.visible = external && !replaying ? true : avatar.head.visible;
@@ -3588,34 +3593,34 @@ export function createPortfolioGame() {
     const rivalNear = npcRacers.some((racer) => Math.abs(racer.s - playerS) < 22);
     let shot;
     if (racePhase === 'grid') {
-      shot = 3; // front chase on the grid
+      shot = 2; // front chase on the grid
     } else if (offRoad) {
-      shot = 1; // chase while off track
+      shot = 0; // cockpit while off track (road ahead, no bike to lose)
     } else if (speed < 60) {
-      shot = 3; // front chase at launch / slow corners
+      shot = 2; // front chase at launch / slow corners
     } else if (cameraInCorner) {
       // Alternate side pan and top-down drone through a corner
       // sequence so long bends don't lock onto one angle.
-      shot = cameraShotIndex % 2 === 0 ? 2 : 6;
+      shot = cameraShotIndex % 2 === 0 ? 1 : 5;
     } else if (rivalNear && speed > 300) {
-      shot = 4; // low wheel cam when battling
+      shot = 3; // low wheel cam when battling
     } else if (speed > 380) {
-      // Alternate cockpit and high drone chase at full chat.
-      shot = cameraShotIndex % 2 === 0 ? 0 : 5;
+      // Alternate POV cockpit and high drone chase at full chat.
+      shot = cameraShotIndex % 2 === 0 ? 0 : 4;
     } else {
-      shot = 1; // chase as the default cruise shot
+      shot = 0; // cockpit as the default cruise shot
     }
     // Hard guard: front chase is a grid/launch shot only. Above
     // 150 km/h it must never be returned, whatever branch fired
     // (e.g. a stale low-speed read during the launch transition).
-    if (shot === 3 && racePhase !== 'grid' && speed > 150) {
-      shot = cameraInCorner ? 2 : 1;
+    if (shot === 2 && racePhase !== 'grid' && speed > 150) {
+      shot = cameraInCorner ? 1 : 0;
     }
     // Rotate through the contextual shots so long straights/cruises
     // still get variety instead of one locked angle. Front chase is
     // grid/launch-only, so rotation stays within the rolling shots.
     if (shot === cameraModeIndex && cameraDwell > 14) {
-      const rotation = [1, 2, 4, 5, 6];
+      const rotation = [0, 1, 3, 4, 5];
       cameraShotIndex = (cameraShotIndex + 1) % rotation.length;
       return rotation[cameraShotIndex];
     }
@@ -3640,9 +3645,10 @@ export function createPortfolioGame() {
     if (currentId === 'front' && racePhase !== 'grid' && speed > 150) {
       // Explicit non-front target: never re-pick through the
       // contextual picker here, it may hand front straight back.
-      setCameraMode(cameraInCorner ? 2 : 1);
+      setCameraMode(cameraInCorner ? 1 : 0);
       return;
     }
+    // (0 is cockpit now — the safe default when front must exit.)
     if (currentId === 'side' && !cameraInCorner && speed > 60) {
       setCameraMode(pickAutoCameraShot());
       return;
@@ -3785,7 +3791,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=124');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=126');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -4048,45 +4054,48 @@ export function createPortfolioGame() {
       const forwardZ = -Math.cos(heading);
       const rightX = Math.cos(heading);
       const rightZ = -Math.sin(heading);
+      // Defaults are the POV cockpit shot (mode 0 falls through).
       let offsetX = 0;
       let offsetY = 2.06 - .45 * fallAmount;
       let offsetZ = 1.7;
       let lookAhead = 24;
       let lookHeight = 2.08 - fallAmount * .35;
       let lerpRate = 18;
-      if (mode === 'chase') {
-        // Behind and above, looking over the rider down the road.
-        // Closer and lower than before so the bike fills the frame
-        // instead of sitting small in a sea of asphalt.
-        offsetX = 0; offsetY = 2.1; offsetZ = 4.2;
-        lookAhead = 12; lookHeight = 1.05; lerpRate = 7;
-      } else if (mode === 'side') {
+      // How strongly the look target is pulled onto the bike
+      // itself (0 = pure ahead-of-bike, 1 = dead centre on bike).
+      // External shots keep the player bike centred; cockpit
+      // keeps centreBias 0 (road ahead, bike is the viewpoint).
+      let centreBias = 0;
+      if (mode === 'side') {
         // Trackside pan: look target sits on the bike itself
         // (zero lead) and the camera is closer, so the rider
         // cannot drift out of frame mid-bend.
-        offsetX = 6; offsetY = 1.3; offsetZ = 1;
-        lookAhead = 0; lookHeight = .9; lerpRate = 3.2;
+        offsetX = 5.2; offsetY = 1.25; offsetZ = 1;
+        lookAhead = 0; lookHeight = .9; lerpRate = 3.2; centreBias = 1;
       } else if (mode === 'front') {
         // Ahead of the bike and raised, looking back at the rider
         // coming at camera with the track visible behind them.
-        offsetX = 1.2; offsetY = 2.6; offsetZ = -8.5;
-        lookAhead = -1; lookHeight = 1.1; lerpRate = 6;
+        // Closer than before so the bike reads large, not a speck.
+        offsetX = 1; offsetY = 2.2; offsetZ = -6.5;
+        lookAhead = -1; lookHeight = 1.1; lerpRate = 6; centreBias = .8;
       } else if (mode === 'wheel') {
         // Low ahead of the front wheel, looking back along the bike.
         // Pulled well back and centred so the whole bike stays in
         // frame instead of cropping at the edge.
         offsetX = 1.4; offsetY = .8; offsetZ = -5.5;
-        lookAhead = -1.5; lookHeight = .85; lerpRate = 10;
+        lookAhead = -1.5; lookHeight = .85; lerpRate = 10; centreBias = .85;
       } else if (mode === 'drone') {
-        // FPV drone chase: high rear-quarter, bike small in frame
-        // with the track sweeping past underneath (reference video).
-        offsetX = 3.2; offsetY = 6.5; offsetZ = 7.5;
-        lookAhead = 6; lookHeight = .6; lerpRate = 4.5;
+        // FPV drone chase: high rear-quarter with the track
+        // sweeping past underneath (reference video). Closer than
+        // the reference so the bike stays readable, still centred.
+        offsetX = 2.6; offsetY = 4.8; offsetZ = 6;
+        lookAhead = 6; lookHeight = .6; lerpRate = 4.5; centreBias = .7;
       } else if (mode === 'topdown') {
         // Near-vertical drone: almost overhead, looking down at
-        // the bike with the circuit unrolling beneath it.
-        offsetX = 0; offsetY = 14; offsetZ = 3.5;
-        lookAhead = 2; lookHeight = 0; lerpRate = 5;
+        // the bike with the circuit unrolling beneath it. Lower
+        // than before so the bike is clearly visible from above.
+        offsetX = 0; offsetY = 10; offsetZ = 2.8;
+        lookAhead = 2; lookHeight = 0; lerpRate = 5; centreBias = .9;
       }
       firstPersonOffset.set(offsetX, offsetY, offsetZ).applyAxisAngle(THREE.Object3D.DEFAULT_UP, heading);
       cameraTarget.set(baseX + firstPersonOffset.x, baseY + firstPersonOffset.y, baseZ + firstPersonOffset.z);
@@ -4095,22 +4104,30 @@ export function createPortfolioGame() {
         cockpitCameraSnapped = true;
         cameraSnapRequested = false;
       } else camera.position.lerp(cameraTarget, 1 - Math.exp(-delta * lerpRate));
+      // Blend the ahead-of-bike look point toward the bike itself
+      // so the player motorcycle stays near frame centre in every
+      // external shot (cockpit keeps centreBias 0: road ahead).
+      const aheadX = baseX + forwardX * lookAhead;
+      const aheadZ = baseZ + forwardZ * lookAhead;
       lookAtTarget.set(
-        baseX + forwardX * lookAhead,
+        aheadX + (baseX - aheadX) * centreBias,
         baseY + lookHeight,
-        baseZ + forwardZ * lookAhead
+        aheadZ + (baseZ - aheadZ) * centreBias
       );
       // Damp the look target so heading changes pan the view smoothly
       // instead of snapping with every yaw update.
       smoothedLookTarget.lerp(lookAtTarget, 1 - Math.exp(-delta * 10));
       camera.lookAt(smoothedLookTarget);
-      // Framing safety for the side pan: if the bike has drifted
-      // outside the central frame (projected NDC beyond ±0.62),
-      // cut straight to chase instead of holding an empty shot.
-      if (mode === 'side' && !cameraSnapRequested) {
+      // Framing safety for external cams: if the bike has drifted
+      // outside the central frame (projected NDC beyond the
+      // per-mode limit), cut straight to cockpit instead of
+      // holding an empty or edge-cropped shot. Cockpit is exempt
+      // (the bike is the viewpoint, not the subject).
+      if (mode !== 'cockpit' && !cameraSnapRequested) {
+        const limit = mode === 'side' ? .62 : .72;
         const bikeScreen = new THREE.Vector3(baseX, baseY + .9, baseZ).project(camera);
-        if (Math.abs(bikeScreen.x) > .62 || Math.abs(bikeScreen.y) > .62) {
-          setCameraMode(1);
+        if (Math.abs(bikeScreen.x) > limit || Math.abs(bikeScreen.y) > limit) {
+          setCameraMode(0);
         }
       }
       if (crashing && mode === 'cockpit') camera.rotateZ(crashDirection * fallAmount * 1.15);
