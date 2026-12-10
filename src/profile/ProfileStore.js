@@ -37,8 +37,35 @@ export function defaultProfile() {
     bikes: Object.fromEntries(
       BIKE_IDS.map((id) => [id, { bestTime: null, bestScore: 0 }])
     ),
-    bestTime: null
+    bestTime: null,
+    // Recent finished laps for the home-screen leaderboard:
+    // { time (s), bike (style id), position (1-6), date (ISO) }.
+    laps: []
   };
+}
+
+const MAX_LAPS = 50;
+
+// Keep only plausible lap entries (valid time/bike/position/date),
+// newest first, capped — the leaderboard sorts by time itself.
+function sanitizeLaps(raw) {
+  if (!Array.isArray(raw)) return [];
+  const laps = [];
+  raw.forEach((entry) => {
+    if (!isPlainObject(entry)) return;
+    const time = toBestTime(entry.time);
+    if (!time || !BIKE_IDS.includes(entry.bike)) return;
+    const position = Number(entry.position);
+    laps.push({
+      time,
+      bike: entry.bike,
+      position: Number.isInteger(position) && position >= 1 && position <= 6 ? position : 6,
+      date: typeof entry.date === 'string' && !Number.isNaN(Date.parse(entry.date))
+        ? entry.date
+        : new Date().toISOString()
+    });
+  });
+  return laps.slice(0, MAX_LAPS);
 }
 
 function isPlainObject(value) {
@@ -102,6 +129,7 @@ export function sanitizeProfile(raw) {
     });
   }
   profile.bestTime = toBestTime(raw.bestTime);
+  profile.laps = sanitizeLaps(raw.laps);
   return profile;
 }
 

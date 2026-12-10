@@ -484,6 +484,78 @@
 
     .intro-footer .heart { color: #ff4d6d; }
 
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    /* Home leaderboard: your fastest laps, pinned top-centre above
+       the intro card. Glass panel matching the standings HUD. */
+    .home-leaderboard {
+      position: absolute;
+      top: max(18px, env(safe-area-inset-top));
+      left: 50%;
+      width: min(340px, calc(100vw - 32px));
+      transform: translateX(-50%);
+      padding: 12px 16px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--paper);
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, .35);
+    }
+
+    .home-leaderboard-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .home-leaderboard-header #home-leaderboard-rider { color: var(--orange); letter-spacing: .06em; text-transform: none; }
+
+    .home-leaderboard-list { margin: 8px 0 0; padding: 0; list-style: none; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    .home-leaderboard-list li {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 4px 0;
+      border-top: 1px solid rgba(255, 255, 255, .08);
+    }
+
+    .home-leaderboard-list li:first-child { border-top: 0; }
+    .home-leaderboard-list .pos { width: 18px; color: var(--orange); font-weight: 800; }
+    .home-leaderboard-list .bike { flex: 1; color: var(--muted); font-size: 11px; letter-spacing: .04em; }
+    .home-leaderboard-list .time { font-weight: 700; }
+    .home-leaderboard-list .finish-pos { color: var(--muted); font-size: 11px; }
+
+    .home-leaderboard-empty { margin: 8px 0 2px; color: var(--muted); font-size: 12px; }
+
+    /* Rider-name field on the intro card. */
+    .intro-name-field { display: block; margin-top: 16px; }
+    .intro-name-field input {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 14px;
+      border: 1px solid rgba(255, 255, 255, .22);
+      border-radius: 8px;
+      color: var(--paper);
+      background: rgba(255, 255, 255, .06);
+      font-size: 15px;
+      text-align: center;
+    }
+    .intro-name-field input::placeholder { color: rgba(255, 248, 233, .45); }
+    .intro-name-field input:focus-visible { outline: 2px solid #fff3be; outline-offset: 2px; }
+
     .screen[hidden] { display: none; }
     .screen.is-closing { visibility: hidden; opacity: 0; }
 
@@ -958,6 +1030,7 @@
     /* Short landscape screens (phones held sideways): compact HUD so the
        track stays visible between the top and bottom bars. */
     @media (max-height: 500px) and (orientation: landscape) {
+      .home-leaderboard { display: none; }
       .hud { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
       .brand-copy span, .status, .location { display: none; }
       .brand-mark { width: 32px; height: 32px; font-size: 11px; }
@@ -980,6 +1053,8 @@
 
     @media (max-width: 680px) {
       .screen:not(.bike-viewer) { padding: 12px; }
+      .home-leaderboard { width: min(300px, calc(100vw - 24px)); padding: 10px 14px 8px; }
+      .home-leaderboard-list { font-size: 12px; }
       .results-hero { height: 160px; }
       .results-hero-map { width: 70px; }
       .launch-prompt { bottom: 24%; font-size: 10px; padding: 8px 14px; }
@@ -1158,8 +1233,20 @@
   <div class="touch-stick" id="touch-stick" aria-hidden="true"><span></span></div>
 
   <section class="screen" id="welcome-screen" aria-labelledby="welcome-title">
+    <div class="home-leaderboard" id="home-leaderboard" aria-label="Your fastest laps">
+      <div class="home-leaderboard-header">
+        <span>🏆 Leaderboard</span>
+        <span id="home-leaderboard-rider">You</span>
+      </div>
+      <ol class="home-leaderboard-list" id="home-leaderboard-list"></ol>
+      <p class="home-leaderboard-empty" id="home-leaderboard-empty">Finish a lap to set the first time.</p>
+    </div>
     <div class="card card--intro" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
       <h1 id="welcome-title">Ready for race?</h1>
+      <label class="intro-name-field">
+        <span class="sr-only">Rider name</span>
+        <input id="intro-rider-name" type="text" maxlength="24" placeholder="Your rider name" autocomplete="off">
+      </label>
       <div class="card-footer">
         <button class="action" id="open-garage-button" type="button" autofocus>Let's go <span aria-hidden="true">↗</span></button>
       </div>
@@ -1301,6 +1388,6 @@
   </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./scripts/game.js?v=178"></script>
+  <script type="module" src="./scripts/game.js?v=180"></script>
 </body>
 </html>

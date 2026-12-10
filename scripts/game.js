@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=178';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=178';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=180';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=180';
 import {
   loadProfile, saveProfile, updateProfile, resetProfile, replaceProfile
-} from '../src/profile/ProfileStore.js?v=178';
+} from '../src/profile/ProfileStore.js?v=180';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -3857,10 +3857,18 @@ export function createPortfolioGame() {
     raceResultsSummary.textContent = playerIndex === 0
       ? `Victory — you won in ${formatRaceTime(playerFinishTime)}!`
       : `You finished P${playerIndex + 1} in ${formatRaceTime(playerFinishTime)}.`;
-    // Settled position: record win/podium in lifetime stats.
+    // Settled position: record win/podium in lifetime stats and
+    // append this lap to the leaderboard history.
     updateProfile((profile) => {
       if (playerIndex === 0) profile.lifetime.wins += 1;
       if (playerIndex < 3) profile.lifetime.podiums += 1;
+      profile.laps.unshift({
+        time: playerFinishTime,
+        bike: selectedMotorcycleStyle.id,
+        position: playerIndex + 1,
+        date: new Date().toISOString()
+      });
+      profile.laps = profile.laps.slice(0, 50);
     });
     raceResultsList.innerHTML = standings.map((entry, index) => {
       const time = entry.finished ? formatRaceTime(entry.finishTime) : 'DNF';
@@ -4126,8 +4134,67 @@ export function createPortfolioGame() {
     updateProfile((profile) => {
       profile.rider.name = name;
     });
+    syncIntroNameField();
+    refreshHomeLeaderboard();
     setProfileStatus(name ? `Rider name set to “${name}”.` : 'Rider name cleared — you’ll race as “You”.');
   });
+
+  // --- Home screen: rider name field + leaderboard ----------------------
+  const introNameInput = document.querySelector('#intro-rider-name');
+  const homeLeaderboardList = document.querySelector('#home-leaderboard-list');
+  const homeLeaderboardEmpty = document.querySelector('#home-leaderboard-empty');
+  const homeLeaderboardRider = document.querySelector('#home-leaderboard-rider');
+
+  function syncIntroNameField() {
+    if (introNameInput && document.activeElement !== introNameInput) {
+      introNameInput.value = riderProfile.rider.name;
+    }
+  }
+
+  function saveIntroName() {
+    if (!introNameInput) return;
+    const name = introNameInput.value.trim().slice(0, 24);
+    introNameInput.value = name;
+    updateProfile((profile) => {
+      profile.rider.name = name;
+    });
+    if (profileNameInput) profileNameInput.value = name;
+    refreshHomeLeaderboard();
+  }
+
+  introNameInput?.addEventListener('change', saveIntroName);
+  introNameInput?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      saveIntroName();
+      document.querySelector('#open-garage-button')?.click();
+    }
+    // Typing a name must not drive the bike behind the intro.
+    event.stopPropagation();
+  });
+
+  // Top 5 laps by time from the profile history, with bike + finish
+  // position. Empty state invites the first lap.
+  function refreshHomeLeaderboard() {
+    if (homeLeaderboardRider) {
+      homeLeaderboardRider.textContent = riderProfile.rider.name || 'You';
+    }
+    if (!homeLeaderboardList) return;
+    const top = [...riderProfile.laps]
+      .sort((a, b) => a.time - b.time)
+      .slice(0, 5);
+    homeLeaderboardList.innerHTML = top.map((lap, index) => {
+      const style = MOTORCYCLE_STYLES.find((candidate) => candidate.id === lap.bike);
+      const bikeLabel = style ? `${style.name} · ${style.model}` : lap.bike;
+      return `<li><span class="pos">${index + 1}</span><span class="bike">${bikeLabel}</span><span class="finish-pos">P${lap.position}</span><span class="time">${formatRaceTime(lap.time)}</span></li>`;
+    }).join('');
+    if (homeLeaderboardEmpty) {
+      homeLeaderboardEmpty.hidden = top.length > 0;
+    }
+  }
+
+  syncIntroNameField();
+  refreshHomeLeaderboard();
 
   profileNumberInput?.addEventListener('change', () => {
     const number = profileNumberInput.value.trim().slice(0, 4);
@@ -4752,7 +4819,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=178');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=180');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
