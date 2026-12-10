@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=138';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=138';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=139';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=139';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -561,17 +561,30 @@ function beam(parent, start, end, radius, material, segments = 7) {
 }
 
 // --- Closed-loop circuit -------------------------------------------------
-// Control points shaped like a MotoGP circuit plan: long main straight
-// along the top, hairpin at the top-left, flowing right-hand side,
-// diagonal back straight and a bottom hairpin. The spline is sampled
-// once into an arc-length table; everything (movement, ribbons, barriers,
-// boards, map) reads position/heading from `trackPointAt(s)`.
+// Control points traced from the reference circuit plan (18 turns):
+// start/finish (S) on the long top straight heading right, FL further
+// along it, a tight right-hand kink (16-18) at the top-right, flowing
+// esses down the right side (5-8), a long diagonal (9-13) to a tight
+// bottom hairpin (11), then back up the left side through the
+// top-left hairpin complex (1-4) onto the straight. The spline is
+// sampled once into an arc-length table; everything (movement,
+// ribbons, barriers, boards, map) reads from `trackPointAt(s)`.
 const TRACK_CONTROL_POINTS = [
-  [-260, -190], [-120, -190], [40, -190], [200, -190], [330, -190],
-  [395, -150], [405, -60], [380, 40], [330, 120], [250, 190],
-  [150, 260], [40, 330], [-60, 400], [-150, 460], [-240, 500],
-  [-320, 470], [-360, 380], [-330, 290], [-260, 230], [-190, 160],
-  [-150, 80], [-170, -10], [-230, -80], [-290, -130], [-330, -170]
+  // Start/finish straight (S -> FL), heading +X along the top.
+  [-300, -320], [-180, -320], [-60, -320], [60, -320], [180, -320], [300, -320],
+  // Top-right kink (16-18): flick right, then drop down the right side.
+  [380, -300], [420, -250], [410, -190], [380, -140],
+  // Right-side esses (5-8) flowing down.
+  [360, -60], [385, 30], [360, 120], [330, 210],
+  // Diagonal back straight (9-13) running down-left.
+  [260, 300], [180, 380], [90, 460], [0, 540],
+  // Bottom hairpin (11) and exit.
+  [-90, 600], [-170, 610], [-230, 570], [-240, 500],
+  // Left side climbing back up (14-15 area on the plan's left edge).
+  [-260, 420], [-280, 340], [-300, 260],
+  // Top-left hairpin complex (1-4): tight loop back onto the straight.
+  [-330, 180], [-380, 110], [-400, 30], [-380, -60],
+  [-330, -130], [-300, -200], [-320, -270]
 ].map(([x, z]) => new THREE.Vector3(x, 0, z));
 
 const trackCurve = new THREE.CatmullRomCurve3(TRACK_CONTROL_POINTS, true, 'catmullrom', .5);
@@ -2962,6 +2975,15 @@ export function createPortfolioGame() {
     return start + difference * amount;
   }
 
+  // Shortest-path damped yaw: plain damp() on raw angles spins
+  // the long way round when heading wraps past ±π (the bike
+  // visibly flips for a moment). Damp toward the equivalent
+  // angle nearest the current yaw instead.
+  function dampAngle(current, target, lambda, delta) {
+    const nearest = current + (THREE.MathUtils.euclideanModulo(target - current + Math.PI, Math.PI * 2) - Math.PI);
+    return THREE.MathUtils.damp(current, nearest, lambda, delta);
+  }
+
   function updateCrashReplay(delta) {
     replayElapsed = Math.min(replayDuration, replayElapsed + delta);
     const replayStartTime = replayFrames[0].time;
@@ -3269,7 +3291,7 @@ export function createPortfolioGame() {
         0,
         point.z + point.normalZ * racer.lateralOffset
       );
-      racer.group.rotation.y = THREE.MathUtils.damp(racer.group.rotation.y, point.heading, 5, delta);
+      racer.group.rotation.y = dampAngle(racer.group.rotation.y, point.heading, 5, delta);
       const speedFactor = THREE.MathUtils.clamp(racer.speedKmh / 60, 0, 1);
       const lean = THREE.MathUtils.clamp(
         THREE.MathUtils.clamp(trackCurvatureAt(racer.s) * 90, -.65, .65) * speedFactor,
@@ -3927,7 +3949,7 @@ export function createPortfolioGame() {
       offRoadDuration = 0;
     }
     const heading = trackPoint.heading;
-    avatar.group.rotation.y = THREE.MathUtils.damp(avatar.group.rotation.y, heading - moveX * .12, 5, delta);
+    avatar.group.rotation.y = dampAngle(avatar.group.rotation.y, heading - moveX * .12, 5, delta);
     avatar.motorcycle.frontAssembly.rotation.y = active
       ? moveX * avatar.motorcycle.specs.maxSteeringAngle
       : 0;
@@ -4002,7 +4024,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=138');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=139');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
