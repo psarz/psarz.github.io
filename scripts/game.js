@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=161';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=161';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=164';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=164';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -2948,7 +2948,7 @@ export function createPortfolioGame() {
   }
 
   function startCrash() {
-    if (crashing || gameOver) return;
+    if (crashing || gameOver || playerFinished) return;
     crashing = true;
     paused = true;
     crashProgress = 0;
@@ -4146,7 +4146,9 @@ export function createPortfolioGame() {
     );
     const offRoad = Math.abs(lateralOffset) > 10.5;
     updateRaceProgress(delta, speed, offRoad, active);
-    if (active && offRoad) {
+    // Once the player has crossed the finish line the run is over:
+    // the cool-down stop must never crash, however wide it drifts.
+    if (active && offRoad && !playerFinished) {
       offRoadDuration += delta;
       if (offRoadDuration >= 1.15) startCrash();
     } else if (active) {
@@ -4236,7 +4238,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=161');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=164');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
