@@ -123,7 +123,6 @@
 
     .icon-button:hover { background: rgba(18, 20, 22, .84); transform: translateY(-1px); }
     .icon-button:focus-visible, .action:focus-visible, .gyro-toggle:focus-visible, .bike-choice:focus-visible { outline: 2px solid #fff3be; outline-offset: 3px; }
-    #bike-viewer-button { width: 48px; font-size: 11px; font-weight: 800; letter-spacing: .04em; }
     #camera-button { width: 48px; font-size: 10px; font-weight: 800; letter-spacing: .04em; }
     #engine-audio-toggle[aria-pressed="false"] { color: rgba(255, 248, 233, .52); }
 
@@ -550,17 +549,7 @@
     }
 
     .viewer-arrow:hover { background: rgba(255, 101, 0, .18); }
-    .viewer-topbar {
-      position: absolute;
-      inset: max(20px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) auto max(22px, env(safe-area-inset-left));
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 16px;
-      pointer-events: none;
-    }
-
-    .viewer-title, .viewer-instructions {
+    .viewer-instructions {
       padding: 11px 14px;
       border: 1px solid var(--line);
       border-radius: 5px;
@@ -568,10 +557,6 @@
       backdrop-filter: blur(10px);
     }
 
-    .viewer-title strong, .viewer-title span { display: block; }
-    .viewer-title strong { color: var(--orange); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
-    .viewer-title span { margin-top: 4px; color: var(--muted); font-size: 11px; }
-    .viewer-topbar .action { pointer-events: auto; }
     .viewer-instructions {
       position: absolute;
       bottom: max(22px, env(safe-area-inset-bottom));
@@ -925,7 +910,6 @@
       .brand-copy span { font-size: 8px; }
       .status { display: none; }
       .icon-button { width: 36px; height: 36px; border-radius: 6px; }
-      #bike-viewer-button { position: fixed; top: 60px; right: 14px; width: 42px; height: 36px; }
       #engine-audio-toggle { position: fixed; top: 60px; right: 62px; }
       .progress { min-width: 52px; padding-left: 3px; }
       .progress strong { font-size: 20px; }
@@ -971,10 +955,6 @@
       .replay-label { font-size: 8px; letter-spacing: .08em; }
       .card-footer { align-items: flex-start; flex-direction: column-reverse; }
       .card-step { align-self: flex-end; }
-      .viewer-topbar { inset: max(14px, env(safe-area-inset-top)) 14px auto; }
-      .viewer-title { padding: 9px 11px; }
-      .viewer-title strong { font-size: 11px; }
-      .viewer-title span { font-size: 9px; }
       .viewer-instructions { bottom: max(14px, env(safe-area-inset-bottom)); font-size: 8px; }
       .viewer-bar-inner { flex-wrap: wrap; }
       .viewer-bar-name { flex-basis: 100%; order: -1; text-align: center; }
@@ -1010,7 +990,6 @@
       </div>
       <div class="hud-actions">
         <button class="icon-button" id="camera-button" type="button" aria-label="Cycle camera angle" title="Camera angle (C)">CAM</button>
-        <button class="icon-button" id="bike-viewer-button" type="button" aria-label="Inspect motorcycle in 360 degrees" title="Inspect motorcycle in 360 degrees">360°</button>
         <button class="icon-button" id="help-button" type="button" aria-label="How to play" title="How to play">i</button>
         <button class="icon-button" id="fullscreen-button" type="button" aria-label="Toggle fullscreen" title="Toggle fullscreen">⛶</button>
         <button class="icon-button" id="engine-audio-toggle" type="button" aria-label="Mute engine sound" aria-pressed="true" title="Mute engine sound">♪</button>
@@ -1089,7 +1068,6 @@
         <p>Hold forward to accelerate. Your speed limit starts at <strong>435 km/h</strong> and climbs toward <strong>500 km/h</strong> as you gain difficulty levels; acceleration and track motion rise with it. Release to coast; hold back to brake or reverse.</p>
         <p>The circuit winds through tighter, linked bends. Steer to stay on the asphalt and pick your way past rivals; every 500 points, cornering pressure increases, so you'll need to balance more actively. On-road distance earns points; off-road riding drains them, and staying off track too long ends the run.</p>
         <p>A third-person crash highlight replays the fall in slow motion automatically. Skip it with the button or Escape.</p>
-        <p>Select <strong>360°</strong> to pause and inspect the motorcycle. Drag to rotate it and scroll to zoom.</p>
         <p>Press <strong>C</strong> (or the CAM button) to cycle camera angles: cockpit, chase, side tracking, front chase and low wheel cam.</p>
       </div>
       <div class="card-footer">
@@ -1155,21 +1133,14 @@
     </div>
   </section>
 
-  <section class="screen bike-viewer" id="bike-viewer" role="dialog" aria-modal="true" aria-labelledby="viewer-title" hidden>
-    <div class="viewer-topbar">
-      <div class="viewer-title">
-        <strong id="viewer-title">1390 · 360° view</strong>
-        <span id="viewer-subtitle">Drag to inspect the bike</span>
-      </div>
-      <button class="action secondary" id="close-bike-viewer" type="button">Back to the ride</button>
-    </div>
+  <section class="screen bike-viewer" id="bike-viewer" role="dialog" aria-label="Garage" hidden>
     <div class="viewer-bar" id="viewer-bar">
-      <p class="bike-picker-label viewer-bar-label" id="viewer-picker-label">Switch motorcycle</p>
+      <p class="bike-picker-label viewer-bar-label" id="viewer-picker-label">Choose your motorcycle</p>
       <div class="viewer-bar-inner">
         <button class="viewer-arrow" id="viewer-prev" type="button" aria-label="Previous motorcycle">‹</button>
         <div class="viewer-bar-name" id="viewer-bike-name" aria-live="polite">Streetfighter · <strong>1390</strong><span class="viewer-bar-detail">Naked</span></div>
         <button class="viewer-arrow" id="viewer-next" type="button" aria-label="Next motorcycle">›</button>
-        <button class="action viewer-bar-start" id="viewer-start-race" type="button" hidden>Start race <span aria-hidden="true">↗</span></button>
+        <button class="action viewer-bar-start" id="viewer-start-race" type="button">Start race <span aria-hidden="true">↗</span></button>
       </div>
     </div>
     <div class="viewer-instructions">Drag to rotate · ← → switch bike · Scroll to zoom · Esc to close</div>
@@ -1192,6 +1163,6 @@
   </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./scripts/game.js?v=109"></script>
+  <script type="module" src="./scripts/game.js?v=111"></script>
 </body>
 </html>

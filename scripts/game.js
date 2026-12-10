@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=109';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=109';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=111';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=111';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -1834,9 +1834,7 @@ export function createPortfolioGame() {
   const crashReplayControls = document.querySelector('#crash-replay');
   const skipReplayButton = document.querySelector('#skip-replay');
   const bikeViewerScreen = document.querySelector('#bike-viewer');
-  const bikeViewerTitle = document.querySelector('#viewer-title');
   const helpButton = document.querySelector('#help-button');
-  const bikeViewerButton = document.querySelector('#bike-viewer-button');
   const engineSoundToggle = document.querySelector('#engine-audio-toggle');
   const toast = document.querySelector('#toast');
   const speedValue = document.querySelector('#speed-value');
@@ -1861,7 +1859,6 @@ export function createPortfolioGame() {
   const viewerBikeName = document.querySelector('#viewer-bike-name');
   const viewerPrevButton = document.querySelector('#viewer-prev');
   const viewerNextButton = document.querySelector('#viewer-next');
-  let garageFromHome = false;
   const raceResultsScreen = document.querySelector('#race-results-screen');
   const raceResultsSummary = document.querySelector('#race-results-summary');
   const raceResultsList = document.querySelector('#race-results-list');
@@ -2146,7 +2143,6 @@ export function createPortfolioGame() {
       texture.needsUpdate = true;
     });
 
-    bikeViewerTitle.textContent = `${style.model} · 360° view`;
     if (viewerBikeName) {
       viewerBikeName.innerHTML = `${style.name} · <strong>${style.model}</strong><span class="viewer-bar-detail">${style.bodywork === 'race' ? 'Full fairing' : style.bodywork === 'adventure' ? 'Touring' : 'Naked'}</span>`;
     }
@@ -3223,7 +3219,7 @@ export function createPortfolioGame() {
   }
 
   viewerStartRaceButton?.addEventListener('click', startRaceFromHome);
-  openGarageButton?.addEventListener('click', () => openGarage(true));
+  openGarageButton?.addEventListener('click', openGarage);
 
   restartButton.addEventListener('click', restartRace);
   resultsRestartButton.addEventListener('click', restartRace);
@@ -3266,31 +3262,18 @@ export function createPortfolioGame() {
     document.querySelector('#close-help-button').focus();
   });
 
-  const viewerSubtitle = document.querySelector('#viewer-subtitle');
-  const viewerPickerLabel = document.querySelector('#viewer-picker-label');
-
-  function openGarage(fromHome) {
-    if (crashing || replaying || gameOver) return;
-    garageFromHome = fromHome;
+  function openGarage() {
+    if (crashing || replaying || gameOver || started) return;
     paused = true;
     keys.clear();
     clearTouchInput();
     bikeViewerOpen = true;
     bikeViewerScreen.hidden = false;
-    if (viewerSubtitle) {
-      viewerSubtitle.textContent = fromHome
-        ? 'Choose your motorcycle, then hit Start race'
-        : 'Drag to inspect the bike';
-    }
-    if (viewerPickerLabel) {
-      viewerPickerLabel.textContent = fromHome ? 'Choose your motorcycle' : 'Switch motorcycle';
-    }
-    // From home the welcome card would show through the translucent
-    // viewer and hide the bike — park it while the Garage is open.
-    if (fromHome) welcome.hidden = true;
+    // The welcome card would show through the translucent viewer and
+    // hide the bikes — park it while the Garage is open.
+    welcome.hidden = true;
     document.body.classList.add('bike-viewing');
-    if (viewerStartRaceButton) viewerStartRaceButton.hidden = !fromHome;
-    document.querySelector('#close-bike-viewer').focus();
+    viewerStartRaceButton?.focus();
   }
 
   function closeGarage() {
@@ -3300,21 +3283,10 @@ export function createPortfolioGame() {
     bikeViewerScreen.classList.remove('is-dragging');
     document.body.classList.remove('bike-viewing');
     bikeViewerPointer = null;
-    if (viewerStartRaceButton) viewerStartRaceButton.hidden = true;
-    if (garageFromHome) {
-      garageFromHome = false;
-      paused = !started;
-      if (!started) welcome.hidden = false;
-      startButton?.focus();
-    } else {
-      paused = !started;
-      bikeViewerButton.focus();
-    }
+    paused = !started;
+    if (!started) welcome.hidden = false;
+    startButton?.focus();
   }
-
-  bikeViewerButton.addEventListener('click', () => openGarage(false));
-
-  document.querySelector('#close-bike-viewer').addEventListener('click', closeGarage);
 
   bikeViewerScreen.addEventListener('pointerdown', (event) => {
     if (event.target.closest('button')) return;
@@ -3622,7 +3594,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=109');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=111');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
