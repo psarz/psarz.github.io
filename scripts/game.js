@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=105';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=105';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=107';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=107';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -1806,7 +1806,10 @@ export function createPortfolioGame() {
   const pauseRestartButton = document.querySelector('#pause-restart-button');
   const startButton = document.querySelector('#open-garage-button');
   const openGarageButton = document.querySelector('#open-garage-button');
-  const viewerFooter = document.querySelector('#viewer-footer');
+  const viewerStartControls = [
+    document.querySelector('#viewer-selected'),
+    document.querySelector('#viewer-start-race')
+  ].filter(Boolean);
   const viewerSelected = document.querySelector('#viewer-selected');
   const viewerStartRaceButton = document.querySelector('#viewer-start-race');
   let garageFromHome = false;
@@ -3244,7 +3247,7 @@ export function createPortfolioGame() {
     // viewer and hide the bike — park it while the Garage is open.
     if (fromHome) welcome.hidden = true;
     document.body.classList.add('bike-viewing');
-    if (viewerFooter) viewerFooter.hidden = !fromHome;
+    viewerStartControls.forEach((control) => { control.hidden = !fromHome; });
     if (viewerSelected) {
       viewerSelected.innerHTML = `Selected · <strong>${selectedMotorcycleStyle.model}</strong>`;
     }
@@ -3258,7 +3261,7 @@ export function createPortfolioGame() {
     bikeViewerScreen.classList.remove('is-dragging');
     document.body.classList.remove('bike-viewing');
     bikeViewerPointer = null;
-    if (viewerFooter) viewerFooter.hidden = true;
+    viewerStartControls.forEach((control) => { control.hidden = true; });
     if (garageFromHome) {
       garageFromHome = false;
       paused = !started;
@@ -3563,7 +3566,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=105');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=107');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
