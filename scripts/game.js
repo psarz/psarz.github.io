@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=92';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=92';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=93';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=93';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -584,6 +584,16 @@ for (let index = 1; index <= TRACK_SAMPLES; index++) {
   );
 }
 const RACE_LENGTH_M = trackCumulative[TRACK_SAMPLES];
+// The control-point loop is ~2.6 km of spline at unit scale, but the
+// world scrolls at true ground speed (km/h / 3.6), so the circuit is
+// scaled to a genuine 2.61 km lap: lap times stay believable (~35-40s
+// at race pace) while the background rushes past at real speed.
+const TRACK_WORLD_SCALE = (RACE_LENGTH_KM * 1000) / RACE_LENGTH_M;
+trackSamples.forEach((point) => point.multiplyScalar(TRACK_WORLD_SCALE));
+trackCumulative.forEach((value, index) => {
+  trackCumulative[index] = value * TRACK_WORLD_SCALE;
+});
+const TRUE_RACE_LENGTH_M = trackCumulative[TRACK_SAMPLES];
 
 function wrapTrackS(s) {
   return ((s % RACE_LENGTH_M) + RACE_LENGTH_M) % RACE_LENGTH_M;
@@ -2657,8 +2667,8 @@ export function createPortfolioGame() {
   function updateRaceProgress(delta, speed, offRoad, active) {
     let travelledKm = 0;
     if (active && speed > 0) {
-      // True ground speed: the arcade scale is speed/13 m/s.
-      travelledKm = speed / 13 * delta / 1000;
+      // True ground speed: km/h / 3.6 = m/s.
+      travelledKm = speed / 3.6 * delta / 1000;
       distanceKm += travelledKm;
     }
     if (active && offRoad) raceScore = Math.max(0, raceScore - 180 * delta);
@@ -2820,7 +2830,7 @@ export function createPortfolioGame() {
       } else {
         racer.speedKmh = Math.max(targetSpeed, racer.speedKmh - 260 * delta);
       }
-      racer.s += racer.speedKmh / 13 * delta;
+      racer.s += racer.speedKmh / 3.6 * delta;
       racer.weavePhase += delta * racer.weaveSpeed;
       const weave = Math.sin(racer.weavePhase) * racer.weaveAmplitude;
       racer.targetOffset = THREE.MathUtils.clamp(
@@ -2849,7 +2859,7 @@ export function createPortfolioGame() {
         .4
       );
       if (racer.speedKmh > .01) {
-        const spin = racer.speedKmh * delta / (13 * .36);
+        const spin = racer.speedKmh * delta / (3.6 * .36);
         racer.wheels.forEach((wheel) => {
           wheel.rotation.x = (wheel.rotation.x + spin) % (Math.PI * 2);
         });
@@ -3237,7 +3247,7 @@ export function createPortfolioGame() {
     speedValue.textContent = String(speed).padStart(3, '0');
     setDashboardSpeed(avatar.motorcycle, speed, speedLimit);
     if (active) {
-      playerS += vehicleSpeedKmh / 13 * delta;
+      playerS += vehicleSpeedKmh / 3.6 * delta;
       const curvePressure = 1 + difficultyLevel * CURVE_PRESSURE_PER_LEVEL;
       // Curve pressure pushes the bike outward in bends; steering counters it.
       lateralOffset += trackCurvatureAt(playerS) * Math.abs(vehicleSpeedKmh) * .012 * curvePressure * delta;
@@ -3340,7 +3350,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=92');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=93');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -3428,7 +3438,7 @@ export function createPortfolioGame() {
       const speedAtCrash = Math.abs(vehicleSpeedKmh);
       // Slide: the bike keeps travelling along the track, decelerating,
       // and drifts outward as it goes down.
-      crashSlideS += (speedAtCrash / 13) * delta * (1 - fallAmount * .55);
+      crashSlideS += (speedAtCrash / 3.6) * delta * (1 - fallAmount * .55);
       crashSlideLateral += crashDirection * Math.min(4.5, speedAtCrash / 90) * delta * (1 - fallAmount);
       const slidePoint = trackPointAt(crashSlideS);
       avatar.group.position.x = slidePoint.x + slidePoint.normalX * crashSlideLateral;
