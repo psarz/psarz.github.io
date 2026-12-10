@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=127';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=127';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=128';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=128';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -3651,8 +3651,13 @@ export function createPortfolioGame() {
     cameraDwell += delta;
     // Smooth the curvature signal and apply hysteresis: enter a
     // corner at 0.0075, leave at 0.0035, so S-bends don't strobe
-    // the side cam on/off at every wiggle.
-    const rawCurvature = Math.abs(trackCurvatureAt(playerS));
+    // the side cam on/off at every wiggle. Sample ahead of the
+    // bike (speed-scaled, ~0.35s of travel) so the latch engages
+    // BEFORE turn-in — sampling at the bike meant the cut to the
+    // side/topdown shot landed mid-turn on the first corner,
+    // which read as a camera glitch.
+    const lookaheadM = Math.abs(vehicleSpeedKmh) / 3.6 * .35;
+    const rawCurvature = Math.abs(trackCurvatureAt(playerS + lookaheadM));
     cameraSmoothedCurvature = THREE.MathUtils.damp(cameraSmoothedCurvature, rawCurvature, 1.2, delta);
     if (!cameraInCorner && cameraSmoothedCurvature > 0.0075) cameraInCorner = true;
     else if (cameraInCorner && cameraSmoothedCurvature < 0.0035) cameraInCorner = false;
@@ -3675,6 +3680,14 @@ export function createPortfolioGame() {
     }
     if (currentId === 'topdown' && !cameraInCorner && speed > 60) {
       setCameraMode(pickAutoCameraShot());
+      return;
+    }
+    // Corner protection: while the latch is engaged, never cut
+    // away from a corner shot (side/topdown) mid-bend — the
+    // variety rotation and rivalNear branches must wait until
+    // the corner releases. This was the first-turn flicker:
+    // side cam entered, then rotation cut it away a beat later.
+    if (cameraInCorner && (currentId === 'side' || currentId === 'topdown')) {
       return;
     }
     if (cameraDwell < 4) return;
@@ -3811,7 +3824,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=127');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=128');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
