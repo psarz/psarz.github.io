@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=164';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=164';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=172';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=172';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -2217,6 +2217,18 @@ export function createPortfolioGame() {
   const shareInstagramButton = document.querySelector('#share-instagram');
   const shareFacebookButton = document.querySelector('#share-facebook');
   const shareStatus = document.querySelector('#share-status');
+  const resultsShareInstagramButton = document.querySelector('#results-share-instagram');
+  const resultsShareFacebookButton = document.querySelector('#results-share-facebook');
+  const resultsShareStatus = document.querySelector('#results-share-status');
+  // Share feedback goes to whichever end-of-race card is visible
+  // (crash card or Chequered Flag results card).
+  function setShareStatus(message) {
+    if (raceResultsScreen && !raceResultsScreen.hidden && resultsShareStatus) {
+      resultsShareStatus.textContent = message;
+    } else if (shareStatus) {
+      shareStatus.textContent = message;
+    }
+  }
   const gyroToggle = document.querySelector('#gyro-toggle');
   const touchStick = document.querySelector('#touch-stick');
   const gameCanvas = document.querySelector('#game-canvas');
@@ -3050,14 +3062,261 @@ export function createPortfolioGame() {
     restartButton.focus();
   }
 
+  // Winner-card share image: a 1080x1350 (4:5) PNG mirroring the
+  // end-of-race card on screen — hero bike render, title, summary,
+  // standings/facts and footer — so what you share looks like what
+  // you just saw. Falls back to the personal-best card when no end
+  // card is showing.
+  function buildEndCardShareImage() {
+    const isResults = raceResultsScreen && !raceResultsScreen.hidden;
+    const isRaceover = gameOverScreen && !gameOverScreen.hidden;
+    if (!isResults && !isRaceover) return createScoreShareImage(bestScore);
+
+    const W = 1080;
+    const H = 1350;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas is unavailable for creating the share card.');
+
+    // Card background: same dark gradient + orange top bar as .card.
+    const background = context.createLinearGradient(0, 0, W, H);
+    background.addColorStop(0, '#1c1e20');
+    background.addColorStop(1, '#0f1113');
+    context.fillStyle = background;
+    context.fillRect(0, 0, W, H);
+    context.fillStyle = '#ff6500';
+    context.fillRect(0, 0, W, 14);
+
+    const margin = 64;
+    const contentW = W - margin * 2;
+
+    // Hero strip: render the visible card's 3D hero scene at capture
+    // size (camera pulled closer so the bike fills the strip), then
+    // draw it in with rounded corners + bike label chip.
+    const heroH = 400;
+    const heroY = 56;
+    const renderer = isResults ? resultsRenderer : raceoverRenderer;
+    const heroScene = isResults ? resultsScene : raceoverScene;
+    const heroCamera = isResults ? resultsCamera : raceoverCamera;
+    const heroCanvas = isResults ? resultsCanvas : raceoverCanvas;
+    const heroLabel = isResults ? resultsHeroLabel : raceoverHeroLabel;
+    if (renderer && heroScene && heroCamera && heroCanvas) {
+      const prevW = heroCanvas.width;
+      const prevH = heroCanvas.height;
+      const prevCamPos = heroCamera.position.clone();
+      renderer.setPixelRatio(1);
+      renderer.setSize(W, heroH, false);
+      heroCamera.aspect = W / heroH;
+      heroCamera.position.set(2.7, 1.25, 3.6);
+      heroCamera.lookAt(0, .8, 0);
+      heroCamera.updateProjectionMatrix();
+      renderer.render(heroScene, heroCamera);
+      heroCamera.position.copy(prevCamPos);
+      heroCamera.lookAt(0, .85, 0);
+      context.save();
+      context.beginPath();
+      context.roundRect(margin, heroY, contentW, heroH, 18);
+      context.clip();
+      context.drawImage(heroCanvas, margin, heroY, contentW, heroH);
+      context.restore();
+      context.strokeStyle = 'rgba(255,255,255,.18)';
+      context.lineWidth = 2;
+      context.beginPath();
+      context.roundRect(margin, heroY, contentW, heroH, 18);
+      context.stroke();
+      // Restore the live hero size; the per-frame render fixes the
+      // rest, but avoid a one-frame stretch.
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(prevW, prevH, false);
+      if (heroLabel) {
+        context.font = '800 26px Arial, sans-serif';
+        const labelText = heroLabel.textContent.replace(/\s+/g, ' ').trim().toUpperCase();
+        const labelW = context.measureText(labelText).width + 36;
+        context.fillStyle = 'rgba(10,12,14,.62)';
+        context.beginPath();
+        context.roundRect(margin + 20, heroY + heroH - 58, labelW, 38, 8);
+        context.fill();
+        context.fillStyle = '#fff8e9';
+        context.textAlign = 'left';
+        context.textBaseline = 'middle';
+        context.fillText(labelText, margin + 38, heroY + heroH - 38);
+      }
+    }
+
+    let y = heroY + heroH + 54;
+    context.textAlign = 'left';
+    context.textBaseline = 'alphabetic';
+
+    // Kicker + title + summary, mirroring the on-screen card.
+    context.fillStyle = '#ff6500';
+    context.font = '700 32px Arial, sans-serif';
+    context.fillText(isResults ? 'RACE FINISHED' : 'RACE OVER', margin, y);
+    y += 88;
+    context.fillStyle = '#fff8e9';
+    context.font = '900 104px Impact, "Arial Narrow", sans-serif';
+    const title = isResults ? 'CHEQUERED FLAG' : 'OFF THE TRACK';
+    context.fillText(title, margin, y);
+    y += 52;
+    context.fillStyle = '#b8bcbe';
+    context.font = '400 34px Arial, sans-serif';
+    const summaryEl = document.querySelector(isResults ? '#race-results-summary' : '#crash-copy');
+    const summary = summaryEl ? summaryEl.textContent : '';
+    // Word-wrap the summary to the content width (max 2 lines).
+    const words = summary.split(' ');
+    let line = '';
+    let lines = 0;
+    for (const word of words) {
+      const test = line ? `${line} ${word}` : word;
+      if (context.measureText(test).width > contentW && line) {
+        context.fillText(line, margin, y);
+        y += 44;
+        lines++;
+        line = word;
+        if (lines >= 2) break;
+      } else {
+        line = test;
+      }
+    }
+    if (line && lines < 2) {
+      context.fillText(line, margin, y);
+      y += 44;
+    }
+    y += 26;
+
+    if (isResults) {
+      // Standings table: position, name, time; player row orange.
+      const standings = getRaceStandings();
+      context.font = '600 38px Arial, sans-serif';
+      standings.forEach((entry, index) => {
+        const rowY = y + 46;
+        context.fillStyle = entry.isPlayer ? '#ff6500' : '#e8e6df';
+        context.textAlign = 'left';
+        context.fillText(String(index + 1), margin, rowY);
+        context.fillText(entry.name, margin + 90, rowY);
+        context.textAlign = 'right';
+        context.fillText(entry.finished ? formatRaceTime(entry.finishTime) : 'DNF', W - margin, rowY);
+        context.textAlign = 'left';
+        y = rowY;
+        if (index < standings.length - 1) {
+          context.strokeStyle = 'rgba(255,255,255,.12)';
+          context.lineWidth = 1;
+          context.beginPath();
+          context.moveTo(margin, y + 14);
+          context.lineTo(W - margin, y + 14);
+          context.stroke();
+          y += 14;
+        }
+      });
+      y += 30;
+      // Facts row: your time / best time / run score as chips.
+      const facts = [
+        ['Your time', formatRaceTime(playerFinishTime)],
+        ['Best time', formatRaceTime(bestRaceTime)],
+        ['Run score', String(Math.floor(raceScore)).padStart(6, '0')]
+      ];
+      drawShareFacts(context, facts, margin, y, contentW);
+      y += 104;
+      context.fillStyle = '#ff6500';
+      context.font = '800 34px Arial, sans-serif';
+      context.fillText('CAN YOU BEAT IT?', margin, y);
+    } else {
+      // Race-over facts: position / race time / score / best / distance.
+      const standings = getRaceStandings();
+      const playerIndex = standings.findIndex((entry) => entry.isPlayer);
+      const facts = [
+        ['Position', `P${playerIndex + 1}`],
+        ['Race time', formatRaceTime(raceClock)],
+        ['Run score', String(Math.floor(raceScore)).padStart(6, '0')],
+        ['Personal best', String(bestScore).padStart(6, '0')],
+        ['Distance', `${distanceValue.textContent} km`]
+      ];
+      drawShareFacts(context, facts, margin, y, contentW);
+      y += 104;
+      context.fillStyle = '#ff6500';
+      context.font = '800 34px Arial, sans-serif';
+      context.fillText('RIDE AGAIN — BEAT YOUR BEST', margin, y);
+    }
+
+    // Footer: portfolio link.
+    context.fillStyle = '#ff6500';
+    context.font = '800 34px Arial, sans-serif';
+    context.fillText('psarz.github.io', margin, H - 64);
+    context.fillStyle = '#8a8f93';
+    context.font = '600 26px Arial, sans-serif';
+    context.textAlign = 'right';
+    context.fillText('RACE DAY · BPS INTERNATIONAL CIRCUIT', W - margin, H - 64);
+    context.textAlign = 'left';
+
+    const encodedImage = canvas.toDataURL('image/png').split(',')[1];
+    if (!encodedImage) throw new Error('Unable to encode the share card image.');
+    const binaryImage = window.atob(encodedImage);
+    const imageBytes = new Uint8Array(binaryImage.length);
+    for (let index = 0; index < binaryImage.length; index += 1) {
+      imageBytes[index] = binaryImage.charCodeAt(index);
+    }
+    return new File(
+      [imageBytes],
+      isResults ? 'bhanu-pratap-singh-race-result.png' : 'bhanu-pratap-singh-race-over.png',
+      { type: 'image/png' }
+    );
+  }
+
+  // Fact chips row for the share card: rounded pills laid out left
+  // to right, wrapping if needed. Returns nothing; caller advances y.
+  function drawShareFacts(context, facts, x, y, maxW) {
+    context.font = '600 30px Arial, sans-serif';
+    let cursorX = x;
+    let cursorY = y;
+    facts.forEach(([label, value]) => {
+      const text = `${label} `;
+      const valueText = String(value);
+      const w = context.measureText(text).width + context.measureText(valueText).width + 44;
+      if (cursorX + w > x + maxW && cursorX > x) {
+        cursorX = x;
+        cursorY += 64;
+      }
+      context.fillStyle = 'rgba(255,255,255,.06)';
+      context.strokeStyle = 'rgba(255,255,255,.16)';
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.roundRect(cursorX, cursorY, w, 52, 26);
+      context.fill();
+      context.stroke();
+      context.fillStyle = '#e8e6df';
+      context.textAlign = 'left';
+      context.fillText(text, cursorX + 22, cursorY + 36);
+      const labelW = context.measureText(text).width;
+      context.fillStyle = '#ff6500';
+      context.font = '700 30px Arial, sans-serif';
+      context.fillText(valueText, cursorX + 22 + labelW, cursorY + 36);
+      context.font = '600 30px Arial, sans-serif';
+      cursorX += w + 16;
+    });
+  }
+
+  // Share message matching the visible end card.
+  function endCardShareMessage() {
+    const isResults = raceResultsScreen && !raceResultsScreen.hidden;
+    if (isResults && playerFinishTime) {
+      const standings = getRaceStandings();
+      const playerIndex = standings.findIndex((entry) => entry.isPlayer);
+      return playerIndex === 0
+        ? `I won the race at BPS International Circuit in ${formatRaceTime(playerFinishTime)}! Race Day Portfolio — can you beat it?`
+        : `I finished P${playerIndex + 1} in ${formatRaceTime(playerFinishTime)} at BPS International Circuit. Race Day Portfolio — can you beat it?`;
+    }
+    return scoreShareMessage(bestScore);
+  }
+
   function sharePersonalBestOnInstagram() {
-    shareStatus.textContent = '';
+    setShareStatus('');
     let scoreImage;
     try {
-      scoreImage = createScoreShareImage(bestScore);
+      scoreImage = buildEndCardShareImage();
     } catch (error) {
-      console.error('Unable to create the personal-best score card.', error);
-      shareStatus.textContent = 'Could not create your score card. Please try sharing again.';
+      console.error('Unable to create the share card.', error);
+      setShareStatus('Could not create your share card. Please try sharing again.');
       return;
     }
 
@@ -3065,10 +3324,10 @@ export function createPortfolioGame() {
       try {
         navigator.share({
           files: [scoreImage],
-          title: 'My personal best · Race Day Portfolio',
-          text: `${scoreShareMessage(bestScore)} ${getPortfolioShareUrl()}`
+          title: 'Race Day Portfolio',
+          text: `${endCardShareMessage()} ${getPortfolioShareUrl()}`
         }).then(() => {
-          shareStatus.textContent = 'Share sheet opened. Choose Instagram to post your score card.';
+          setShareStatus('Share sheet opened. Choose Instagram to post your score card.');
         }).catch((error) => {
           if (error.name === 'AbortError') return;
           console.error('Unable to share the score card from this browser.', error);
@@ -3084,13 +3343,13 @@ export function createPortfolioGame() {
   }
 
   async function sharePersonalBestOnFacebook() {
-    shareStatus.textContent = '';
+    setShareStatus('');
     let scoreImage;
     try {
-      scoreImage = createScoreShareImage(bestScore);
+      scoreImage = buildEndCardShareImage();
     } catch (error) {
-      console.error('Unable to create the personal-best score card.', error);
-      shareStatus.textContent = 'Could not create your score card. Please try sharing again.';
+      console.error('Unable to create the share card.', error);
+      setShareStatus('Could not create your share card. Please try sharing again.');
       return;
     }
 
@@ -3098,10 +3357,10 @@ export function createPortfolioGame() {
       try {
         await navigator.share({
           files: [scoreImage],
-          title: 'My personal best · Race Day Portfolio',
-          text: `${scoreShareMessage(bestScore)} ${getPortfolioShareUrl()}`
+          title: 'Race Day Portfolio',
+          text: `${endCardShareMessage()} ${getPortfolioShareUrl()}`
         });
-        shareStatus.textContent = 'Share sheet opened. Choose Facebook to share the score card and portfolio link.';
+        setShareStatus('Share sheet opened. Choose Facebook to share the score card and portfolio link.');
         return;
       } catch (error) {
         if (error.name === 'AbortError') return;
@@ -3113,22 +3372,22 @@ export function createPortfolioGame() {
       downloadScoreShareImage(scoreImage);
       const facebookUrl = new URL('https://www.facebook.com/sharer/sharer.php');
       facebookUrl.searchParams.set('u', getPortfolioShareUrl());
-      facebookUrl.searchParams.set('quote', scoreShareMessage(bestScore));
+      facebookUrl.searchParams.set('quote', endCardShareMessage());
       window.open(facebookUrl.href, '_blank', 'noopener,noreferrer');
-      shareStatus.textContent = 'Score card downloaded. Attach the PNG in Facebook to share it with the portfolio link.';
+      setShareStatus('Score card downloaded. Attach the PNG in Facebook to share it with the portfolio link.');
     } catch (error) {
       console.error('Unable to prepare the Facebook score-card share.', error);
-      shareStatus.textContent = 'Could not prepare your Facebook post. Please try sharing again.';
+      setShareStatus('Could not prepare your Facebook post. Please try sharing again.');
     }
   }
 
   function downloadInstagramCard(scoreImage) {
     try {
       downloadScoreShareImage(scoreImage);
-      shareStatus.textContent = 'Score card downloaded. Upload it to an Instagram post or Story.';
+      setShareStatus('Score card downloaded. Upload it to an Instagram post or Story.');
     } catch (error) {
       console.error('Unable to download the personal-best score card.', error);
-      shareStatus.textContent = 'Could not share the score card from this browser. Please try again.';
+      setShareStatus('Could not share the score card from this browser. Please try again.');
     }
   }
 
@@ -3696,6 +3955,8 @@ export function createPortfolioGame() {
   viewerNextButton?.addEventListener('click', () => setViewerSpotlight(viewerSpotlightIndex + 1, true));
   shareInstagramButton.addEventListener('click', sharePersonalBestOnInstagram);
   shareFacebookButton.addEventListener('click', sharePersonalBestOnFacebook);
+  resultsShareInstagramButton?.addEventListener('click', sharePersonalBestOnInstagram);
+  resultsShareFacebookButton?.addEventListener('click', sharePersonalBestOnFacebook);
 
   function setPaused(value, reason = 'manual') {
     if (!started || crashing || replaying || gameOver || bikeViewerOpen || !helpScreen.hidden) return;
@@ -4238,7 +4499,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=164');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=172');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
