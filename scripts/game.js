@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=100';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=100';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=102';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=102';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -1382,7 +1382,7 @@ export function createPortfolioGame() {
   } catch (error) {
     console.error('Unable to initialize the portfolio game renderer.', error);
     document.querySelector('#welcome-title').textContent = 'This browser cannot start the race.';
-    document.querySelector('#start-button').disabled = true;
+    document.querySelector('#open-garage-button').disabled = true;
     return;
   }
 
@@ -1804,7 +1804,7 @@ export function createPortfolioGame() {
   const pauseCopy = document.querySelector('#pause-copy');
   const resumeButton = document.querySelector('#resume-button');
   const pauseRestartButton = document.querySelector('#pause-restart-button');
-  const startButton = document.querySelector('#start-button');
+  const startButton = document.querySelector('#open-garage-button');
   const openGarageButton = document.querySelector('#open-garage-button');
   const viewerFooter = document.querySelector('#viewer-footer');
   const viewerSelected = document.querySelector('#viewer-selected');
@@ -3169,7 +3169,6 @@ export function createPortfolioGame() {
     restartRace();
   }
 
-  startButton.addEventListener('click', startRaceFromHome);
   viewerStartRaceButton?.addEventListener('click', startRaceFromHome);
   openGarageButton?.addEventListener('click', () => openGarage(true));
 
@@ -3553,7 +3552,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=100');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=102');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -3575,7 +3574,7 @@ export function createPortfolioGame() {
       physicsReady = true;
       if (startButton) {
         startButton.disabled = false;
-        startButton.innerHTML = 'Start race <span aria-hidden="true">↗</span>';
+        startButton.innerHTML = 'Garage · 360° <span aria-hidden="true">↗</span>';
       }
       physicsDebugView = new PhysicsDebugView(scene, motorcyclePhysics, physicsDebugRequested);
       // Settle suspension height only — do not move the bike to the
@@ -3594,7 +3593,7 @@ export function createPortfolioGame() {
         physicsReady = true;
         if (startButton) {
           startButton.disabled = false;
-          startButton.innerHTML = 'Start race <span aria-hidden="true">↗</span>';
+          startButton.innerHTML = 'Garage · 360° <span aria-hidden="true">↗</span>';
         }
       }
     }
