@@ -446,6 +446,23 @@
       -webkit-backdrop-filter: blur(10px) saturate(.85);
     }
 
+    .intro-footer {
+      position: absolute;
+      left: 50%;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      color: rgba(255, 248, 233, .75);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, .5);
+      pointer-events: none;
+    }
+
+    .intro-footer .heart { color: #ff4d6d; }
+
     .screen[hidden] { display: none; }
     .screen.is-closing { visibility: hidden; opacity: 0; }
 
@@ -1061,6 +1078,7 @@
         <button class="action" id="open-garage-button" type="button" autofocus>Let's go <span aria-hidden="true">↗</span></button>
       </div>
     </div>
+    <p class="intro-footer">Built by <span class="heart" aria-hidden="true">❤️</span> psarz</p>
   </section>
 
   <section class="screen" id="help-screen" aria-labelledby="help-title" hidden>
@@ -1170,6 +1188,6 @@
   </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./scripts/game.js?v=113"></script>
+  <script type="module" src="./scripts/game.js?v=115"></script>
 </body>
 </html>
