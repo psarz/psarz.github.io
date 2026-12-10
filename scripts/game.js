@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=128';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=128';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=129';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=129';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -3612,7 +3612,13 @@ export function createPortfolioGame() {
     // A rival close ahead/behind makes for a dramatic overtake shot.
     const rivalNear = npcRacers.some((racer) => Math.abs(racer.s - playerS) < 22);
     let shot;
-    if (racePhase === 'grid') {
+    // Finish-line hero shot: in the final stretch the director
+    // always cuts to the FPV drone cam so the crossing is
+    // captured from that angle, whatever came before.
+    const metresToFinish = RACE_LENGTH_M - playerS;
+    if (racePhase === 'racing' && !playerFinished && metresToFinish < 120 && metresToFinish > -40) {
+      shot = 4; // drone cam for the finish-line crossing
+    } else if (racePhase === 'grid') {
       shot = 2; // front chase on the grid
     } else if (offRoad) {
       shot = 0; // cockpit while off track (road ahead, no bike to lose)
@@ -3667,6 +3673,14 @@ export function createPortfolioGame() {
     // 400+ km/h just because it was picked at low speed.
     const speed = Math.abs(vehicleSpeedKmh);
     const currentId = CAMERA_MODES[cameraModeIndex].id;
+    // Finish-line hero shot bypasses dwell/corner protection:
+    // cut to the drone cam as soon as the final stretch begins
+    // so the crossing is always framed from that angle.
+    const metresToFinish = RACE_LENGTH_M - playerS;
+    if (racePhase === 'racing' && !playerFinished && metresToFinish < 120 && metresToFinish > -40 && currentId !== 'drone') {
+      setCameraMode(4);
+      return;
+    }
     if (currentId === 'front' && racePhase !== 'grid' && speed > 150) {
       // Explicit non-front target: never re-pick through the
       // contextual picker here, it may hand front straight back.
@@ -3824,7 +3838,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=128');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=129');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
