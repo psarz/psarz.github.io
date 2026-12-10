@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=123';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=123';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=124';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=124';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -3555,7 +3555,9 @@ export function createPortfolioGame() {
     { id: 'chase', label: 'Chase cam' },
     { id: 'side', label: 'Side tracking cam' },
     { id: 'front', label: 'Front chase cam' },
-    { id: 'wheel', label: 'Low wheel cam' }
+    { id: 'wheel', label: 'Low wheel cam' },
+    { id: 'drone', label: 'Drone cam' },
+    { id: 'topdown', label: 'Top-down drone cam' }
   ];
   let cameraModeIndex = 0;
   let cameraSnapRequested = true;
@@ -3592,11 +3594,14 @@ export function createPortfolioGame() {
     } else if (speed < 60) {
       shot = 3; // front chase at launch / slow corners
     } else if (cameraInCorner) {
-      shot = 2; // side pan through the whole corner sequence
+      // Alternate side pan and top-down drone through a corner
+      // sequence so long bends don't lock onto one angle.
+      shot = cameraShotIndex % 2 === 0 ? 2 : 6;
     } else if (rivalNear && speed > 300) {
       shot = 4; // low wheel cam when battling
     } else if (speed > 380) {
-      shot = 0; // cockpit at full chat on the straights
+      // Alternate cockpit and high drone chase at full chat.
+      shot = cameraShotIndex % 2 === 0 ? 0 : 5;
     } else {
       shot = 1; // chase as the default cruise shot
     }
@@ -3608,9 +3613,9 @@ export function createPortfolioGame() {
     }
     // Rotate through the contextual shots so long straights/cruises
     // still get variety instead of one locked angle. Front chase is
-    // grid/launch-only, so rotation stays within chase/side/wheel.
+    // grid/launch-only, so rotation stays within the rolling shots.
     if (shot === cameraModeIndex && cameraDwell > 14) {
-      const rotation = [1, 2, 4];
+      const rotation = [1, 2, 4, 5, 6];
       cameraShotIndex = (cameraShotIndex + 1) % rotation.length;
       return rotation[cameraShotIndex];
     }
@@ -3639,6 +3644,10 @@ export function createPortfolioGame() {
       return;
     }
     if (currentId === 'side' && !cameraInCorner && speed > 60) {
+      setCameraMode(pickAutoCameraShot());
+      return;
+    }
+    if (currentId === 'topdown' && !cameraInCorner && speed > 60) {
       setCameraMode(pickAutoCameraShot());
       return;
     }
@@ -3776,7 +3785,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=123');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=124');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -4068,6 +4077,16 @@ export function createPortfolioGame() {
         // frame instead of cropping at the edge.
         offsetX = 1.4; offsetY = .8; offsetZ = -5.5;
         lookAhead = -1.5; lookHeight = .85; lerpRate = 10;
+      } else if (mode === 'drone') {
+        // FPV drone chase: high rear-quarter, bike small in frame
+        // with the track sweeping past underneath (reference video).
+        offsetX = 3.2; offsetY = 6.5; offsetZ = 7.5;
+        lookAhead = 6; lookHeight = .6; lerpRate = 4.5;
+      } else if (mode === 'topdown') {
+        // Near-vertical drone: almost overhead, looking down at
+        // the bike with the circuit unrolling beneath it.
+        offsetX = 0; offsetY = 14; offsetZ = 3.5;
+        lookAhead = 2; lookHeight = 0; lerpRate = 5;
       }
       firstPersonOffset.set(offsetX, offsetY, offsetZ).applyAxisAngle(THREE.Object3D.DEFAULT_UP, heading);
       cameraTarget.set(baseX + firstPersonOffset.x, baseY + firstPersonOffset.y, baseZ + firstPersonOffset.z);
