@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=132';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=132';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=137';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=137';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -20,8 +20,8 @@ const portfolioLines = [
   'LINKEDIN · GITHUB · BPSB97@GMAIL.COM'
 ];
 
-const MAX_SPEED_KMH = 500;
-const START_SPEED_LIMIT_KMH = 435;
+const MAX_SPEED_KMH = 350;
+const START_SPEED_LIMIT_KMH = 350;
 const SPEED_LIMIT_STEP_KMH = 10;
 const SPEED_BURST_PER_LEVEL_KMH = 10;
 const BASE_ACCELERATION_KMH_PER_SECOND = 210;
@@ -35,16 +35,16 @@ const SCORE_PER_DIFFICULTY_LEVEL = 500;
 const CURVE_PRESSURE_PER_LEVEL = .1;
 const REPLAY_SLOW_MOTION_RATE = .75;
 const BEST_SCORE_STORAGE_KEY = 'bps-race-day-best-score';
-const BEST_TIME_STORAGE_KEY = 'bps-race-day-best-time';
+const BEST_TIME_STORAGE_KEY = 'bps-race-day-best-time-5.3km';
 const MOTORCYCLE_STYLE_STORAGE_KEY = 'bps-race-day-motorcycle-style';
 // Closed-loop race circuit (MotoGP-style plan): main straight with the
 // start/finish line, hairpins and S-bends. One lap = one race; crossing
 // the line after a full lap finishes the race.
-const RACE_LENGTH_KM = 2.61;
+const RACE_LENGTH_KM = 5.3;
 const NPC_COUNT = 5;
 const NPC_NAMES = ['V. Rossi', 'M. Marquez', 'J. Mir', 'F. Quartararo', 'P. Bagnaia'];
 const NPC_STYLES = ['circuitRacer', 'streetfighter', 'adventureTourer', 'circuitRacer', 'streetfighter'];
-const NPC_BASE_SPEEDS = [452, 444, 436, 428, 420]; // km/h cruise targets, pole first
+const NPC_BASE_SPEEDS = [348, 342, 336, 330, 324]; // km/h cruise targets, pole first
 const NPC_ACCELERATION = [150, 146, 142, 138, 134]; // km/h per second
 const NPC_GRID_OFFSETS = [-3.4, 3.4, -3.4, 3.4, -3.4]; // lateral, staggered rows
 const NPC_GRID_S = [-4, -4, -9.5, -9.5, -15]; // metres behind the start line
@@ -586,7 +586,7 @@ for (let index = 1; index <= TRACK_SAMPLES; index++) {
 const RACE_LENGTH_M = trackCumulative[TRACK_SAMPLES];
 // The control-point loop is ~2.6 km of spline at unit scale, but the
 // world scrolls at true ground speed (km/h / 3.6), so the circuit is
-// scaled to a genuine 2.61 km lap: lap times stay believable (~35-40s
+// scaled to a genuine 5.3 km lap: lap times stay believable (~45-50s
 // at race pace) while the background rushes past at real speed.
 const TRACK_WORLD_SCALE = (RACE_LENGTH_KM * 1000) / RACE_LENGTH_M;
 trackSamples.forEach((point) => point.multiplyScalar(TRACK_WORLD_SCALE));
@@ -891,14 +891,18 @@ function createFinishGantry(scene) {
 
   // Banner housing with FINISH sign on both faces. Oversized
   // and bright so the line reads from far down the straight.
+  // The gantry group is yawed to track heading, so local +Z
+  // faces oncoming riders (they travel along local -Z): the
+  // approach face gets the bright orange banner.
   box(group, [span - .8, 2.3, .5], [0, topY - 2.35, 0], makeMaterial(0x14181b, { metalness: .3, roughness: .6 }));
-  const finishTexture = makeSignTexture(['FINISH', 'BPS INTERNATIONAL CIRCUIT · 2.61 KM'], {
+  const finishTexture = makeSignTexture(['FINISH', 'BPS INTERNATIONAL CIRCUIT · 5.3 KM'], {
     background: '#ff6500', accent: '#14181b'
   });
+  const finishTextureBack = makeSignTexture(['FINISH', 'BPS INTERNATIONAL CIRCUIT · 5.3 KM']);
   [-1, 1].forEach((side) => {
     const sign = new THREE.Mesh(
       new THREE.PlaneGeometry(span - 1.6, 2.1),
-      new THREE.MeshBasicMaterial({ map: finishTexture })
+      new THREE.MeshBasicMaterial({ map: side > 0 ? finishTexture : finishTextureBack })
     );
     sign.position.set(0, topY - 2.35, side * .26);
     if (side < 0) sign.rotation.y = Math.PI;
@@ -1363,7 +1367,7 @@ function createWorld(scene) {
   // Closed-loop circuit: textured grass covers the whole loop footprint.
   const grassTexture = makeGrassTexture();
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(1100, 1100),
+    new THREE.PlaneGeometry(2200, 2200),
     new THREE.MeshStandardMaterial({ map: grassTexture, roughness: 1 })
   );
   ground.rotation.x = -Math.PI / 2;
@@ -1878,8 +1882,8 @@ export function createPortfolioGame() {
   resultsAvatar.head.visible = false;
   resultsAvatar.bike.getObjectByName('firstPersonHands').visible = false;
   const resultsCamera = new THREE.PerspectiveCamera(38, 2.4, .1, 60);
-  resultsCamera.position.set(2.9, 1.3, 3.9);
-  resultsCamera.lookAt(0, .8, 0);
+  resultsCamera.position.set(3.6, 1.6, 4.8);
+  resultsCamera.lookAt(0, .85, 0);
   function showRandomResultsBike() {
     const style = MOTORCYCLE_STYLES[Math.floor(Math.random() * MOTORCYCLE_STYLES.length)];
     replaceMotorcycle(resultsAvatar, style.id);
@@ -1916,8 +1920,8 @@ export function createPortfolioGame() {
     }
   }
   const raceoverCamera = new THREE.PerspectiveCamera(38, 2.4, .1, 60);
-  raceoverCamera.position.set(2.9, 1.3, 3.9);
-  raceoverCamera.lookAt(0, .8, 0);
+  raceoverCamera.position.set(3.6, 1.6, 4.8);
+  raceoverCamera.lookAt(0, .85, 0);
   let raceoverYaw = 0;
 
   function renderRaceoverHero(delta) {
@@ -1990,6 +1994,13 @@ export function createPortfolioGame() {
   // the finish-line drone shot gets its moment first.
   const RESULTS_DELAY_SECONDS = 5;
   let resultsReadyAt = null;
+  // Slow-motion finish: timescale eases to FINISH_SLOWMO_SCALE
+  // as the bike crosses, holds while it stops, then the results
+  // card appears. Real-time delta is scaled for world updates;
+  // raceClock keeps real time so the delay stays honest.
+  const FINISH_SLOWMO_SCALE = .25;
+  let finishSlowmo = false;
+  let finishSlowmoBlend = 0;
   let engineSound = null;
   let engineSoundEnabled = true;
   let toastTimeout;
@@ -2076,7 +2087,7 @@ export function createPortfolioGame() {
   const REPLAY_CAMERA_FOV = 58;
   // Full-circuit map: the whole loop centreline, uniformly scaled to fit
   // the panel (true plan shape). Precomputed once from the spline.
-  const TRACK_MAP_SAMPLES = 240;
+  const TRACK_MAP_SAMPLES = 480;
   const trackMapPoints = Array.from({ length: TRACK_MAP_SAMPLES }, (_, index) => {
     const point = trackPointAt(index / TRACK_MAP_SAMPLES * RACE_LENGTH_M);
     return { x: point.x, z: point.z };
@@ -2159,13 +2170,15 @@ export function createPortfolioGame() {
       drawTrackMapStand(context, { x: point.x + side * 16, y: point.y }, angle, length, label, side);
     };
     drawTrackMapStand(context, { x: finishPoint.x + 30, y: finishPoint.y + 2 }, 0, 30, 'MAIN', 1);
-    standAt(120, -1, 0, 22, 'A');
-    standAt(520, 1, .3, 20, 'B');
-    standAt(920, -1, -.3, 20, 'C');
-    standAt(1320, 1, .2, 18, 'D');
-    standAt(1720, -1, -.2, 20, 'E');
-    standAt(2080, 1, .3, 20, 'F');
-    standAt(2300, -1, -.15, 18, 'G');
+    // Spread by lap fraction so the stands cover the whole
+    // 5.3 km circuit instead of clustering on the first half.
+    standAt(RACE_LENGTH_M * .04, -1, 0, 22, 'A');
+    standAt(RACE_LENGTH_M * .18, 1, .3, 20, 'B');
+    standAt(RACE_LENGTH_M * .34, -1, -.3, 20, 'C');
+    standAt(RACE_LENGTH_M * .50, 1, .2, 18, 'D');
+    standAt(RACE_LENGTH_M * .66, -1, -.2, 20, 'E');
+    standAt(RACE_LENGTH_M * .80, 1, .3, 20, 'F');
+    standAt(RACE_LENGTH_M * .92, -1, -.15, 18, 'G');
 
     // ACCESS points with leader lines.
     context.font = '800 8px Arial, sans-serif';
@@ -2208,8 +2221,8 @@ export function createPortfolioGame() {
     }
     context.restore();
 
-    // Direction arrows pointing up-track.
-    [600, 1200, 1800].forEach((distance) => {
+    // Direction arrows pointing up-track (by lap fraction).
+    [RACE_LENGTH_M * .15, RACE_LENGTH_M * .38, RACE_LENGTH_M * .62, RACE_LENGTH_M * .85].forEach((distance) => {
       const point = atDistance(distance);
       context.beginPath();
       context.moveTo(point.x, point.y - 4);
@@ -3052,7 +3065,6 @@ export function createPortfolioGame() {
     if (active && offRoad) raceScore = Math.max(0, raceScore - 180 * delta);
     else if (active) raceScore += travelledKm * 1000;
 
-    let difficultyIncreased = false;
     const reachedDifficultyLevel = Math.floor(raceScore / SCORE_PER_DIFFICULTY_LEVEL);
     if (active && reachedDifficultyLevel > difficultyLevel) {
       const newLevels = reachedDifficultyLevel - difficultyLevel;
@@ -3063,7 +3075,6 @@ export function createPortfolioGame() {
           vehicleSpeedKmh + newLevels * SPEED_BURST_PER_LEVEL_KMH
         );
       }
-      difficultyIncreased = true;
     }
 
     const displayedScore = String(Math.floor(raceScore)).padStart(6, '0');
@@ -3077,9 +3088,8 @@ export function createPortfolioGame() {
       if (active) showToast(offRoad ? 'Off track — score is draining.' : 'Back on track — score is building.');
       wasOffRoad = offRoad;
     }
-    if (difficultyIncreased) {
-      showToast(`Difficulty up · Level ${difficultyLevel + 1} · Max ${getSpeedLimitKmh()} km/h`);
-    }
+    // Difficulty levels still raise curve pressure silently;
+    // no toast (the warning was removed by request).
   }
 
   function closeScreen(screen) {
@@ -3152,7 +3162,9 @@ export function createPortfolioGame() {
     standingsGapLabel.textContent = playerIndex === 0 ? 'Leader' : 'Gap';
     const html = standings.map((entry, index) => {
       let gap;
-      if (entry.finished) gap = formatRaceTime(entry.finishTime);
+      // Finished riders show their time with a FIN tag so the
+      // column never mixes bare times and gaps confusingly.
+      if (entry.finished) gap = `${formatRaceTime(entry.finishTime)} FIN`;
       else if (index === 0) gap = '—';
       else gap = `-${Math.max(0, (leader.progress - entry.progress) / 1000).toFixed(2)} km`;
       return `<li class="${entry.isPlayer ? 'is-player' : ''}"><span class="pos">${index + 1}</span><span class="name">${entry.name}</span><span class="gap">${gap}</span></li>`;
@@ -3285,6 +3297,7 @@ export function createPortfolioGame() {
     if (playerFinished) return;
     playerFinished = true;
     playerFinishTime = raceClock;
+    finishSlowmo = true;
     resultsReadyAt = raceClock + RESULTS_DELAY_SECONDS;
     countdownValue.hidden = false;
     countdownValue.classList.remove('is-false-start');
@@ -3350,6 +3363,8 @@ export function createPortfolioGame() {
     playerFinished = false;
     playerFinishTime = null;
     resultsReadyAt = null;
+    finishSlowmo = false;
+    finishSlowmoBlend = 0;
     startLights.setState('red');
     countdownValue.hidden = true;
     countdownValue.classList.remove('is-go');
@@ -3467,6 +3482,8 @@ export function createPortfolioGame() {
 
   function setPaused(value, reason = 'manual') {
     if (!started || crashing || replaying || gameOver || bikeViewerOpen || !helpScreen.hidden) return;
+    // Never stack the pause card over the results screen.
+    if (value && raceResultsShown) return;
     if (value && pauseOverlayOpen) return;
     pauseOverlayOpen = value;
     paused = value || !started;
@@ -3753,8 +3770,8 @@ export function createPortfolioGame() {
     // always cuts to the FPV drone cam so the crossing is
     // captured from that angle, whatever came before.
     const metresToFinish = RACE_LENGTH_M - playerS;
-    if (racePhase === 'racing' && !playerFinished && metresToFinish < 120 && metresToFinish > -40) {
-      shot = 4; // drone cam for the finish-line crossing
+    if (racePhase === 'racing' && metresToFinish < 120 && metresToFinish > -400) {
+      shot = 4; // drone cam for the finish-line crossing + cool-down stop
     } else if (racePhase === 'grid') {
       shot = 2; // front chase on the grid
     } else if (offRoad) {
@@ -3814,7 +3831,7 @@ export function createPortfolioGame() {
     // cut to the drone cam as soon as the final stretch begins
     // so the crossing is always framed from that angle.
     const metresToFinish = RACE_LENGTH_M - playerS;
-    if (racePhase === 'racing' && !playerFinished && metresToFinish < 120 && metresToFinish > -40 && currentId !== 'drone') {
+    if (racePhase === 'racing' && metresToFinish < 120 && metresToFinish > -400 && currentId !== 'drone') {
       setCameraMode(4);
       return;
     }
@@ -3848,7 +3865,15 @@ export function createPortfolioGame() {
 
   function updateAvatar(delta, moveX, moveZ, active) {
     const speedLimit = getSpeedLimitKmh();
-    if (crashing && !replaying) {
+    if (playerFinished && !crashing) {
+      // Cool-down stop: after crossing the line the bike brakes
+      // to a halt over ~2s (throttle ignored), so the finish
+      // reads as a proper run-off instead of endless lapping.
+      const stopDeceleration = 260 * delta;
+      vehicleSpeedKmh = Math.abs(vehicleSpeedKmh) <= stopDeceleration
+        ? 0
+        : vehicleSpeedKmh - Math.sign(vehicleSpeedKmh) * stopDeceleration;
+    } else if (crashing && !replaying) {
       const deceleration = 230 * delta;
       vehicleSpeedKmh = Math.abs(vehicleSpeedKmh) <= deceleration
         ? 0
@@ -3975,7 +4000,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=132');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=137');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -4030,14 +4055,22 @@ export function createPortfolioGame() {
 
   function animate() {
     requestAnimationFrame(animate);
-    const delta = Math.min(clock.getDelta(), .05);
+    const rawDelta = Math.min(clock.getDelta(), .05);
+    // Slow-motion finish: ease the world timescale down as the
+    // bike crosses the line. raceClock advances in real time so
+    // the results delay stays 5s; everything else uses delta.
+    finishSlowmoBlend = THREE.MathUtils.damp(
+      finishSlowmoBlend, finishSlowmo ? 1 : 0, 3.5, rawDelta
+    );
+    const timeScale = 1 - finishSlowmoBlend * (1 - FINISH_SLOWMO_SCALE);
+    const delta = rawDelta * timeScale;
     let moveX = 0;
     let moveZ = 0;
     const gameActive = !paused && started && helpScreen.hidden && !bikeViewerOpen && !crashing && !gameOver;
     const raceRunning = gameActive && racePhase === 'racing';
     if (gameActive && racePhase === 'grid') updateCountdown(delta);
     else if (racePhase === 'racing') countdownValue.hidden = true;
-    if (raceRunning) raceClock += delta;
+    if (raceRunning) raceClock += rawDelta;
     if (raceRunning && !playerFinished && playerS >= RACE_LENGTH_M) {
       finishPlayerRace();
     }
@@ -4271,15 +4304,15 @@ export function createPortfolioGame() {
         lookAhead = -1.5; lookHeight = .85; lerpRate = 10; centreBias = .85;
       } else if (mode === 'drone') {
         // FPV drone chase: high rear-quarter with the track
-        // sweeping past underneath (reference video). Closer than
-        // the reference so the bike stays readable, still centred.
-        offsetX = 2.6; offsetY = 4.8; offsetZ = 6;
-        lookAhead = 6; lookHeight = .6; lerpRate = 4.5; centreBias = .7;
+        // sweeping past underneath (reference video). Close
+        // enough that the bike reads large, still centred.
+        offsetX = 2.2; offsetY = 3.6; offsetZ = 4.8;
+        lookAhead = 5; lookHeight = .6; lerpRate = 4.5; centreBias = .7;
       } else if (mode === 'topdown') {
         // Near-vertical drone: almost overhead, looking down at
-        // the bike with the circuit unrolling beneath it. Lower
-        // than before so the bike is clearly visible from above.
-        offsetX = 0; offsetY = 10; offsetZ = 2.8;
+        // the bike with the circuit unrolling beneath it. Low
+        // enough that the bike is clearly readable from above.
+        offsetX = 0; offsetY = 7.5; offsetZ = 2.2;
         lookAhead = 2; lookHeight = 0; lerpRate = 5; centreBias = .9;
       }
       firstPersonOffset.set(offsetX, offsetY, offsetZ).applyAxisAngle(THREE.Object3D.DEFAULT_UP, heading);
@@ -4313,10 +4346,11 @@ export function createPortfolioGame() {
       // Framing safety for external cams: if the bike has drifted
       // outside the central frame (projected NDC beyond the
       // per-mode limit), cut straight to cockpit instead of
-      // holding an empty or edge-cropped shot. Cockpit is exempt
-      // (the bike is the viewpoint, not the subject).
+      // holding an empty or edge-cropped shot. This overrides
+      // corner protection — an empty frame is never acceptable,
+      // even mid-bend. Cockpit is exempt (bike is the viewpoint).
       if (mode !== 'cockpit' && !cameraSnapRequested) {
-        const limit = mode === 'side' ? .62 : .72;
+        const limit = mode === 'side' ? .55 : .65;
         const bikeScreen = new THREE.Vector3(baseX, baseY + .9, baseZ).project(camera);
         if (Math.abs(bikeScreen.x) > limit || Math.abs(bikeScreen.y) > limit) {
           setCameraMode(0);
