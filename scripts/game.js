@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=144';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=144';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=148';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=148';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -1979,6 +1979,10 @@ export function createPortfolioGame() {
   let bikeViewerPointer = null;
   let bikeViewerOpen = false;
   let lateralOffset = 0;
+  // Lateral velocity (m/s, + = right of travel). Steering accelerates
+  // it, cornering pushes it outward; it is damped so the bike needs
+  // active counter-steering in bends instead of following the spline.
+  let lateralVelocity = 0;
   let vehicleSpeedKmh = 0;
   let raceScore = 0;
   let difficultyLevel = 0;
@@ -3450,6 +3454,7 @@ export function createPortfolioGame() {
     crashReplayControls.hidden = true;
     offRoadDuration = 0;
     lateralOffset = 0;
+    lateralVelocity = 0;
     vehicleSpeedKmh = 0;
     raceScore = 0;
     difficultyLevel = 0;
@@ -3949,11 +3954,22 @@ export function createPortfolioGame() {
     setDashboardSpeed(avatar.motorcycle, speed, speedLimit);
     if (active) {
       playerS += vehicleSpeedKmh / 3.6 * delta;
+      // Lateral dynamics: steering accelerates lateral velocity, the
+      // cornering force pushes the bike outward (proportional to
+      // speed^2 x curvature, like a real centrifugal effect), and
+      // damping bleeds it off. Hands-off in a bend the bike runs
+      // wide and off the road — counter-steering is required.
+      // Steering authority scales with speed so the bike cannot
+      // slide sideways at a standstill.
+      const speedMs = Math.abs(vehicleSpeedKmh) / 3.6;
+      const speedFactor = THREE.MathUtils.clamp(speedMs / 16, 0, 1);
       const curvePressure = 1 + difficultyLevel * CURVE_PRESSURE_PER_LEVEL;
-      // Curve pressure pushes the bike outward in bends; steering counters it.
-      lateralOffset += trackCurvatureAt(playerS) * Math.abs(vehicleSpeedKmh) * .012 * curvePressure * delta;
-      const steeringSpeed = 2 + Math.abs(vehicleSpeedKmh) / speedLimit * 7;
-      lateralOffset += moveX * steeringSpeed * delta;
+      const cornering = -trackCurvatureAt(playerS) * speedMs * speedMs * .16 * curvePressure;
+      const steeringAccel = moveX * 26 * speedFactor;
+      lateralVelocity += (cornering + steeringAccel) * delta;
+      lateralVelocity *= Math.exp(-2.2 * delta);
+      lateralVelocity = THREE.MathUtils.clamp(lateralVelocity, -22, 22);
+      lateralOffset += lateralVelocity * delta;
     } else if (crashing && !replaying) {
       // Crash slide is owned by the crash animation in animate()
       // (crashSlideS/crashSlideLateral); keep playerS in sync so the
@@ -3976,7 +3992,13 @@ export function createPortfolioGame() {
       offRoadDuration = 0;
     }
     const heading = trackPoint.heading;
-    avatar.group.rotation.y = dampAngle(avatar.group.rotation.y, heading - moveX * .12, 5, delta);
+    // Yaw follows the bike's actual velocity direction: track heading
+    // plus the slip angle from lateral velocity. Hands-off the nose
+    // points where the bike is sliding, not magically along the road.
+    const slipAngle = active
+      ? Math.atan2(lateralVelocity, Math.max(Math.abs(vehicleSpeedKmh) / 3.6, 1))
+      : 0;
+    avatar.group.rotation.y = dampAngle(avatar.group.rotation.y, heading - slipAngle, 5, delta);
     avatar.motorcycle.frontAssembly.rotation.y = active
       ? moveX * avatar.motorcycle.specs.maxSteeringAngle
       : 0;
@@ -3989,9 +4011,11 @@ export function createPortfolioGame() {
     if (!crashing) {
       // Lean only with speed: at a standstill the bike must stay upright,
       // otherwise the curve term tips it over and it slides left on its own.
-      const speedFactor = THREE.MathUtils.clamp(Math.abs(vehicleSpeedKmh) / 60, 0, 1);
+      // Lean comes from the cornering demand plus the rider's steering
+      // input, so counter-steering visibly leans the bike into the bend.
+      const leanSpeedFactor = THREE.MathUtils.clamp(Math.abs(vehicleSpeedKmh) / 60, 0, 1);
       const curveLean = THREE.MathUtils.clamp(trackCurvatureAt(playerS) * 90, -.65, .65);
-      const lean = THREE.MathUtils.clamp((curveLean - moveX * .38) * speedFactor, -.65, .65);
+      const lean = THREE.MathUtils.clamp((curveLean - moveX * .38) * leanSpeedFactor, -.65, .65);
       avatar.bike.rotation.z = THREE.MathUtils.damp(avatar.bike.rotation.z, lean, 5, delta);
     }
   }
@@ -4051,7 +4075,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=144');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=148');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
