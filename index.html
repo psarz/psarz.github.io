@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#181b1e">
   <meta name="description" content="Bhanu Pratap Singh is a platform engineer with 10+ years of experience building reliable cloud platforms and better developer workflows. Explore his portfolio.">
   <title>Bhanu Pratap Singh | Platform Engineering Portfolio</title>
@@ -837,14 +837,14 @@
     }
 
     .gyro-toggle {
-      width: 82px;
-      min-height: 32px;
-      padding: 0 4px;
+      width: 92px;
+      min-height: 42px;
+      padding: 0 6px;
       border: 1px solid rgba(255,255,255,.26);
       border-radius: 6px;
       color: var(--paper);
       background: rgba(18, 20, 22, .82);
-      font-size: 8px;
+      font-size: 9px;
       font-weight: 700;
       letter-spacing: .08em;
       text-transform: uppercase;
@@ -938,7 +938,7 @@
       .hud { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
       .brand-copy span, .status, .location { display: none; }
       .brand-mark { width: 32px; height: 32px; font-size: 11px; }
-      .icon-button { width: 34px; height: 34px; font-size: 14px; }
+      .icon-button { width: 40px; height: 40px; font-size: 15px; }
       .progress strong { font-size: 18px; }
       .speed-readout strong { font-size: 18px; }
       .track-map { top: max(58px, calc(env(safe-area-inset-top) + 48px)); width: clamp(92px, 15vw, 140px); padding: 6px; }
@@ -985,7 +985,7 @@
       .brand-copy strong { font-size: 10px; }
       .brand-copy span { font-size: 8px; }
       .status { display: none; }
-      .icon-button { width: 36px; height: 36px; border-radius: 6px; }
+      .icon-button { width: 40px; height: 40px; border-radius: 6px; }
       #engine-audio-toggle { position: fixed; top: 60px; right: 62px; }
       .progress { min-width: 52px; padding-left: 3px; }
       .progress strong { font-size: 20px; }
@@ -1038,6 +1038,15 @@
       .viewer-bar-start { flex: 1 1 auto; }
     }
 
+    /* Touch devices at ANY width (phones, tablets, large touch
+       laptops): show the gyro toggle and touch hint, hide the
+       keyboard hint. Width breakpoints alone missed tablets. */
+    @media (pointer: coarse) {
+      .mobile-controls { display: flex; }
+      .touch-ride-hint { display: inline; }
+      .desktop-ride-hint { display: none; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
     }
@@ -1066,6 +1075,7 @@
         <div class="status">Open to opportunities</div>
       </div>
       <div class="hud-actions">
+        <button class="icon-button" id="pause-button" type="button" aria-label="Pause race" title="Pause race">❚❚</button>
         <button class="icon-button" id="help-button" type="button" aria-label="How to play" title="How to play">i</button>
         <button class="icon-button" id="fullscreen-button" type="button" aria-label="Toggle fullscreen" title="Toggle fullscreen">⛶</button>
         <button class="icon-button" id="engine-audio-toggle" type="button" aria-label="Mute engine sound" aria-pressed="true" title="Mute engine sound">♪</button>
@@ -1246,6 +1256,6 @@
   </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./scripts/game.js?v=172"></script>
+  <script type="module" src="./scripts/game.js?v=173"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=172';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=172';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=173';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=173';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -2616,7 +2616,7 @@ export function createPortfolioGame() {
 
   function updateTouchInput(event) {
     if (event.pointerId !== touchPointerId || !touchOrigin) return;
-    const radius = 72;
+    const radius = 88;
     const deadZone = .12;
     const deltaX = event.clientX - touchOrigin.x;
     const deltaY = event.clientY - touchOrigin.y;
@@ -2628,8 +2628,8 @@ export function createPortfolioGame() {
     };
     touchMoveX = normalizeAxis(deltaX);
     touchMoveZ = normalizeAxis(deltaY);
-    touchStick.style.setProperty('--touch-x', `${THREE.MathUtils.clamp(deltaX, -42, 42)}px`);
-    touchStick.style.setProperty('--touch-y', `${THREE.MathUtils.clamp(deltaY, -42, 42)}px`);
+    touchStick.style.setProperty('--touch-x', `${THREE.MathUtils.clamp(deltaX, -52, 52)}px`);
+    touchStick.style.setProperty('--touch-y', `${THREE.MathUtils.clamp(deltaY, -52, 52)}px`);
   }
 
   function updateEngineSoundToggle() {
@@ -3981,6 +3981,8 @@ export function createPortfolioGame() {
     }
   }
 
+  document.querySelector('#pause-button')?.addEventListener('click', () => setPaused(true));
+
   helpButton.addEventListener('click', () => {
     if (crashing || replaying || gameOver) return;
     paused = true;
@@ -4499,7 +4501,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=172');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=173');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
