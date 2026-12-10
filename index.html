@@ -468,8 +468,8 @@
     /* Results / race-over cards fade the backdrop in and slide the
        card up instead of popping in abruptly. The card animation
        only runs while the screen carries .is-entering. */
-    .screen.is-entering { animation: screen-fade-in .45s ease both; }
-    .screen.is-entering .card { animation: card-in .5s cubic-bezier(.2, .75, .2, 1) both; }
+    .screen.is-entering { animation: screen-fade-in .25s ease both; }
+    .screen.is-entering .card { animation: card-in .35s cubic-bezier(.2, .75, .2, 1) both; }
 
     @keyframes screen-fade-in {
       from { opacity: 0; }
@@ -1199,6 +1199,6 @@
   </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./scripts/game.js?v=122"></script>
+  <script type="module" src="./scripts/game.js?v=123"></script>
 </body>
 </html>
