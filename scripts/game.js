@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=173';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=173';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=180';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=180';
+import {
+  loadProfile, saveProfile, updateProfile, resetProfile, replaceProfile
+} from '../src/profile/ProfileStore.js?v=180';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -34,9 +37,10 @@ const ACCELERATION_MIN_FRACTION = .22;
 const SCORE_PER_DIFFICULTY_LEVEL = 500;
 const CURVE_PRESSURE_PER_LEVEL = .1;
 const REPLAY_SLOW_MOTION_RATE = .75;
-const BEST_SCORE_STORAGE_KEY = 'bps-race-day-best-score';
-const BEST_TIME_STORAGE_KEY = 'bps-race-day-best-time-5.3km';
-const MOTORCYCLE_STYLE_STORAGE_KEY = 'bps-race-day-motorcycle-style';
+// Phase 1 persistence: the versioned profile (ProfileStore) is the
+// single source of truth for best score/time, selected bike,
+// settings and lifetime stats. Legacy loose keys are migrated on
+// first load and then removed.
 // Closed-loop race circuit (MotoGP-style plan): main straight with the
 // start/finish line, hairpins and S-bends. One lap = one race; crossing
 // the line after a full lap finishes the race.
@@ -89,29 +93,16 @@ const MOTORCYCLE_STYLES = [
   }
 ];
 
+// The profile is loaded once at startup (migrating legacy keys on
+// first run); these readers serve the in-memory copy.
+const riderProfile = loadProfile();
+
 function readBestScore() {
-  try {
-    const storedScore = window.localStorage.getItem(BEST_SCORE_STORAGE_KEY);
-    if (storedScore === null) return 0;
-    const score = Number(storedScore);
-    if (Number.isSafeInteger(score) && score >= 0) return score;
-    console.warn('Ignoring an invalid saved personal-best score.');
-  } catch (error) {
-    console.error('Unable to read the saved personal-best score.', error);
-  }
-  return 0;
+  return riderProfile.lifetime.bestScore;
 }
 
 function readBestTime() {
-  try {
-    const storedTime = Number(window.localStorage.getItem(BEST_TIME_STORAGE_KEY));
-    // Discard implausibly fast stored bests (e.g. set during the
-    // half-loop era): a genuine 5.3 km lap at the 350 km/h cap
-    // cannot beat ~50 s, and a stale value would block real bests.
-    return Number.isFinite(storedTime) && storedTime >= 40 ? storedTime : null;
-  } catch (error) {
-    return null;
-  }
+  return riderProfile.bestTime;
 }
 
 function formatRaceTime(seconds) {
@@ -122,13 +113,13 @@ function formatRaceTime(seconds) {
 }
 
 function readMotorcycleStyle() {
-  try {
-    const storedStyle = window.localStorage.getItem(MOTORCYCLE_STYLE_STORAGE_KEY);
-    return MOTORCYCLE_STYLES.find((style) => style.id === storedStyle) ?? MOTORCYCLE_STYLES[0];
-  } catch (error) {
-    console.error('Unable to read the saved motorcycle choice.', error);
-    return MOTORCYCLE_STYLES[0];
-  }
+  return MOTORCYCLE_STYLES.find((style) => style.id === riderProfile.selectedBike)
+    ?? MOTORCYCLE_STYLES[0];
+}
+
+// Rider's custom plate number wins over the bike style default.
+function plateNumberFor(style) {
+  return riderProfile.rider.number || style.number;
 }
 
 function formatScore(score) {
@@ -1854,15 +1845,16 @@ export function createPortfolioGame() {
     avatarModel.head.visible = false;
     avatarModel.bike.getObjectByName('firstPersonHands').visible = false;
     const { context, texture } = avatarModel.numberPlate;
+    const plateNumber = plateNumberFor(style);
     context.fillStyle = '#171a1c';
     context.fillRect(0, 0, 256, 128);
     context.fillStyle = `#${style.primary.toString(16).padStart(6, '0')}`;
     context.fillRect(0, 0, 256, 12);
     context.fillStyle = '#ffffff';
-    context.font = `900 ${style.number.length > 3 ? 62 : 76}px system-ui, sans-serif`;
+    context.font = `900 ${plateNumber.length > 3 ? 62 : 76}px system-ui, sans-serif`;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    context.fillText(style.number, 128, 74);
+    context.fillText(plateNumber, 128, 74);
     texture.needsUpdate = true;
     const materials = new Set();
     avatarModel.bike.traverse((object) => {
@@ -2105,7 +2097,7 @@ export function createPortfolioGame() {
   let touchOrigin = null;
   let touchMoveX = 0;
   let touchMoveZ = 0;
-  let gyroSteeringEnabled = false;
+  let gyroSteeringEnabled = riderProfile.settings.gyro;
   let gyroSteeringTarget = 0;
   let gyroSteering = 0;
   let gyroNeutralAngle = null;
@@ -2169,7 +2161,7 @@ export function createPortfolioGame() {
   let finishSlowmo = false;
   let finishSlowmoBlend = 0;
   let engineSound = null;
-  let engineSoundEnabled = true;
+  let engineSoundEnabled = riderProfile.settings.sound;
   let toastTimeout;
 
   const welcome = document.querySelector('#welcome-screen');
@@ -2191,6 +2183,9 @@ export function createPortfolioGame() {
   const standingsGapLabel = document.querySelector('#standings-gap-label');
   const raceTimerValue = document.querySelector('#race-timer');
   const raceBestValue = document.querySelector('#race-best');
+  // Show the saved best immediately (standings panel on the intro
+  // screen), not only once racing starts.
+  raceBestValue.textContent = bestRaceTime ? `Best ${formatRaceTime(bestRaceTime)}` : 'Best —';
   const countdownValue = document.querySelector('#countdown');
   const finishVignette = document.querySelector('#finish-vignette');
   const launchPrompt = document.querySelector('#launch-prompt');
@@ -2535,15 +2530,16 @@ export function createPortfolioGame() {
 
     [avatar].forEach((avatarModel) => {
       const { context, texture } = avatarModel.numberPlate;
+      const plateNumber = plateNumberFor(style);
       context.fillStyle = '#171a1c';
       context.fillRect(0, 0, 256, 128);
       context.fillStyle = `#${style.primary.toString(16).padStart(6, '0')}`;
       context.fillRect(0, 0, 256, 12);
       context.fillStyle = '#ffffff';
-      context.font = `900 ${style.number.length > 3 ? 62 : 76}px system-ui, sans-serif`;
+      context.font = `900 ${plateNumber.length > 3 ? 62 : 76}px system-ui, sans-serif`;
       context.textAlign = 'center';
       context.textBaseline = 'middle';
-      context.fillText(style.number, 128, 74);
+      context.fillText(plateNumber, 128, 74);
       texture.needsUpdate = true;
     });
 
@@ -2551,11 +2547,9 @@ export function createPortfolioGame() {
       viewerBikeName.innerHTML = `${style.name} · <strong>${style.model}</strong><span class="viewer-bar-detail">${style.bodywork === 'race' ? 'Full fairing' : style.bodywork === 'adventure' ? 'Touring' : 'Naked'}</span>`;
     }
     setDashboardSpeed(avatar.motorcycle, Number(speedValue.textContent), getSpeedLimitKmh());
-    try {
-      window.localStorage.setItem(MOTORCYCLE_STYLE_STORAGE_KEY, style.id);
-    } catch (error) {
-      console.error('Unable to save the selected motorcycle.', error);
-    }
+    updateProfile((profile) => {
+      profile.selectedBike = style.id;
+    });
     if (physicsInitializationStarted) void initializeMotorcyclePhysics();
     if (announce) showToast(`${style.name} selected.`);
   }
@@ -2670,6 +2664,9 @@ export function createPortfolioGame() {
 
   function toggleEngineSound() {
     engineSoundEnabled = !engineSoundEnabled;
+    updateProfile((profile) => {
+      profile.settings.sound = engineSoundEnabled;
+    });
     updateEngineSoundToggle();
     if (engineSoundEnabled) {
       if (!startEngineSound()) return;
@@ -2719,6 +2716,9 @@ export function createPortfolioGame() {
       gyroToggle.setAttribute('aria-pressed', 'false');
       gyroToggle.setAttribute('aria-label', 'Enable tilt steering');
       gyroToggle.textContent = 'Gyro · Off';
+      updateProfile((profile) => {
+        profile.settings.gyro = false;
+      });
       showToast('Tilt steering off. Use the arrows to steer.');
       return;
     }
@@ -2750,7 +2750,20 @@ export function createPortfolioGame() {
     gyroToggle.setAttribute('aria-pressed', 'true');
     gyroToggle.setAttribute('aria-label', 'Disable tilt steering');
     gyroToggle.textContent = 'Gyro · On';
+    updateProfile((profile) => {
+      profile.settings.gyro = true;
+    });
     showToast('Tilt steering on. Hold level, then tilt left or right.');
+  }
+
+  // Restore a saved gyro preference without a permission prompt
+  // (iOS still needs a tap on the toggle to grant motion access;
+  // elsewhere the listener attaches immediately).
+  if (gyroSteeringEnabled && window.DeviceOrientationEvent) {
+    window.addEventListener('deviceorientation', handleDeviceOrientation, { passive: true });
+    gyroToggle.setAttribute('aria-pressed', 'true');
+    gyroToggle.setAttribute('aria-label', 'Disable tilt steering');
+    gyroToggle.textContent = 'Gyro · On';
   }
 
   // --- Crash effects -----------------------------------------------------
@@ -2961,6 +2974,9 @@ export function createPortfolioGame() {
 
   function startCrash() {
     if (crashing || gameOver || playerFinished) return;
+    updateProfile((profile) => {
+      profile.lifetime.crashes += 1;
+    });
     crashing = true;
     paused = true;
     crashProgress = 0;
@@ -3030,10 +3046,12 @@ export function createPortfolioGame() {
     const completedScore = Math.floor(raceScore);
     if (completedScore > bestScore) {
       bestScore = completedScore;
-      try {
-        window.localStorage.setItem(BEST_SCORE_STORAGE_KEY, String(bestScore));
-      } catch (error) {
-        console.error('Unable to save the new personal-best score.', error);
+      const saved = updateProfile((profile) => {
+        profile.lifetime.bestScore = Math.max(profile.lifetime.bestScore, completedScore);
+        const bike = profile.bikes[selectedMotorcycleStyle.id];
+        if (bike) bike.bestScore = Math.max(bike.bestScore, completedScore);
+      });
+      if (!saved) {
         shareStatus.textContent = 'Your new best is available for this visit but could not be saved in this browser.';
       }
     }
@@ -3523,12 +3541,39 @@ export function createPortfolioGame() {
     if (replayElapsed >= replayDuration) finishCrashReplay();
   }
 
+  // Lifetime distance/play-time accumulation, flushed to the
+  // profile every few seconds (and on tab hide/unload) so a closed
+  // tab never loses more than a few seconds of stats.
+  let profileFlushTimer = 0;
+  let pendingDistanceKm = 0;
+  let pendingPlaySeconds = 0;
+  function flushProfileStats() {
+    if (pendingDistanceKm <= 0 && pendingPlaySeconds <= 0) return;
+    const addKm = pendingDistanceKm;
+    const addSeconds = pendingPlaySeconds;
+    pendingDistanceKm = 0;
+    pendingPlaySeconds = 0;
+    updateProfile((profile) => {
+      profile.lifetime.totalDistanceKm += addKm;
+      profile.lifetime.totalPlaySeconds += addSeconds;
+    });
+  }
+
   function updateRaceProgress(delta, speed, offRoad, active) {
     let travelledKm = 0;
     if (active && speed > 0) {
       // True ground speed: km/h / 3.6 = m/s.
       travelledKm = speed / 3.6 * delta / 1000;
       distanceKm += travelledKm;
+      pendingDistanceKm += travelledKm;
+    }
+    if (active) {
+      pendingPlaySeconds += delta;
+      profileFlushTimer += delta;
+      if (profileFlushTimer >= 5) {
+        profileFlushTimer = 0;
+        flushProfileStats();
+      }
     }
     if (active && offRoad) raceScore = Math.max(0, raceScore - 180 * delta);
     else if (active) raceScore += travelledKm * 1000;
@@ -3589,7 +3634,7 @@ export function createPortfolioGame() {
 
   function getRaceStandings() {
     const entries = [{
-      name: 'You',
+      name: riderProfile.rider.name || 'You',
       isPlayer: true,
       progress: playerProgressM(),
       finished: playerFinished,
@@ -3783,12 +3828,21 @@ export function createPortfolioGame() {
     const isRecord = !bestRaceTime || playerFinishTime < bestRaceTime;
     if (isRecord) {
       bestRaceTime = playerFinishTime;
-      try {
-        window.localStorage.setItem(BEST_TIME_STORAGE_KEY, String(bestRaceTime));
-      } catch (error) {
-        console.error('Unable to save the best race time.', error);
-      }
     }
+    // Lifetime finish stats + per-bike/overall bests. Position is
+    // provisional here (rivals may still be running); wins/podiums
+    // are settled in showRaceResults once everyone has finished.
+    updateProfile((profile) => {
+      profile.lifetime.racesFinished += 1;
+      if (isRecord) profile.bestTime = playerFinishTime;
+      const bike = profile.bikes[selectedMotorcycleStyle.id];
+      if (bike && (!bike.bestTime || playerFinishTime < bike.bestTime)) {
+        bike.bestTime = playerFinishTime;
+      }
+      const completedScore = Math.floor(raceScore);
+      profile.lifetime.bestScore = Math.max(profile.lifetime.bestScore, completedScore);
+      if (bike) bike.bestScore = Math.max(bike.bestScore, completedScore);
+    });
     showToast(isRecord
       ? `New record — ${formatRaceTime(playerFinishTime)}!`
       : `Finished in ${formatRaceTime(playerFinishTime)}.`);
@@ -3803,6 +3857,19 @@ export function createPortfolioGame() {
     raceResultsSummary.textContent = playerIndex === 0
       ? `Victory — you won in ${formatRaceTime(playerFinishTime)}!`
       : `You finished P${playerIndex + 1} in ${formatRaceTime(playerFinishTime)}.`;
+    // Settled position: record win/podium in lifetime stats and
+    // append this lap to the leaderboard history.
+    updateProfile((profile) => {
+      if (playerIndex === 0) profile.lifetime.wins += 1;
+      if (playerIndex < 3) profile.lifetime.podiums += 1;
+      profile.laps.unshift({
+        time: playerFinishTime,
+        bike: selectedMotorcycleStyle.id,
+        position: playerIndex + 1,
+        date: new Date().toISOString()
+      });
+      profile.laps = profile.laps.slice(0, 50);
+    });
     raceResultsList.innerHTML = standings.map((entry, index) => {
       const time = entry.finished ? formatRaceTime(entry.finishTime) : 'DNF';
       return `<li class="${entry.isPlayer ? 'is-player' : ''}"><span class="pos">${index + 1}</span><span class="name">${entry.name}</span><span class="time">${time}</span></li>`;
@@ -3831,6 +3898,11 @@ export function createPortfolioGame() {
     if (launchPrompt) launchPrompt.hidden = true;
     falseStartShown = false;
     raceResultsShown = false;
+    // Every restartRace call is a genuine new race start (Start Race
+    // button or a restart button) — count it in lifetime stats.
+    updateProfile((profile) => {
+      profile.lifetime.racesStarted += 1;
+    });
     racePhase = 'grid';
     raceClock = 0;
     countdownClock = 0;
@@ -3988,9 +4060,251 @@ export function createPortfolioGame() {
     paused = true;
     keys.clear();
     clearTouchInput();
+    refreshProfileUI();
     helpScreen.hidden = false;
     document.querySelector('#close-help-button').focus();
   });
+
+  // --- Rider profile UI (help screen) -----------------------------------
+  const profileNameInput = document.querySelector('#profile-name');
+  const profileNumberInput = document.querySelector('#profile-number');
+  const profileStatsEl = document.querySelector('#profile-stats');
+  const profileStatusEl = document.querySelector('#profile-status');
+
+  function setProfileStatus(message) {
+    if (profileStatusEl) profileStatusEl.textContent = message;
+  }
+
+  function formatPlayTime(totalSeconds) {
+    const seconds = Math.floor(totalSeconds);
+    if (seconds < 60) return `${seconds}s`;
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes}m`;
+    const hours = Math.floor(minutes / 60);
+    return `${hours}h ${minutes % 60}m`;
+  }
+
+  function refreshProfileUI() {
+    if (profileNameInput) profileNameInput.value = riderProfile.rider.name;
+    if (profileNumberInput) profileNumberInput.value = riderProfile.rider.number;
+    if (!profileStatsEl) return;
+    const life = riderProfile.lifetime;
+    const bike = riderProfile.bikes[selectedMotorcycleStyle.id] || {};
+    const facts = [
+      ['Races', String(life.racesStarted)],
+      ['Finished', String(life.racesFinished)],
+      ['Wins', String(life.wins)],
+      ['Podiums', String(life.podiums)],
+      ['Crashes', String(life.crashes)],
+      ['Distance', `${life.totalDistanceKm.toFixed(1)} km`],
+      ['Play time', formatPlayTime(life.totalPlaySeconds)],
+      ['Best score', String(life.bestScore).padStart(6, '0')],
+      ['Best time', formatRaceTime(riderProfile.bestTime)],
+      [`${selectedMotorcycleStyle.name} best`, formatRaceTime(bike.bestTime)]
+    ];
+    profileStatsEl.innerHTML = facts
+      .map(([label, value]) => `<span class="fact">${label} <strong>${value}</strong></span>`)
+      .join('');
+  }
+
+  // Redraw every number plate (ride bike + showroom) with the
+  // current rider number / style defaults.
+  function redrawAllPlates() {
+    const drawPlate = (avatarModel, style) => {
+      const { context, texture } = avatarModel.numberPlate;
+      const plateNumber = plateNumberFor(style);
+      context.fillStyle = '#171a1c';
+      context.fillRect(0, 0, 256, 128);
+      context.fillStyle = `#${style.primary.toString(16).padStart(6, '0')}`;
+      context.fillRect(0, 0, 256, 12);
+      context.fillStyle = '#ffffff';
+      context.font = `900 ${plateNumber.length > 3 ? 62 : 76}px system-ui, sans-serif`;
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillText(plateNumber, 128, 74);
+      texture.needsUpdate = true;
+    };
+    drawPlate(avatar, selectedMotorcycleStyle);
+    viewerAvatars.forEach((entry) => drawPlate(entry.avatar, entry.style));
+  }
+
+  profileNameInput?.addEventListener('change', () => {
+    const name = profileNameInput.value.trim().slice(0, 24);
+    profileNameInput.value = name;
+    updateProfile((profile) => {
+      profile.rider.name = name;
+    });
+    syncIntroNameField();
+    refreshHomeLeaderboard();
+    setProfileStatus(name ? `Rider name set to “${name}”.` : 'Rider name cleared — you’ll race as “You”.');
+  });
+
+  // --- Home screen: rider name field + leaderboard ----------------------
+  const introNameInput = document.querySelector('#intro-rider-name');
+  const homeLeaderboardList = document.querySelector('#home-leaderboard-list');
+  const homeLeaderboardEmpty = document.querySelector('#home-leaderboard-empty');
+  const homeLeaderboardRider = document.querySelector('#home-leaderboard-rider');
+
+  function syncIntroNameField() {
+    if (introNameInput && document.activeElement !== introNameInput) {
+      introNameInput.value = riderProfile.rider.name;
+    }
+  }
+
+  function saveIntroName() {
+    if (!introNameInput) return;
+    const name = introNameInput.value.trim().slice(0, 24);
+    introNameInput.value = name;
+    updateProfile((profile) => {
+      profile.rider.name = name;
+    });
+    if (profileNameInput) profileNameInput.value = name;
+    refreshHomeLeaderboard();
+  }
+
+  introNameInput?.addEventListener('change', saveIntroName);
+  introNameInput?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      saveIntroName();
+      document.querySelector('#open-garage-button')?.click();
+    }
+    // Typing a name must not drive the bike behind the intro.
+    event.stopPropagation();
+  });
+
+  // Top 5 laps by time from the profile history, with bike + finish
+  // position. Empty state invites the first lap.
+  function refreshHomeLeaderboard() {
+    if (homeLeaderboardRider) {
+      homeLeaderboardRider.textContent = riderProfile.rider.name || 'You';
+    }
+    if (!homeLeaderboardList) return;
+    const top = [...riderProfile.laps]
+      .sort((a, b) => a.time - b.time)
+      .slice(0, 5);
+    homeLeaderboardList.innerHTML = top.map((lap, index) => {
+      const style = MOTORCYCLE_STYLES.find((candidate) => candidate.id === lap.bike);
+      const bikeLabel = style ? `${style.name} · ${style.model}` : lap.bike;
+      return `<li><span class="pos">${index + 1}</span><span class="bike">${bikeLabel}</span><span class="finish-pos">P${lap.position}</span><span class="time">${formatRaceTime(lap.time)}</span></li>`;
+    }).join('');
+    if (homeLeaderboardEmpty) {
+      homeLeaderboardEmpty.hidden = top.length > 0;
+    }
+  }
+
+  syncIntroNameField();
+  refreshHomeLeaderboard();
+
+  profileNumberInput?.addEventListener('change', () => {
+    const number = profileNumberInput.value.trim().slice(0, 4);
+    profileNumberInput.value = number;
+    updateProfile((profile) => {
+      profile.rider.number = number;
+    });
+    redrawAllPlates();
+    setProfileStatus(number ? `Plate number set to ${number}.` : 'Plate number cleared — using bike defaults.');
+  });
+
+  document.querySelector('#profile-export')?.addEventListener('click', () => {
+    try {
+      flushProfileStats();
+      const blob = new Blob([JSON.stringify(riderProfile, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'bps-race-day-profile.json';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setProfileStatus('Profile exported as JSON.');
+    } catch (error) {
+      console.error('Unable to export the profile.', error);
+      setProfileStatus('Export failed in this browser.');
+    }
+  });
+
+  const profileImportInput = document.querySelector('#profile-import');
+  document.querySelector('#profile-import-button')?.addEventListener('click', () => {
+    profileImportInput?.click();
+  });
+  profileImportInput?.addEventListener('change', async () => {
+    const file = profileImportInput.files?.[0];
+    profileImportInput.value = '';
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      replaceProfile(parsed);
+      bestScore = riderProfile.lifetime.bestScore;
+      bestRaceTime = riderProfile.bestTime;
+      bestScoreValue.textContent = String(bestScore).padStart(6, '0');
+      raceBestValue.textContent = bestRaceTime ? `Best ${formatRaceTime(bestRaceTime)}` : 'Best —';
+      engineSoundEnabled = riderProfile.settings.sound;
+      updateEngineSoundToggle();
+      applyMotorcycleStyle(readMotorcycleStyle());
+      redrawAllPlates();
+      refreshProfileUI();
+      setProfileStatus('Profile imported.');
+    } catch (error) {
+      console.error('Unable to import the profile.', error);
+      setProfileStatus('That file is not a valid Race Day profile.');
+    }
+  });
+
+  document.querySelector('#profile-reset')?.addEventListener('click', () => {
+    if (!window.confirm('Reset your rider profile, stats and records? This cannot be undone.')) return;
+    resetProfile();
+    bestScore = 0;
+    bestRaceTime = null;
+    bestScoreValue.textContent = '000000';
+    raceBestValue.textContent = 'Best —';
+    engineSoundEnabled = true;
+    updateEngineSoundToggle();
+    applyMotorcycleStyle(readMotorcycleStyle());
+    redrawAllPlates();
+    refreshProfileUI();
+    setProfileStatus('Profile reset. Fresh start — good luck out there.');
+  });
+
+  document.querySelector('#profile-copy-link')?.addEventListener('click', async () => {
+    flushProfileStats();
+    const payload = {
+      n: riderProfile.rider.name || 'You',
+      bt: riderProfile.bestTime ? Math.round(riderProfile.bestTime * 10) / 10 : null,
+      w: riderProfile.lifetime.wins,
+      r: riderProfile.lifetime.racesFinished,
+      bs: riderProfile.lifetime.bestScore
+    };
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+    const url = new URL(window.location.href);
+    url.hash = `rider=${encoded}`;
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setProfileStatus('Profile link copied — share it anywhere.');
+    } catch (error) {
+      // Clipboard unavailable (permissions/insecure context): show the
+      // link in the status line so it can be copied manually.
+      setProfileStatus(url.href);
+    }
+  });
+
+  // View-only shared profile: ?#rider=<base64> shows a toast summary.
+  (function showSharedProfile() {
+    const match = window.location.hash.match(/#rider=([A-Za-z0-9+/=]+)/);
+    if (!match) return;
+    try {
+      const data = JSON.parse(decodeURIComponent(escape(atob(match[1]))));
+      const parts = [];
+      if (data.bt) parts.push(`Best lap ${formatRaceTime(data.bt)}`);
+      if (data.w) parts.push(`${data.w} win${data.w === 1 ? '' : 's'}`);
+      if (data.r) parts.push(`${data.r} finishes`);
+      if (data.bs) parts.push(`Best score ${String(data.bs).padStart(6, '0')}`);
+      showToast(`🏁 ${data.n || 'A rider'} — ${parts.join(' · ') || 'new rider'}. Race Day Portfolio`);
+    } catch (error) {
+      // Malformed hash: ignore silently.
+    }
+  })();
 
   function openGarage() {
     if (crashing || replaying || gameOver || started) return;
@@ -4149,8 +4463,12 @@ export function createPortfolioGame() {
     gyroNeutralAngle = null;
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) setPaused(true, 'hidden');
+    if (document.hidden) {
+      flushProfileStats();
+      setPaused(true, 'hidden');
+    }
   });
+  window.addEventListener('beforeunload', flushProfileStats);
   gameCanvas.addEventListener('pointerdown', (event) => {
     if (
       event.button !== 0
@@ -4501,7 +4819,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=173');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=180');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(

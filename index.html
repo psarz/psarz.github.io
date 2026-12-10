@@ -484,6 +484,78 @@
 
     .intro-footer .heart { color: #ff4d6d; }
 
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    /* Home leaderboard: your fastest laps, pinned top-centre above
+       the intro card. Glass panel matching the standings HUD. */
+    .home-leaderboard {
+      position: absolute;
+      top: max(18px, env(safe-area-inset-top));
+      left: 50%;
+      width: min(340px, calc(100vw - 32px));
+      transform: translateX(-50%);
+      padding: 12px 16px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--paper);
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, .35);
+    }
+
+    .home-leaderboard-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .home-leaderboard-header #home-leaderboard-rider { color: var(--orange); letter-spacing: .06em; text-transform: none; }
+
+    .home-leaderboard-list { margin: 8px 0 0; padding: 0; list-style: none; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    .home-leaderboard-list li {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 4px 0;
+      border-top: 1px solid rgba(255, 255, 255, .08);
+    }
+
+    .home-leaderboard-list li:first-child { border-top: 0; }
+    .home-leaderboard-list .pos { width: 18px; color: var(--orange); font-weight: 800; }
+    .home-leaderboard-list .bike { flex: 1; color: var(--muted); font-size: 11px; letter-spacing: .04em; }
+    .home-leaderboard-list .time { font-weight: 700; }
+    .home-leaderboard-list .finish-pos { color: var(--muted); font-size: 11px; }
+
+    .home-leaderboard-empty { margin: 8px 0 2px; color: var(--muted); font-size: 12px; }
+
+    /* Rider-name field on the intro card. */
+    .intro-name-field { display: block; margin-top: 16px; }
+    .intro-name-field input {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 14px;
+      border: 1px solid rgba(255, 255, 255, .22);
+      border-radius: 8px;
+      color: var(--paper);
+      background: rgba(255, 255, 255, .06);
+      font-size: 15px;
+      text-align: center;
+    }
+    .intro-name-field input::placeholder { color: rgba(255, 248, 233, .45); }
+    .intro-name-field input:focus-visible { outline: 2px solid #fff3be; outline-offset: 2px; }
+
     .screen[hidden] { display: none; }
     .screen.is-closing { visibility: hidden; opacity: 0; }
 
@@ -750,6 +822,29 @@
     .card--raceover .share-actions { margin-top: 12px; }
     .card--raceover .card-footer { margin-top: 14px; }
 
+    /* Rider profile (help screen): name/number fields, lifetime
+       stats, export/import/reset actions. */
+    .profile-section { margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, .12); }
+    .profile-fields { display: flex; flex-wrap: wrap; gap: 10px; }
+    .profile-field { display: flex; flex: 1 1 180px; flex-direction: column; gap: 6px; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+    .profile-field--number { flex: 0 1 110px; }
+    .profile-field input {
+      min-height: 42px;
+      padding: 8px 12px;
+      border: 1px solid rgba(255, 255, 255, .22);
+      border-radius: 6px;
+      color: var(--paper);
+      background: rgba(255, 255, 255, .06);
+      font-size: 15px;
+      letter-spacing: normal;
+      text-transform: none;
+    }
+    .profile-field input:focus-visible { outline: 2px solid #fff3be; outline-offset: 2px; }
+    .profile-stats { margin-top: 14px; }
+    .profile-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .profile-actions .action { min-height: 40px; }
+    .profile-reset { border-color: rgba(255, 117, 95, .5) !important; color: #ff9a8a !important; }
+
     .share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
     .share-actions .action { min-height: 38px; }
     .share-status { margin: 8px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
@@ -935,6 +1030,7 @@
     /* Short landscape screens (phones held sideways): compact HUD so the
        track stays visible between the top and bottom bars. */
     @media (max-height: 500px) and (orientation: landscape) {
+      .home-leaderboard { display: none; }
       .hud { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
       .brand-copy span, .status, .location { display: none; }
       .brand-mark { width: 32px; height: 32px; font-size: 11px; }
@@ -957,6 +1053,8 @@
 
     @media (max-width: 680px) {
       .screen:not(.bike-viewer) { padding: 12px; }
+      .home-leaderboard { width: min(300px, calc(100vw - 24px)); padding: 10px 14px 8px; }
+      .home-leaderboard-list { font-size: 12px; }
       .results-hero { height: 160px; }
       .results-hero-map { width: 70px; }
       .launch-prompt { bottom: 24%; font-size: 10px; padding: 8px 14px; }
@@ -1135,8 +1233,20 @@
   <div class="touch-stick" id="touch-stick" aria-hidden="true"><span></span></div>
 
   <section class="screen" id="welcome-screen" aria-labelledby="welcome-title">
+    <div class="home-leaderboard" id="home-leaderboard" aria-label="Your fastest laps">
+      <div class="home-leaderboard-header">
+        <span>🏆 Leaderboard</span>
+        <span id="home-leaderboard-rider">You</span>
+      </div>
+      <ol class="home-leaderboard-list" id="home-leaderboard-list"></ol>
+      <p class="home-leaderboard-empty" id="home-leaderboard-empty">Finish a lap to set the first time.</p>
+    </div>
     <div class="card card--intro" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
       <h1 id="welcome-title">Ready for race?</h1>
+      <label class="intro-name-field">
+        <span class="sr-only">Rider name</span>
+        <input id="intro-rider-name" type="text" maxlength="24" placeholder="Your rider name" autocomplete="off">
+      </label>
       <div class="card-footer">
         <button class="action" id="open-garage-button" type="button" autofocus>Let's go <span aria-hidden="true">↗</span></button>
       </div>
@@ -1157,6 +1267,28 @@
         <p>The circuit winds through tighter, linked bends. Steer to stay on the asphalt and pick your way past rivals; every 500 points, cornering pressure increases, so you'll need to balance more actively. On-road distance earns points; off-road riding drains them, and staying off track too long ends the run.</p>
         <p>A third-person crash highlight replays the fall in slow motion automatically. Skip it with the button or Escape.</p>
         <p>The camera directs itself: front chase at launch, side pan and drone shots in the bends, low wheel cam when battling rivals, POV cockpit at full speed.</p>
+      </div>
+      <div class="profile-section" aria-label="Your rider profile">
+        <p class="card-kicker">Your profile</p>
+        <div class="profile-fields">
+          <label class="profile-field">
+            <span>Rider name</span>
+            <input id="profile-name" type="text" maxlength="24" placeholder="You" autocomplete="off">
+          </label>
+          <label class="profile-field profile-field--number">
+            <span>Plate №</span>
+            <input id="profile-number" type="text" maxlength="4" placeholder="46" autocomplete="off" inputmode="text">
+          </label>
+        </div>
+        <div class="facts profile-stats" id="profile-stats"></div>
+        <div class="profile-actions">
+          <button class="action secondary" id="profile-copy-link" type="button">Copy profile link</button>
+          <button class="action secondary" id="profile-export" type="button">Export</button>
+          <button class="action secondary" id="profile-import-button" type="button">Import</button>
+          <input id="profile-import" type="file" accept="application/json,.json" hidden>
+          <button class="action secondary profile-reset" id="profile-reset" type="button">Reset profile</button>
+        </div>
+        <p class="share-status" id="profile-status" role="status" aria-live="polite"></p>
       </div>
       <div class="card-footer">
         <span class="card-step">Tip: press Escape to close this briefing</span>
@@ -1256,6 +1388,6 @@
   </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./scripts/game.js?v=173"></script>
+  <script type="module" src="./scripts/game.js?v=180"></script>
 </body>
 </html>
