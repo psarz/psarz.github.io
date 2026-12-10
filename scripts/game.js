@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=129';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=129';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=132';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=132';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -830,6 +830,9 @@ function createStartLights(scene) {
   const position = trackOffsetPosition(0, 0);
   group.position.set(position.x, 0, position.z);
   group.rotation.y = trackHeadingAt(0);
+  // Nudge the start-lights gantry 3m ahead of the finish truss
+  // so the two structures read as one start/finish line.
+  group.translateZ(-3);
   scene.add(group);
   return {
     group,
@@ -845,24 +848,150 @@ function createStartLights(scene) {
 }
 
 function createFinishGantry(scene) {
+  // Real-race finish gantry: lattice truss columns and beam,
+  // FINISH banner on both faces, chequered band, sponsor boards
+  // on the columns, floodlight heads and a timing loop in the
+  // asphalt. Sits on the s=0 line, just behind the start lights.
   const group = new THREE.Group();
-  const frame = makeMaterial(0x22262a, { metalness: .4, roughness: .5 });
+  const steel = makeMaterial(0x3a4046, { metalness: .65, roughness: .45 });
+  const darkSteel = makeMaterial(0x22262a, { metalness: .5, roughness: .55 });
   const accent = makeMaterial(colors.orange, { roughness: .5 });
-  box(group, [.55, 7.6, .55], [-12.6, 3.8, 0], frame);
-  box(group, [.55, 7.6, .55], [12.6, 3.8, 0], frame);
-  box(group, [26.4, .6, .6], [0, 7.5, 0], frame);
-  box(group, [26.4, 1.7, .45], [0, 6.5, 0], makeMaterial(0x14181b, { metalness: .3, roughness: .6 }));
-  box(group, [26.4, .18, .5], [0, 5.6, 0], accent);
-  const sign = new THREE.Mesh(
-    new THREE.PlaneGeometry(25.6, 1.5),
-    new THREE.MeshBasicMaterial({ map: makeSignTexture(['FINISH', 'BPS INTERNATIONAL CIRCUIT · 2.61 KM']) })
-  );
-  sign.position.set(0, 6.5, .24);
-  group.add(sign);
+  const span = 26.4;
+  const columnX = 12.6;
+  const topY = 8.2;
+
+  // Lattice columns: four corner chords with X-bracing.
+  [-columnX, columnX].forEach((x) => {
+    const chordOffsets = [[-.32, -.32], [.32, -.32], [-.32, .32], [.32, .32]];
+    chordOffsets.forEach(([dx, dz]) => {
+      box(group, [.16, topY, .16], [x + dx, topY / 2, dz], steel);
+    });
+    for (let y = .8; y < topY - .4; y += 1.6) {
+      box(group, [.8, .12, .12], [x, y, -.32], darkSteel);
+      box(group, [.8, .12, .12], [x, y, .32], darkSteel);
+      box(group, [.12, .12, .8], [x - .32, y, 0], darkSteel);
+      box(group, [.12, .12, .8], [x + .32, y, 0], darkSteel);
+      beam(group, [x - .32, y, -.32], [x + .32, y + 1.6, -.32], .045, darkSteel, 6);
+      beam(group, [x + .32, y, -.32], [x - .32, y + 1.6, -.32], .045, darkSteel, 6);
+    }
+    // Concrete footing.
+    box(group, [1.5, .5, 1.5], [x, .25, 0], makeMaterial(0x8f8c84, { roughness: .95 }));
+  });
+
+  // Lattice top beam: chords top/bottom with verticals + diagonals.
+  box(group, [span, .18, .18], [0, topY, -.35], steel);
+  box(group, [span, .18, .18], [0, topY, .35], steel);
+  box(group, [span, .18, .18], [0, topY - 1.1, -.35], steel);
+  box(group, [span, .18, .18], [0, topY - 1.1, .35], steel);
+  for (let x = -columnX; x <= columnX; x += 2.2) {
+    box(group, [.12, 1.1, .12], [x, topY - .55, -.35], darkSteel);
+    box(group, [.12, 1.1, .12], [x, topY - .55, .35], darkSteel);
+    beam(group, [x, topY - 1.1, -.35], [x + 2.2, topY, -.35], .04, darkSteel, 6);
+  }
+
+  // Banner housing with FINISH sign on both faces. Oversized
+  // and bright so the line reads from far down the straight.
+  box(group, [span - .8, 2.3, .5], [0, topY - 2.35, 0], makeMaterial(0x14181b, { metalness: .3, roughness: .6 }));
+  const finishTexture = makeSignTexture(['FINISH', 'BPS INTERNATIONAL CIRCUIT · 2.61 KM'], {
+    background: '#ff6500', accent: '#14181b'
+  });
+  [-1, 1].forEach((side) => {
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(span - 1.6, 2.1),
+      new THREE.MeshBasicMaterial({ map: finishTexture })
+    );
+    sign.position.set(0, topY - 2.35, side * .26);
+    if (side < 0) sign.rotation.y = Math.PI;
+    group.add(sign);
+  });
+
+  // Chequered band under the banner (both faces).
+  const checkerCanvas = document.createElement('canvas');
+  checkerCanvas.width = 512;
+  checkerCanvas.height = 32;
+  const checkerContext = checkerCanvas.getContext('2d');
+  for (let column = 0; column < 32; column++) {
+    checkerContext.fillStyle = column % 2 ? '#14181b' : '#f4f3ef';
+    checkerContext.fillRect(column * 16, 0, 16, 32);
+  }
+  const checkerTexture = new THREE.CanvasTexture(checkerCanvas);
+  checkerTexture.colorSpace = THREE.SRGBColorSpace;
+  [-1, 1].forEach((side) => {
+    const band = new THREE.Mesh(
+      new THREE.PlaneGeometry(span - .8, .6),
+      new THREE.MeshBasicMaterial({ map: checkerTexture })
+    );
+    band.position.set(0, topY - 3.8, side * .26);
+    if (side < 0) band.rotation.y = Math.PI;
+    group.add(band);
+  });
+  box(group, [span - .8, .18, .52], [0, topY - 4.2, 0], accent);
+
+  // Sponsor boards on the column faces.
+  const sponsorTexture = makeSignTexture(['BPS'], { width: 256, height: 256 });
+  [-columnX, columnX].forEach((x) => {
+    [-1, 1].forEach((side) => {
+      const board = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.1, 1.1),
+        new THREE.MeshBasicMaterial({ map: sponsorTexture })
+      );
+      board.position.set(x, 3.4, side * .42);
+      if (side < 0) board.rotation.y = Math.PI;
+      group.add(board);
+    });
+  });
+
+  // Floodlight heads under the beam ends.
+  const lampHousing = makeMaterial(0x14181b, { metalness: .4, roughness: .5 });
+  const lampLens = new THREE.MeshStandardMaterial({
+    color: 0xfff6dd, emissive: 0xffedb8, emissiveIntensity: .55, roughness: .3
+  });
+  [-9, -4.5, 4.5, 9].forEach((x) => {
+    box(group, [.7, .35, .3], [x, topY - 1.35, 0], lampHousing);
+    const lens = new THREE.Mesh(new THREE.PlaneGeometry(.58, .24), lampLens);
+    lens.position.set(x, topY - 1.42, .16);
+    lens.rotation.x = .5;
+    group.add(lens);
+  });
+
   const position = trackOffsetPosition(0, 0);
   group.position.set(position.x, 0, position.z);
   group.rotation.y = trackHeadingAt(0);
   scene.add(group);
+
+  // Timing loop: dark strip across the asphalt at the line.
+  const loop = new THREE.Mesh(
+    new THREE.PlaneGeometry(22, .5),
+    new THREE.MeshStandardMaterial({ color: 0x1c1f22, roughness: .9 })
+  );
+  loop.rotation.x = -Math.PI / 2;
+  loop.rotation.z = -trackHeadingAt(0);
+  loop.position.set(position.x, -.045, position.z);
+  loop.receiveShadow = true;
+  scene.add(loop);
+
+  // Approach boards: FINISH markers 100m and 50m before the line
+  // so the finish is visible well down the straight.
+  const approachTexture = makeSignTexture(['FINISH'], { width: 512, height: 192, background: '#ff6500', accent: '#14181b' });
+  [-100, -50].forEach((distance) => {
+    [-13.5, 13.5].forEach((offset) => {
+      const boardGroup = new THREE.Group();
+      const boardPosition = trackOffsetPosition(distance, offset);
+      boardGroup.position.set(boardPosition.x, 0, boardPosition.z);
+      boardGroup.rotation.y = trackHeadingAt(distance);
+      box(boardGroup, [.18, 2.2, .18], [-1.1, 1.1, 0], darkSteel);
+      box(boardGroup, [.18, 2.2, .18], [1.1, 1.1, 0], darkSteel);
+      box(boardGroup, [2.8, 1.05, .12], [0, 2.2, 0], makeMaterial(0x14181b, { roughness: .6 }));
+      const face = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.6, .9),
+        new THREE.MeshBasicMaterial({ map: approachTexture })
+      );
+      face.position.set(0, 2.2, -.07);
+      face.rotation.y = Math.PI;
+      boardGroup.add(face);
+      scene.add(boardGroup);
+    });
+  });
   return group;
 }
 
@@ -1314,9 +1443,11 @@ function createWorld(scene) {
     createTrackRibbon(scene, .9, offset, curbMaterial, -.006);
   });
 
-  // Race infrastructure: start/finish gantry (one line on the loop),
-  // grid slots, chequered line, pit complex and continuous barriers.
+  // Race infrastructure: start lights gantry + finish gantry on
+  // the same s=0 line (start lights just ahead of the finish
+  // truss), grid slots, chequered line, pit complex and barriers.
   const startLights = createStartLights(scene);
+  createFinishGantry(scene);
   createCheckeredLine(scene, 0);
   createGridSlots(scene);
   createPitComplex(scene);
@@ -1855,6 +1986,10 @@ export function createPortfolioGame() {
   let playerFinishTime = null;
   let bestRaceTime = readBestTime();
   let raceResultsShown = false;
+  // Seconds between crossing the line and the results card, so
+  // the finish-line drone shot gets its moment first.
+  const RESULTS_DELAY_SECONDS = 5;
+  let resultsReadyAt = null;
   let engineSound = null;
   let engineSoundEnabled = true;
   let toastTimeout;
@@ -3150,6 +3285,7 @@ export function createPortfolioGame() {
     if (playerFinished) return;
     playerFinished = true;
     playerFinishTime = raceClock;
+    resultsReadyAt = raceClock + RESULTS_DELAY_SECONDS;
     countdownValue.hidden = false;
     countdownValue.classList.remove('is-false-start');
     countdownValue.classList.add('is-go');
@@ -3213,6 +3349,7 @@ export function createPortfolioGame() {
     countdownClock = 0;
     playerFinished = false;
     playerFinishTime = null;
+    resultsReadyAt = null;
     startLights.setState('red');
     countdownValue.hidden = true;
     countdownValue.classList.remove('is-go');
@@ -3838,7 +3975,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=129');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=132');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -3906,7 +4043,8 @@ export function createPortfolioGame() {
     }
     updateNpcRacers(delta, raceRunning);
     if (started && !bikeViewerOpen) updateRaceHud(delta);
-    if (playerFinished && !raceResultsShown && npcRacers.every((racer) => racer.finished)) {
+    if (playerFinished && !raceResultsShown && raceClock >= (resultsReadyAt ?? Infinity)
+      && npcRacers.every((racer) => racer.finished)) {
       showRaceResults();
     }
     if (launchPrompt && !launchPrompt.hidden && Math.abs(vehicleSpeedKmh) > 25) {
@@ -4162,8 +4300,15 @@ export function createPortfolioGame() {
         aheadZ + (baseZ - aheadZ) * centreBias
       );
       // Damp the look target so heading changes pan the view smoothly
-      // instead of snapping with every yaw update.
-      smoothedLookTarget.lerp(lookAtTarget, 1 - Math.exp(-delta * 10));
+      // instead of snapping with every yaw update. On a camera
+      // switch (snap frame) copy it outright: lerping from the old
+      // shot's target swung the view sideways for ~1s on the first
+      // curve (the "shift right then correct" glitch).
+      if (cameraSnapRequested || !cockpitCameraSnapped) {
+        smoothedLookTarget.copy(lookAtTarget);
+      } else {
+        smoothedLookTarget.lerp(lookAtTarget, 1 - Math.exp(-delta * 10));
+      }
       camera.lookAt(smoothedLookTarget);
       // Framing safety for external cams: if the bike has drifted
       // outside the central frame (projected NDC beyond the
