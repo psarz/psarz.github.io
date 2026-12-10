@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=107';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=107';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=109';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=109';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -1514,13 +1514,64 @@ export function createPortfolioGame() {
   viewerPlatform.position.set(0, -.08, 0);
   viewerPlatform.receiveShadow = true;
   bikeViewerScene.add(viewerPlatform);
-  const viewerAvatar = createAvatar(bikeViewerScene, selectedMotorcycleStyle.id);
-  viewerAvatar.group.position.set(0, 0, 0);
-  // 360° viewer shows the motorcycle on its own — no rider.
-  viewerAvatar.body.visible = false;
-  viewerAvatar.head.visible = false;
-  viewerAvatar.bike.getObjectByName('firstPersonHands').visible = false;
+  // Showroom row: all three motorcycles parked side by side. The
+  // spotlighted bike is fully lit; the others are dimmed to ghosts.
+  // Arrow keys (or the ‹ › buttons / swipe) move the spotlight.
+  const VIEWER_BIKE_SPACING = 3.1;
+  const viewerAvatars = MOTORCYCLE_STYLES.map((style, index) => {
+    const avatarModel = createAvatar(bikeViewerScene, style.id);
+    avatarModel.group.position.set((index - 1) * VIEWER_BIKE_SPACING, 0, 0);
+    avatarModel.group.rotation.y = Math.PI / 2 + .38;
+    // 360° viewer shows the motorcycles on their own — no rider.
+    avatarModel.body.visible = false;
+    avatarModel.head.visible = false;
+    avatarModel.bike.getObjectByName('firstPersonHands').visible = false;
+    const { context, texture } = avatarModel.numberPlate;
+    context.fillStyle = '#171a1c';
+    context.fillRect(0, 0, 256, 128);
+    context.fillStyle = `#${style.primary.toString(16).padStart(6, '0')}`;
+    context.fillRect(0, 0, 256, 12);
+    context.fillStyle = '#ffffff';
+    context.font = `900 ${style.number.length > 3 ? 62 : 76}px system-ui, sans-serif`;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(style.number, 128, 74);
+    texture.needsUpdate = true;
+    const materials = new Set();
+    avatarModel.bike.traverse((object) => {
+      if (object.isMesh && object.material) materials.add(object.material);
+    });
+    return { style, avatar: avatarModel, materials: [...materials], dim: 1 };
+  });
+  const viewerAvatar = viewerAvatars[0].avatar;
   let viewerBike = viewerAvatar.bike;
+  let viewerSpotlightIndex = Math.max(
+    0,
+    MOTORCYCLE_STYLES.findIndex((style) => style.id === selectedMotorcycleStyle.id)
+  );
+  let viewerSpotlightX = (viewerSpotlightIndex - 1) * VIEWER_BIKE_SPACING;
+
+  function setViewerSpotlight(index, announce = false) {
+    const wrapped = ((index % MOTORCYCLE_STYLES.length) + MOTORCYCLE_STYLES.length) % MOTORCYCLE_STYLES.length;
+    viewerSpotlightIndex = wrapped;
+    viewerSpotlightX = (wrapped - 1) * VIEWER_BIKE_SPACING;
+    const style = MOTORCYCLE_STYLES[wrapped];
+    if (style.id !== selectedMotorcycleStyle.id) applyMotorcycleStyle(style, announce);
+  }
+
+  function updateViewerShowroom(delta) {
+    viewerAvatars.forEach((entry, index) => {
+      const target = index === viewerSpotlightIndex ? 1 : 0.16;
+      entry.dim = THREE.MathUtils.damp(entry.dim, target, 6, delta);
+      entry.materials.forEach((material) => {
+        material.transparent = entry.dim < 0.999;
+        material.opacity = entry.dim;
+        material.depthWrite = entry.dim > 0.5;
+      });
+      entry.avatar.group.visible = entry.dim > 0.02;
+    });
+    viewerPlatform.position.x = THREE.MathUtils.damp(viewerPlatform.position.x, viewerSpotlightX, 6, delta);
+  }
   const bikeViewerCamera = new THREE.PerspectiveCamera(43, initialViewport.width / initialViewport.height, .1, 40);
 
   // Race-over hero showcase: the Adventure Tourer on a turntable over a
@@ -1737,7 +1788,7 @@ export function createPortfolioGame() {
   const replayLookTarget = new THREE.Vector3();
   let bikeViewerYaw = Math.PI / 2 + .38;
   let bikeViewerPitch = .2;
-  let bikeViewerDistance = 4.4;
+  let bikeViewerDistance = 5.2;
   let bikeViewerPointer = null;
   let bikeViewerOpen = false;
   let lateralOffset = 0;
@@ -1806,12 +1857,10 @@ export function createPortfolioGame() {
   const pauseRestartButton = document.querySelector('#pause-restart-button');
   const startButton = document.querySelector('#open-garage-button');
   const openGarageButton = document.querySelector('#open-garage-button');
-  const viewerStartControls = [
-    document.querySelector('#viewer-selected'),
-    document.querySelector('#viewer-start-race')
-  ].filter(Boolean);
-  const viewerSelected = document.querySelector('#viewer-selected');
   const viewerStartRaceButton = document.querySelector('#viewer-start-race');
+  const viewerBikeName = document.querySelector('#viewer-bike-name');
+  const viewerPrevButton = document.querySelector('#viewer-prev');
+  const viewerNextButton = document.querySelector('#viewer-next');
   let garageFromHome = false;
   const raceResultsScreen = document.querySelector('#race-results-screen');
   const raceResultsSummary = document.querySelector('#race-results-summary');
@@ -2076,10 +2125,14 @@ export function createPortfolioGame() {
   function applyMotorcycleStyle(style, announce = false) {
     selectedMotorcycleStyle = style;
     replaceMotorcycle(avatar, style.id);
-    replaceMotorcycle(viewerAvatar, style.id);
-    viewerBike = viewerAvatar.bike;
+    viewerSpotlightIndex = Math.max(
+      0,
+      MOTORCYCLE_STYLES.findIndex((candidate) => candidate.id === style.id)
+    );
+    viewerSpotlightX = (viewerSpotlightIndex - 1) * VIEWER_BIKE_SPACING;
+    viewerBike = viewerAvatars[viewerSpotlightIndex].avatar.bike;
 
-    [avatar, viewerAvatar].forEach((avatarModel) => {
+    [avatar].forEach((avatarModel) => {
       const { context, texture } = avatarModel.numberPlate;
       context.fillStyle = '#171a1c';
       context.fillRect(0, 0, 256, 128);
@@ -2094,12 +2147,9 @@ export function createPortfolioGame() {
     });
 
     bikeViewerTitle.textContent = `${style.model} · 360° view`;
-    if (viewerSelected) {
-      viewerSelected.innerHTML = `Selected · <strong>${style.model}</strong>`;
+    if (viewerBikeName) {
+      viewerBikeName.innerHTML = `${style.name} · <strong>${style.model}</strong><span class="viewer-bar-detail">${style.bodywork === 'race' ? 'Full fairing' : style.bodywork === 'adventure' ? 'Touring' : 'Naked'}</span>`;
     }
-    document.querySelectorAll('[data-bike-style]').forEach((button) => {
-      button.setAttribute('aria-pressed', String(button.dataset.bikeStyle === style.id));
-    });
     setDashboardSpeed(avatar.motorcycle, Number(speedValue.textContent), getSpeedLimitKmh());
     try {
       window.localStorage.setItem(MOTORCYCLE_STYLE_STORAGE_KEY, style.id);
@@ -3181,16 +3231,8 @@ export function createPortfolioGame() {
   resumeButton.addEventListener('click', () => setPaused(false));
   skipReplayButton.addEventListener('click', finishCrashReplay);
   engineSoundToggle.addEventListener('click', toggleEngineSound);
-  document.querySelectorAll('[data-bike-style]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const style = MOTORCYCLE_STYLES.find((candidate) => candidate.id === button.dataset.bikeStyle);
-      if (!style) {
-        console.error('Ignoring an unknown motorcycle selection.', button.dataset.bikeStyle);
-        return;
-      }
-      if (style.id !== selectedMotorcycleStyle.id) applyMotorcycleStyle(style, true);
-    });
-  });
+  viewerPrevButton?.addEventListener('click', () => setViewerSpotlight(viewerSpotlightIndex - 1, true));
+  viewerNextButton?.addEventListener('click', () => setViewerSpotlight(viewerSpotlightIndex + 1, true));
   shareInstagramButton.addEventListener('click', sharePersonalBestOnInstagram);
   shareFacebookButton.addEventListener('click', sharePersonalBestOnFacebook);
 
@@ -3247,10 +3289,7 @@ export function createPortfolioGame() {
     // viewer and hide the bike — park it while the Garage is open.
     if (fromHome) welcome.hidden = true;
     document.body.classList.add('bike-viewing');
-    viewerStartControls.forEach((control) => { control.hidden = !fromHome; });
-    if (viewerSelected) {
-      viewerSelected.innerHTML = `Selected · <strong>${selectedMotorcycleStyle.model}</strong>`;
-    }
+    if (viewerStartRaceButton) viewerStartRaceButton.hidden = !fromHome;
     document.querySelector('#close-bike-viewer').focus();
   }
 
@@ -3261,7 +3300,7 @@ export function createPortfolioGame() {
     bikeViewerScreen.classList.remove('is-dragging');
     document.body.classList.remove('bike-viewing');
     bikeViewerPointer = null;
-    viewerStartControls.forEach((control) => { control.hidden = true; });
+    if (viewerStartRaceButton) viewerStartRaceButton.hidden = true;
     if (garageFromHome) {
       garageFromHome = false;
       paused = !started;
@@ -3279,7 +3318,13 @@ export function createPortfolioGame() {
 
   bikeViewerScreen.addEventListener('pointerdown', (event) => {
     if (event.target.closest('button')) return;
-    bikeViewerPointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    bikeViewerPointer = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      startX: event.clientX,
+      startY: event.clientY
+    };
     bikeViewerScreen.setPointerCapture(event.pointerId);
     bikeViewerScreen.classList.add('is-dragging');
   });
@@ -3296,7 +3341,14 @@ export function createPortfolioGame() {
     bikeViewerPointer.y = event.clientY;
   });
 
-  const stopBikeViewerDrag = () => {
+  const stopBikeViewerDrag = (event) => {
+    // A quick horizontal flick switches the spotlighted motorcycle.
+    if (bikeViewerPointer && event?.clientX !== undefined) {
+      const flick = event.clientX - bikeViewerPointer.startX;
+      if (Math.abs(flick) > 90 && Math.abs(event.clientY - bikeViewerPointer.startY) < 60) {
+        setViewerSpotlight(viewerSpotlightIndex + (flick < 0 ? 1 : -1), true);
+      }
+    }
     bikeViewerPointer = null;
     bikeViewerScreen.classList.remove('is-dragging');
   };
@@ -3333,6 +3385,10 @@ export function createPortfolioGame() {
     }
     if (key === 'c' && !event.repeat && started && !bikeViewerOpen && helpScreen.hidden && !replaying && !gameOver) {
       setCameraMode(cameraModeIndex + 1);
+    }
+    if (bikeViewerOpen && !event.repeat && (key === 'arrowleft' || key === 'arrowright')) {
+      event.preventDefault();
+      setViewerSpotlight(viewerSpotlightIndex + (key === 'arrowright' ? 1 : -1), true);
     }
     if ((key === 'p' || key === 'escape') && !event.repeat && started && !bikeViewerOpen && helpScreen.hidden && !replaying && !gameOver && !crashing) {
       setPaused(!pauseOverlayOpen);
@@ -3566,7 +3622,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=107');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=109');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -3775,6 +3831,9 @@ export function createPortfolioGame() {
     }
 
     if (bikeViewerOpen) {
+      updateViewerShowroom(delta);
+      // Pan the camera target to the spotlighted bike in the row.
+      bikeViewerTarget.x = THREE.MathUtils.damp(bikeViewerTarget.x, viewerSpotlightX, 6, delta);
       // Pull the viewer camera back on narrow screens so the whole bike
       // fits horizontally instead of being cropped by the aspect ratio.
       const viewerAspect = bikeViewerCamera.aspect || 1;
