@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=91';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=91';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=92';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=92';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -24,9 +24,13 @@ const MAX_SPEED_KMH = 500;
 const START_SPEED_LIMIT_KMH = 435;
 const SPEED_LIMIT_STEP_KMH = 10;
 const SPEED_BURST_PER_LEVEL_KMH = 10;
-const BASE_ACCELERATION_KMH_PER_SECOND = 100;
-const ACCELERATION_STEP_KMH_PER_SECOND = 10;
+const BASE_ACCELERATION_KMH_PER_SECOND = 210;
+const ACCELERATION_STEP_KMH_PER_SECOND = 12;
 const MAX_ACCELERATION_LEVEL = 5;
+// Acceleration tapers as speed approaches the limit (like a real bike:
+// violent off the line, gentle near top speed). At 0 km/h the bike gets
+// the full rate; at the limit it gets ACCELERATION_MIN_FRACTION of it.
+const ACCELERATION_MIN_FRACTION = .22;
 const SCORE_PER_DIFFICULTY_LEVEL = 500;
 const CURVE_PRESSURE_PER_LEVEL = .1;
 const REPLAY_SLOW_MOTION_RATE = .75;
@@ -1904,8 +1908,14 @@ export function createPortfolioGame() {
   }
 
   function getAccelerationKmhPerSecond() {
-    return BASE_ACCELERATION_KMH_PER_SECOND
+    const base = BASE_ACCELERATION_KMH_PER_SECOND
       + Math.min(difficultyLevel, MAX_ACCELERATION_LEVEL) * ACCELERATION_STEP_KMH_PER_SECOND;
+    const speedFraction = THREE.MathUtils.clamp(
+      Math.abs(vehicleSpeedKmh) / Math.max(getSpeedLimitKmh(), 1),
+      0,
+      1
+    );
+    return base * (1 - speedFraction * (1 - ACCELERATION_MIN_FRACTION));
   }
 
   function replaceMotorcycle(avatarModel, styleId) {
@@ -3330,7 +3340,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=91');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=92');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
