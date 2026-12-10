@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=93';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=93';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=97';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=97';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -1590,6 +1590,108 @@ export function createPortfolioGame() {
   raceoverAvatar.head.visible = false;
   raceoverAvatar.bike.getObjectByName('firstPersonHands').visible = false;
   const raceoverHeroLabel = document.querySelector('.raceover-hero-label');
+  const resultsCanvas = document.querySelector('#results-canvas');
+  const resultsHeroLabel = document.querySelector('#results-hero-label');
+  let resultsRenderer = null;
+  let resultsAvatar = null;
+  let resultsYaw = 0;
+  if (resultsCanvas) {
+    try {
+      resultsRenderer = new THREE.WebGLRenderer({ canvas: resultsCanvas, antialias: true, alpha: true });
+      resultsRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      resultsRenderer.outputColorSpace = THREE.SRGBColorSpace;
+      resultsRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+      resultsRenderer.toneMappingExposure = 1.12;
+    } catch (error) {
+      console.error('Results hero renderer unavailable.', error);
+    }
+  }
+  const resultsScene = new THREE.Scene();
+  resultsScene.environment = environmentTexture;
+  resultsScene.environmentIntensity = 0.9;
+  resultsScene.add(new THREE.HemisphereLight(0xf4f0e5, 0x635b4d, 1.1));
+  const resultsKeyLight = new THREE.DirectionalLight(0xffedcf, 2.2);
+  resultsKeyLight.position.set(3, 5, 4);
+  resultsScene.add(resultsKeyLight);
+  const resultsRimLight = new THREE.DirectionalLight(0xbcd8ff, 1.1);
+  resultsRimLight.position.set(-4, 3, -3);
+  resultsScene.add(resultsRimLight);
+  const resultsGrass = new THREE.Mesh(
+    new THREE.PlaneGeometry(30, 18),
+    new THREE.MeshStandardMaterial({ map: makeGrassTexture(), roughness: 1 })
+  );
+  resultsGrass.rotation.x = -Math.PI / 2;
+  resultsGrass.position.y = -0.16;
+  resultsScene.add(resultsGrass);
+  const resultsAsphalt = new THREE.Mesh(
+    new THREE.PlaneGeometry(30, 5.2),
+    new THREE.MeshStandardMaterial({ color: 0x3a3f44, roughness: .95 })
+  );
+  resultsAsphalt.rotation.x = -Math.PI / 2;
+  resultsAsphalt.position.y = -0.065;
+  resultsScene.add(resultsAsphalt);
+  [-2.45, 2.45].forEach((z) => {
+    const line = new THREE.Mesh(
+      new THREE.PlaneGeometry(30, .18),
+      new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: .8 })
+    );
+    line.rotation.x = -Math.PI / 2;
+    line.position.set(0, -0.06, z);
+    resultsScene.add(line);
+  });
+  const resultsKerb = new THREE.Mesh(
+    new THREE.BoxGeometry(30, .12, .5),
+    new THREE.MeshStandardMaterial({ color: 0xc9362c, roughness: .8 })
+  );
+  resultsKerb.position.set(0, -0.02, -2.85);
+  resultsScene.add(resultsKerb);
+  for (let i = 0; i < 7; i++) {
+    const rail = new THREE.Mesh(
+      new THREE.BoxGeometry(3.6, .28, .08),
+      makeMaterial(0x9aa0a3, { metalness: .6, roughness: .45 })
+    );
+    rail.position.set(-12.6 + i * 4.2, .72, -4.6);
+    resultsScene.add(rail);
+    const post = new THREE.Mesh(
+      new THREE.BoxGeometry(.16, .85, .16),
+      makeMaterial(0x6b7073, { metalness: .5, roughness: .5 })
+    );
+    post.position.set(-12.6 + i * 4.2, .42, -4.6);
+    resultsScene.add(post);
+  }
+  resultsAvatar = createAvatar(resultsScene, 'adventureTourer');
+  resultsAvatar.group.position.set(0, 0, 0);
+  resultsAvatar.body.visible = false;
+  resultsAvatar.head.visible = false;
+  resultsAvatar.bike.getObjectByName('firstPersonHands').visible = false;
+  const resultsCamera = new THREE.PerspectiveCamera(38, 2.4, .1, 60);
+  resultsCamera.position.set(2.9, 1.3, 3.9);
+  resultsCamera.lookAt(0, .8, 0);
+  function showRandomResultsBike() {
+    const style = MOTORCYCLE_STYLES[Math.floor(Math.random() * MOTORCYCLE_STYLES.length)];
+    replaceMotorcycle(resultsAvatar, style.id);
+    resultsAvatar.body.visible = false;
+    resultsAvatar.head.visible = false;
+    resultsAvatar.bike.getObjectByName('firstPersonHands').visible = false;
+    if (resultsHeroLabel) {
+      resultsHeroLabel.innerHTML = `${style.name} · <strong>${style.model}</strong>`;
+    }
+  }
+  function renderResultsHero(delta) {
+    if (!resultsRenderer || raceResultsScreen.hidden) return;
+    resultsYaw += delta * .35;
+    resultsAvatar.group.rotation.y = resultsYaw;
+    const width = resultsCanvas.clientWidth || 520;
+    const height = resultsCanvas.clientHeight || 190;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (resultsCanvas.width !== Math.round(width * dpr) || resultsCanvas.height !== Math.round(height * dpr)) {
+      resultsRenderer.setPixelRatio(dpr);
+      resultsRenderer.setSize(width, height, false);
+    }
+    resultsCamera.aspect = width / height;
+    resultsCamera.updateProjectionMatrix();
+    resultsRenderer.render(resultsScene, resultsCamera);
+  }
   function showRandomRaceoverBike() {
     const style = MOTORCYCLE_STYLES[Math.floor(Math.random() * MOTORCYCLE_STYLES.length)];
     replaceMotorcycle(raceoverAvatar, style.id);
@@ -1660,6 +1762,9 @@ export function createPortfolioGame() {
   let nextBoardNumber = 0;
   let started = false;
   let paused = true;
+  let pauseOverlayOpen = false;
+  let physicsReady = false;
+  let falseStartShown = false;
   // Race state machine: 'grid' (countdown) -> 'racing' -> 'finished'.
   let racePhase = 'grid';
   let raceClock = 0;
@@ -1694,6 +1799,12 @@ export function createPortfolioGame() {
   const raceTimerValue = document.querySelector('#race-timer');
   const raceBestValue = document.querySelector('#race-best');
   const countdownValue = document.querySelector('#countdown');
+  const launchPrompt = document.querySelector('#launch-prompt');
+  const pauseScreen = document.querySelector('#pause-screen');
+  const pauseCopy = document.querySelector('#pause-copy');
+  const resumeButton = document.querySelector('#resume-button');
+  const pauseRestartButton = document.querySelector('#pause-restart-button');
+  const startButton = document.querySelector('#start-button');
   const raceResultsScreen = document.querySelector('#race-results-screen');
   const raceResultsSummary = document.querySelector('#race-results-summary');
   const raceResultsList = document.querySelector('#race-results-list');
@@ -2007,7 +2118,7 @@ export function createPortfolioGame() {
     });
   }
 
-  [welcome, helpScreen, gameOverScreen, bikeViewerScreen].forEach(keepDialogFocus);
+  [welcome, helpScreen, gameOverScreen, bikeViewerScreen, raceResultsScreen, pauseScreen].forEach(keepDialogFocus);
 
   function showToast(message) {
     toast.textContent = message;
@@ -2781,16 +2892,36 @@ export function createPortfolioGame() {
     if (remaining > 0) {
       startLights.setState('red');
       countdownValue.hidden = false;
-      countdownValue.classList.remove('is-go');
+      countdownValue.classList.remove('is-go', 'is-false-start');
       countdownValue.textContent = String(Math.ceil(remaining));
+      // False-start guard: throttle held before green holds the bike on
+      // the grid and warns once, instead of launching early.
+      const throttleHeld = keys.has('w') || keys.has('arrowup') || touchMoveZ < -.35;
+      if (throttleHeld) {
+        countdownValue.classList.add('is-false-start');
+        countdownValue.textContent = 'Wait for green!';
+        if (!falseStartShown) {
+          falseStartShown = true;
+          showToast('False start — release the throttle until the lights go green.');
+        }
+      } else {
+        falseStartShown = false;
+      }
     } else if (racePhase === 'grid') {
       racePhase = 'racing';
       raceClock = 0;
       startLights.setState('green');
       countdownValue.hidden = false;
+      countdownValue.classList.remove('is-false-start');
       countdownValue.classList.add('is-go');
       countdownValue.textContent = 'GO!';
       showToast('Lights out — race on! Reach the finish gantry in record time.');
+      if (launchPrompt) {
+        launchPrompt.textContent = window.matchMedia('(pointer: coarse)').matches
+          ? 'Drag up to launch'
+          : 'Hold W to launch';
+        launchPrompt.hidden = false;
+      }
     } else {
       countdownValue.hidden = true;
     }
@@ -2875,6 +3006,13 @@ export function createPortfolioGame() {
     if (playerFinished) return;
     playerFinished = true;
     playerFinishTime = raceClock;
+    countdownValue.hidden = false;
+    countdownValue.classList.remove('is-false-start');
+    countdownValue.classList.add('is-go');
+    countdownValue.textContent = 'FINISH!';
+    setTimeout(() => {
+      if (playerFinished) countdownValue.hidden = true;
+    }, 1800);
     const isRecord = !bestRaceTime || playerFinishTime < bestRaceTime;
     if (isRecord) {
       bestRaceTime = playerFinishTime;
@@ -2892,6 +3030,7 @@ export function createPortfolioGame() {
   function showRaceResults() {
     if (raceResultsShown) return;
     raceResultsShown = true;
+    showRandomResultsBike();
     const standings = getRaceStandings();
     const playerIndex = standings.findIndex((entry) => entry.isPlayer);
     raceResultsSummary.textContent = playerIndex === 0
@@ -2911,6 +3050,10 @@ export function createPortfolioGame() {
   function restartRace() {
     gameOverScreen.hidden = true;
     raceResultsScreen.hidden = true;
+    pauseScreen.hidden = true;
+    pauseOverlayOpen = false;
+    if (launchPrompt) launchPrompt.hidden = true;
+    falseStartShown = false;
     raceResultsShown = false;
     racePhase = 'grid';
     raceClock = 0;
@@ -3008,7 +3151,8 @@ export function createPortfolioGame() {
     gameCanvas.focus();
   }
 
-  document.querySelector('#start-button').addEventListener('click', () => {
+  startButton.addEventListener('click', () => {
+    if (!physicsReady) return;
     closeScreen(welcome);
     startEngineSound();
     // Full grid reset (also used by restart buttons) so a second click
@@ -3018,6 +3162,8 @@ export function createPortfolioGame() {
 
   restartButton.addEventListener('click', restartRace);
   resultsRestartButton.addEventListener('click', restartRace);
+  pauseRestartButton.addEventListener('click', restartRace);
+  resumeButton.addEventListener('click', () => setPaused(false));
   skipReplayButton.addEventListener('click', finishCrashReplay);
   engineSoundToggle.addEventListener('click', toggleEngineSound);
   document.querySelectorAll('[data-bike-style]').forEach((button) => {
@@ -3032,6 +3178,27 @@ export function createPortfolioGame() {
   });
   shareInstagramButton.addEventListener('click', sharePersonalBestOnInstagram);
   shareFacebookButton.addEventListener('click', sharePersonalBestOnFacebook);
+
+  function setPaused(value, reason = 'manual') {
+    if (!started || crashing || replaying || gameOver || bikeViewerOpen || !helpScreen.hidden) return;
+    if (value && pauseOverlayOpen) return;
+    pauseOverlayOpen = value;
+    paused = value || !started;
+    if (value) {
+      keys.clear();
+      clearTouchInput();
+      if (pauseCopy) {
+        pauseCopy.textContent = reason === 'hidden'
+          ? 'The tab lost focus, so the race auto-paused. Jump back in when you\'re ready.'
+          : 'The race clock is stopped. Jump back in when you\'re ready.';
+      }
+      pauseScreen.hidden = false;
+      resumeButton.focus();
+    } else {
+      pauseScreen.hidden = true;
+      gameCanvas.focus();
+    }
+  }
 
   helpButton.addEventListener('click', () => {
     if (crashing || replaying || gameOver) return;
@@ -3119,6 +3286,10 @@ export function createPortfolioGame() {
     if (key === 'c' && !event.repeat && started && !bikeViewerOpen && helpScreen.hidden && !replaying && !gameOver) {
       setCameraMode(cameraModeIndex + 1);
     }
+    if ((key === 'p' || key === 'escape') && !event.repeat && started && !bikeViewerOpen && helpScreen.hidden && !replaying && !gameOver && !crashing) {
+      setPaused(!pauseOverlayOpen);
+      return;
+    }
     if (key === 'escape') {
       if (replaying) {
         finishCrashReplay();
@@ -3145,6 +3316,9 @@ export function createPortfolioGame() {
     gyroSteeringTarget = 0;
     gyroSteering = 0;
     gyroNeutralAngle = null;
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) setPaused(true, 'hidden');
   });
   gameCanvas.addEventListener('pointerdown', (event) => {
     if (
@@ -3350,7 +3524,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=93');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=97');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -3369,6 +3543,11 @@ export function createPortfolioGame() {
         return;
       }
       motorcyclePhysics = dynamics;
+      physicsReady = true;
+      if (startButton) {
+        startButton.disabled = false;
+        startButton.innerHTML = 'Start riding <span aria-hidden="true">↗</span>';
+      }
       physicsDebugView = new PhysicsDebugView(scene, motorcyclePhysics, physicsDebugRequested);
       // Settle suspension height only — do not move the bike to the
       // physics body's world position (arcade movement owns X/Z/yaw).
@@ -3381,6 +3560,13 @@ export function createPortfolioGame() {
     } catch (error) {
       if (buildId === physicsBuildId) {
         console.error('Rapier motorcycle physics could not initialize; the existing ride remains available.', error);
+        // Never trap the player behind a loading gate: if the physics
+        // CDN fails, let them ride without it.
+        physicsReady = true;
+        if (startButton) {
+          startButton.disabled = false;
+          startButton.innerHTML = 'Start riding <span aria-hidden="true">↗</span>';
+        }
       }
     }
   }
@@ -3408,6 +3594,9 @@ export function createPortfolioGame() {
     if (started && !bikeViewerOpen) updateRaceHud();
     if (playerFinished && !raceResultsShown && npcRacers.every((racer) => racer.finished)) {
       showRaceResults();
+    }
+    if (launchPrompt && !launchPrompt.hidden && Math.abs(vehicleSpeedKmh) > 25) {
+      launchPrompt.hidden = true;
     }
     if (gameActive) {
       moveX = touchMoveX;
@@ -3524,9 +3713,18 @@ export function createPortfolioGame() {
     updateAdvertisementBoards();
     drawTrackMap();
     renderRaceoverHero(delta);
+    renderResultsHero(delta);
     // Mirror the live circuit map into the race-over card thumbnail.
     if (!gameOverScreen.hidden) {
       const thumb = document.querySelector('#raceover-map-canvas');
+      const thumbContext = thumb?.getContext('2d');
+      if (thumb && thumbContext) {
+        thumbContext.clearRect(0, 0, thumb.width, thumb.height);
+        thumbContext.drawImage(trackMapCanvas, 0, 0, thumb.width, thumb.height);
+      }
+    }
+    if (!raceResultsScreen.hidden) {
+      const thumb = document.querySelector('#results-map-canvas');
       const thumbContext = thumb?.getContext('2d');
       if (thumb && thumbContext) {
         thumbContext.clearRect(0, 0, thumb.width, thumb.height);
@@ -3626,6 +3824,10 @@ export function createPortfolioGame() {
     }
   }
 
+  if (startButton) {
+    startButton.disabled = true;
+    startButton.innerHTML = 'Loading physics…';
+  }
   void initializeMotorcyclePhysics();
   animate();
 }
