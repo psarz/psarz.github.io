@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=137';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=137';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=138';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=138';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -1994,11 +1994,13 @@ export function createPortfolioGame() {
   // the finish-line drone shot gets its moment first.
   const RESULTS_DELAY_SECONDS = 5;
   let resultsReadyAt = null;
-  // Slow-motion finish: timescale eases to FINISH_SLOWMO_SCALE
-  // as the bike crosses, holds while it stops, then the results
-  // card appears. Real-time delta is scaled for world updates;
-  // raceClock keeps real time so the delay stays honest.
-  const FINISH_SLOWMO_SCALE = .25;
+  // Slow-motion finish (5s): timescale eases in over the final
+  // 60m, holds at FINISH_SLOWMO_SCALE while the bike crosses
+  // the line and brakes to a stop, then the results card
+  // appears at RESULTS_DELAY_SECONDS. Real-time delta is scaled
+  // for world updates; raceClock keeps real time.
+  const FINISH_SLOWMO_SCALE = .2;
+  const FINISH_SLOWMO_START_M = 60;
   let finishSlowmo = false;
   let finishSlowmoBlend = 0;
   let engineSound = null;
@@ -3867,9 +3869,9 @@ export function createPortfolioGame() {
     const speedLimit = getSpeedLimitKmh();
     if (playerFinished && !crashing) {
       // Cool-down stop: after crossing the line the bike brakes
-      // to a halt over ~2s (throttle ignored), so the finish
-      // reads as a proper run-off instead of endless lapping.
-      const stopDeceleration = 260 * delta;
+      // to a halt inside the 5s slow-mo window (throttle ignored),
+      // so the finish reads as a proper run-off in slow motion.
+      const stopDeceleration = 340 * delta;
       vehicleSpeedKmh = Math.abs(vehicleSpeedKmh) <= stopDeceleration
         ? 0
         : vehicleSpeedKmh - Math.sign(vehicleSpeedKmh) * stopDeceleration;
@@ -4000,7 +4002,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=137');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=138');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -4056,11 +4058,15 @@ export function createPortfolioGame() {
   function animate() {
     requestAnimationFrame(animate);
     const rawDelta = Math.min(clock.getDelta(), .05);
-    // Slow-motion finish: ease the world timescale down as the
-    // bike crosses the line. raceClock advances in real time so
-    // the results delay stays 5s; everything else uses delta.
+    // Slow-motion finish: engage in the final 60m so the ease-in
+    // is visible before the line, hold at 0.2x through the
+    // crossing and stop. raceClock advances in real time so the
+    // results delay stays 5s; everything else uses delta.
+    const metresToFinishNow = RACE_LENGTH_M - playerS;
+    const slowmoWanted = finishSlowmo
+      || (racePhase === 'racing' && !playerFinished && metresToFinishNow < FINISH_SLOWMO_START_M && metresToFinishNow > 0);
     finishSlowmoBlend = THREE.MathUtils.damp(
-      finishSlowmoBlend, finishSlowmo ? 1 : 0, 3.5, rawDelta
+      finishSlowmoBlend, slowmoWanted ? 1 : 0, 2.2, rawDelta
     );
     const timeScale = 1 - finishSlowmoBlend * (1 - FINISH_SLOWMO_SCALE);
     const delta = rawDelta * timeScale;
@@ -4306,8 +4312,15 @@ export function createPortfolioGame() {
         // FPV drone chase: high rear-quarter with the track
         // sweeping past underneath (reference video). Close
         // enough that the bike reads large, still centred.
-        offsetX = 2.2; offsetY = 3.6; offsetZ = 4.8;
-        lookAhead = 5; lookHeight = .6; lerpRate = 4.5; centreBias = .7;
+        // During the slow-mo finish, pull back and raise so the
+        // gantry/line stays in frame behind the bike.
+        if (finishSlowmoBlend > .05) {
+          offsetX = 3; offsetY = 5.2; offsetZ = 7.5;
+          lookAhead = 2; lookHeight = .8; lerpRate = 3.5; centreBias = .55;
+        } else {
+          offsetX = 2.2; offsetY = 3.6; offsetZ = 4.8;
+          lookAhead = 5; lookHeight = .6; lerpRate = 4.5; centreBias = .7;
+        }
       } else if (mode === 'topdown') {
         // Near-vertical drone: almost overhead, looking down at
         // the bike with the circuit unrolling beneath it. Low
