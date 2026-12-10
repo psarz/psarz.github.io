@@ -732,6 +732,24 @@
     }
 
     .raceover-hero-label strong { color: var(--orange); }
+
+    /* Compact Race Over card: narrower and shorter than the shared
+       .card so the crash summary reads at a glance without covering
+       the whole screen. */
+    .card--raceover {
+      width: min(460px, 100%);
+      padding: 20px 22px 18px;
+    }
+    .card--raceover .raceover-hero { height: 150px; margin-bottom: 12px; }
+    .card--raceover .raceover-hero-map { width: 76px; }
+    .card--raceover .card-kicker { margin-bottom: 8px; }
+    .card--raceover h2 { font-size: clamp(26px, 5vw, 34px); }
+    .card--raceover .card-copy { margin-top: 8px; font-size: 12px; line-height: 1.5; }
+    .card--raceover .facts { margin-top: 12px; gap: 6px; }
+    .card--raceover .fact { padding: 6px 9px; font-size: 10px; }
+    .card--raceover .share-actions { margin-top: 12px; }
+    .card--raceover .card-footer { margin-top: 14px; }
+
     .share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
     .share-actions .action { min-height: 38px; }
     .share-status { margin: 8px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
@@ -1003,6 +1021,7 @@
       .standings-timer strong { font-size: 11px; }
       .standings-best { font-size: 8px; }
       .raceover-hero { height: 170px; }
+      .card--raceover .raceover-hero { height: 130px; }
       .raceover-hero-map { width: 76px; }
       .mobile-controls { display: flex; align-items: center; }
       .desktop-ride-hint { display: none; }
@@ -1162,7 +1181,7 @@
   </section>
 
   <section class="screen" id="game-over-screen" aria-labelledby="game-over-title" hidden>
-    <div class="card" role="dialog" aria-modal="true" aria-labelledby="game-over-title">
+    <div class="card card--raceover" role="dialog" aria-modal="true" aria-labelledby="game-over-title">
       <div class="raceover-hero" aria-hidden="true">
         <canvas id="raceover-canvas"></canvas>
         <div class="raceover-hero-label">Adventure Tourer · <strong>ADV</strong></div>
@@ -1222,6 +1241,6 @@
   </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./scripts/game.js?v=160"></script>
+  <script type="module" src="./scripts/game.js?v=161"></script>
 </body>
 </html>
