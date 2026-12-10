@@ -607,6 +607,8 @@
     }
 
     .card h2 { font-size: clamp(30px, 5vw, 40px); }
+    .card--intro { width: min(380px, 100%); text-align: center; }
+    .card--intro .card-footer { justify-content: center; margin-top: 18px; }
     .card-copy { margin: 13px 0 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
     .card-copy p { margin: 0 0 12px; }
     .card-copy p:last-child { margin-bottom: 0; }
@@ -1041,20 +1043,10 @@
   <div class="touch-stick" id="touch-stick" aria-hidden="true"><span></span></div>
 
   <section class="screen" id="welcome-screen" aria-labelledby="welcome-title">
-    <div class="card" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
-      <p class="card-kicker">BPS International Circuit · 2.61 km</p>
-      <h1 id="welcome-title">Race Day</h1>
-      <div class="card-copy">
-        <p>Five rivals. One lap. Pick your bike in the Garage and chase the chequered flag.</p>
-      </div>
-      <div class="facts">
-        <span class="fact"><strong>6</strong> riders on the grid</span>
-        <span class="fact"><strong>435</strong> km/h top speed</span>
-        <span class="fact"><strong>5</strong> camera angles</span>
-      </div>
+    <div class="card card--intro" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <h1 id="welcome-title">Ready for race?</h1>
       <div class="card-footer">
         <button class="action" id="open-garage-button" type="button" autofocus>Garage · 360° <span aria-hidden="true">↗</span></button>
-        <span class="card-step">WASD / touch · C camera · P pause</span>
       </div>
     </div>
   </section>
@@ -1186,6 +1178,6 @@
   </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./scripts/game.js?v=103"></script>
+  <script type="module" src="./scripts/game.js?v=104"></script>
 </body>
 </html>
