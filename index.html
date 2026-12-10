@@ -533,12 +533,14 @@
     }
 
     .home-leaderboard-list li:first-child { border-top: 0; }
+    .home-leaderboard-list li.is-me .bike { color: var(--paper); font-weight: 700; }
     .home-leaderboard-list .pos { width: 18px; color: var(--orange); font-weight: 800; }
     .home-leaderboard-list .bike { flex: 1; color: var(--muted); font-size: 11px; letter-spacing: .04em; }
     .home-leaderboard-list .time { font-weight: 700; }
     .home-leaderboard-list .finish-pos { color: var(--muted); font-size: 11px; }
 
     .home-leaderboard-empty { margin: 8px 0 2px; color: var(--muted); font-size: 12px; }
+    .home-leaderboard-scope { margin: 2px 0 0; color: var(--muted); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
 
     /* Rider-name field on the intro card. */
     .intro-name-field { display: block; margin-top: 16px; }
@@ -840,6 +842,9 @@
       text-transform: none;
     }
     .profile-field input:focus-visible { outline: 2px solid #fff3be; outline-offset: 2px; }
+    .cloud-account { margin-top: 16px; padding: 12px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 8px; background: rgba(255, 255, 255, .03); }
+    .cloud-account-title { margin: 0 0 10px; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+    .cloud-account .share-status { margin-top: 8px; }
     .profile-stats { margin-top: 14px; }
     .profile-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
     .profile-actions .action { min-height: 40px; }
@@ -1238,6 +1243,7 @@
         <span>🏆 Leaderboard</span>
         <span id="home-leaderboard-rider">You</span>
       </div>
+      <p class="home-leaderboard-scope" id="home-leaderboard-scope">Your fastest laps</p>
       <ol class="home-leaderboard-list" id="home-leaderboard-list"></ol>
       <p class="home-leaderboard-empty" id="home-leaderboard-empty">Finish a lap to set the first time.</p>
     </div>
@@ -1279,6 +1285,25 @@
             <span>Plate №</span>
             <input id="profile-number" type="text" maxlength="4" placeholder="46" autocomplete="off" inputmode="text">
           </label>
+        </div>
+        <div class="cloud-account" aria-label="Cloud account">
+          <p class="cloud-account-title">Cloud account</p>
+          <div class="profile-fields">
+            <label class="profile-field">
+              <span>Username</span>
+              <input id="cloud-username" type="text" maxlength="24" placeholder="rider_46" autocomplete="username">
+            </label>
+            <label class="profile-field">
+              <span>Password</span>
+              <input id="cloud-password" type="password" maxlength="128" placeholder="••••••••" autocomplete="current-password">
+            </label>
+          </div>
+          <div class="profile-actions">
+            <button class="action secondary" id="cloud-login" type="button">Sign in</button>
+            <button class="action secondary" id="cloud-register" type="button">Create account</button>
+            <button class="action secondary" id="cloud-logout" type="button" hidden>Sign out</button>
+          </div>
+          <p class="share-status" id="cloud-status" role="status" aria-live="polite"></p>
         </div>
         <div class="facts profile-stats" id="profile-stats"></div>
         <div class="profile-actions">
@@ -1388,6 +1413,14 @@
   </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./scripts/game.js?v=180"></script>
+  <script>
+    // Phase 2 cloud server (self-hosted on the owner's Mac via a
+    // Cloudflare quick tunnel). If the tunnel restarts it gets a new
+    // URL — update this value (see ~/Library/Logs/raceday-tunnel.log).
+    // When the game is served by the server itself this is redundant
+    // but harmless (same-origin resolution would find it anyway).
+    window.RACE_DAY_API_BASE = 'https://ceo-margin-defense-thanksgiving.trycloudflare.com';
+  </script>
+  <script type="module" src="./scripts/game.js?v=186"></script>
 </body>
 </html>

@@ -1,10 +1,15 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=180';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=180';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=186';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=186';
 import {
   loadProfile, saveProfile, updateProfile, resetProfile, replaceProfile
-} from '../src/profile/ProfileStore.js?v=180';
+} from '../src/profile/ProfileStore.js?v=186';
+import {
+  isSignedIn, getCloudUser, register as cloudRegister, login as cloudLogin,
+  logout as cloudLogout, fetchMyProfile, pushProfile, submitLap,
+  fetchLeaderboard, checkHealth
+} from '../src/cloud/CloudClient.js?v=186';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -3557,6 +3562,41 @@ export function createPortfolioGame() {
       profile.lifetime.totalDistanceKm += addKm;
       profile.lifetime.totalPlaySeconds += addSeconds;
     });
+    syncProfileToCloud();
+  }
+
+  // --- Phase 2 cloud sync (best-effort; local profile always works) -----
+  let cloudSyncTimer = null;
+  function syncProfileToCloud() {
+    if (!isSignedIn()) return;
+    if (cloudSyncTimer) return;
+    cloudSyncTimer = setTimeout(() => {
+      cloudSyncTimer = null;
+      pushProfile(riderProfile).catch(() => {});
+    }, 1500);
+  }
+
+  async function pullProfileFromCloud() {
+    if (!isSignedIn()) return false;
+    try {
+      const me = await fetchMyProfile();
+      if (me.profile) {
+        // replaceProfile swaps ProfileStore's in-memory object; copy the
+        // sanitized result back into riderProfile so every closure
+        // reference (which captured the original object) sees the cloud
+        // data — and so updateProfile keeps mutating this same object.
+        const adopted = replaceProfile(me.profile);
+        Object.assign(riderProfile, adopted);
+        saveProfile(riderProfile);
+        refreshProfileUI();
+        syncIntroNameField();
+        redrawAllPlates();
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
   }
 
   function updateRaceProgress(delta, speed, offRoad, active) {
@@ -3870,6 +3910,14 @@ export function createPortfolioGame() {
       });
       profile.laps = profile.laps.slice(0, 50);
     });
+    if (isSignedIn()) {
+      submitLap({
+        bike: selectedMotorcycleStyle.id,
+        timeMs: Math.round(playerFinishTime * 1000),
+        position: playerIndex + 1
+      }).then(() => refreshGlobalLeaderboard()).catch(() => {});
+    }
+    syncProfileToCloud();
     raceResultsList.innerHTML = standings.map((entry, index) => {
       const time = entry.finished ? formatRaceTime(entry.finishTime) : 'DNF';
       return `<li class="${entry.isPlayer ? 'is-player' : ''}"><span class="pos">${index + 1}</span><span class="name">${entry.name}</span><span class="time">${time}</span></li>`;
@@ -4136,6 +4184,7 @@ export function createPortfolioGame() {
     });
     syncIntroNameField();
     refreshHomeLeaderboard();
+    syncProfileToCloud();
     setProfileStatus(name ? `Rider name set to “${name}”.` : 'Rider name cleared — you’ll race as “You”.');
   });
 
@@ -4173,9 +4222,13 @@ export function createPortfolioGame() {
     event.stopPropagation();
   });
 
-  // Top 5 laps by time from the profile history, with bike + finish
-  // position. Empty state invites the first lap.
+  // Home leaderboard: the global board (all riders on the server) when
+  // reachable, otherwise your own top 5 laps from the local profile.
+  // Empty state invites the first lap.
+  const homeLeaderboardScope = document.querySelector('#home-leaderboard-scope');
+
   function refreshHomeLeaderboard() {
+    if (homeLeaderboardScope) homeLeaderboardScope.textContent = 'Your fastest laps';
     if (homeLeaderboardRider) {
       homeLeaderboardRider.textContent = riderProfile.rider.name || 'You';
     }
@@ -4193,8 +4246,98 @@ export function createPortfolioGame() {
     }
   }
 
+  async function refreshGlobalLeaderboard() {
+    if (!homeLeaderboardList) return;
+    try {
+      const entries = await fetchLeaderboard();
+      if (!entries.length) return;
+      const myName = (getCloudUser() || riderProfile.rider.name || '').toLowerCase();
+      homeLeaderboardList.innerHTML = entries.slice(0, 5).map((entry, index) => {
+        const style = MOTORCYCLE_STYLES.find((candidate) => candidate.id === entry.bike);
+        const bikeLabel = style ? `${style.name} · ${style.model}` : entry.bike;
+        const isMe = myName && entry.username.toLowerCase() === myName;
+        return `<li class="${isMe ? 'is-me' : ''}"><span class="pos">${index + 1}</span><span class="bike">${escapeHtml(entry.username)} · ${bikeLabel}</span><span class="finish-pos">P${entry.position}</span><span class="time">${formatRaceTime(entry.timeMs / 1000)}</span></li>`;
+      }).join('');
+      if (homeLeaderboardEmpty) homeLeaderboardEmpty.hidden = true;
+      if (homeLeaderboardScope) homeLeaderboardScope.textContent = 'All riders';
+      if (homeLeaderboardRider) {
+        homeLeaderboardRider.textContent = getCloudUser() || riderProfile.rider.name || 'You';
+      }
+    } catch {
+      // Server unreachable — keep the local board.
+    }
+  }
+
+  function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+
   syncIntroNameField();
   refreshHomeLeaderboard();
+  refreshGlobalLeaderboard();
+
+  // --- Phase 2 account UI (help screen profile section) ------------------
+  const cloudUserInput = document.querySelector('#cloud-username');
+  const cloudPasswordInput = document.querySelector('#cloud-password');
+  const cloudLoginButton = document.querySelector('#cloud-login');
+  const cloudRegisterButton = document.querySelector('#cloud-register');
+  const cloudLogoutButton = document.querySelector('#cloud-logout');
+  const cloudStatusEl = document.querySelector('#cloud-status');
+
+  function setCloudStatus(message) {
+    if (cloudStatusEl) cloudStatusEl.textContent = message;
+  }
+
+  function refreshCloudUI() {
+    const signedIn = isSignedIn();
+    const user = getCloudUser();
+    if (cloudLoginButton) cloudLoginButton.hidden = signedIn;
+    if (cloudRegisterButton) cloudRegisterButton.hidden = signedIn;
+    if (cloudLogoutButton) cloudLogoutButton.hidden = !signedIn;
+    if (cloudUserInput) cloudUserInput.hidden = signedIn;
+    if (cloudPasswordInput) cloudPasswordInput.hidden = signedIn;
+    setCloudStatus(signedIn
+      ? `Signed in as ${user}. Your profile and laps sync to the server.`
+      : 'Not signed in — progress stays on this device only.');
+  }
+
+  async function handleCloudAuth(mode) {
+    const username = (cloudUserInput?.value || '').trim();
+    const password = cloudPasswordInput?.value || '';
+    if (!username || !password) {
+      setCloudStatus('Enter a username and password first.');
+      return;
+    }
+    setCloudStatus(mode === 'register' ? 'Creating account…' : 'Signing in…');
+    try {
+      const name = mode === 'register'
+        ? await cloudRegister(username, password)
+        : await cloudLogin(username, password);
+      if (cloudPasswordInput) cloudPasswordInput.value = '';
+      // Adopt the cloud profile if the account already has one;
+      // otherwise push the local profile up as the starting point.
+      const pulled = await pullProfileFromCloud();
+      if (!pulled) syncProfileToCloud();
+      refreshCloudUI();
+      refreshGlobalLeaderboard();
+      setCloudStatus(`Welcome, ${name}! Profile synced.`);
+    } catch (error) {
+      setCloudStatus(error.message || 'Could not reach the server.');
+    }
+  }
+
+  cloudLoginButton?.addEventListener('click', () => handleCloudAuth('login'));
+  cloudRegisterButton?.addEventListener('click', () => handleCloudAuth('register'));
+  cloudLogoutButton?.addEventListener('click', async () => {
+    await cloudLogout();
+    refreshCloudUI();
+    refreshHomeLeaderboard();
+    setCloudStatus('Signed out. Progress stays on this device.');
+  });
+  refreshCloudUI();
+  if (isSignedIn()) pullProfileFromCloud();
 
   profileNumberInput?.addEventListener('change', () => {
     const number = profileNumberInput.value.trim().slice(0, 4);
@@ -4819,7 +4962,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=180');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=186');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
