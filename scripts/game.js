@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=126';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=126';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=127';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=127';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -1340,14 +1340,34 @@ function createWorld(scene) {
   );
   const ridgePalette = [0xb0a99a, 0xc0b8a8, 0x9a9587].map((color) => new THREE.Color(color));
   const instance = new THREE.Object3D();
+  // The circuit folds back on itself, so a ridge placed 110-150m
+  // from one straight can land right on another part of the track.
+  // Check each ridge against the nearest centreline point and
+  // shrink/hide any that intrude on the circuit (asphalt half-width
+  // 11m + barrier margin; ridge footprint radius ~scale.x).
+  const ridgeClearanceM = 26;
   for (let row = 0; row < ridgeRows; row++) {
     const s = row * ridgePeriod;
     for (let column = 0; column < ridgeColumns; column++) {
       const index = row * ridgeColumns + column;
       const position = trackOffsetPosition(s, ridgeOffsets[column]);
-      instance.position.set(position.x, 7 + (column % 3) * 2, position.z);
+      const scaleX = 24 + (column % 3) * 6;
+      const scaleY = 13 + (column % 4) * 3;
+      const nearestS = nearestTrackS(position.x, position.z);
+      const nearestPoint = trackPointAt(nearestS);
+      const nearestDistance = Math.hypot(nearestPoint.x - position.x, nearestPoint.z - position.z);
+      const intrusion = nearestDistance - ridgeClearanceM;
+      if (intrusion <= 0) {
+        // On (or under) the track: hide the instance entirely.
+        instance.position.set(position.x, -60, position.z);
+        instance.scale.set(0.001, 0.001, 0.001);
+      } else {
+        // Shrink so the footprint edge stays clear of the circuit.
+        const fit = Math.min(1, intrusion / scaleX);
+        instance.position.set(position.x, 7 + (column % 3) * 2, position.z);
+        instance.scale.set(scaleX * fit, scaleY * fit, 12 * fit);
+      }
       instance.rotation.set(0, trackHeadingAt(s), 0);
-      instance.scale.set(24 + (column % 3) * 6, 13 + (column % 4) * 3, 12);
       instance.updateMatrix();
       ridges.setMatrixAt(index, instance.matrix);
       ridges.setColorAt(index, ridgePalette[(row + column) % ridgePalette.length]);
@@ -3791,7 +3811,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=126');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=127');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
