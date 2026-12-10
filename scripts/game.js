@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=120';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=120';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=121';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=121';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -1946,11 +1946,11 @@ export function createPortfolioGame() {
     };
   }
 
-  function traceTrackMapPath(points) {
-    trackMapContext.beginPath();
+  function traceTrackMapPath(points, context = trackMapContext) {
+    context.beginPath();
     points.forEach((point, index) => {
-      if (index === 0) trackMapContext.moveTo(point.x, point.y);
-      else trackMapContext.lineTo(point.x, point.y);
+      if (index === 0) context.moveTo(point.x, point.y);
+      else context.lineTo(point.x, point.y);
     });
   }
 
@@ -2036,7 +2036,7 @@ export function createPortfolioGame() {
     });
 
     // Track ribbon: thick dark stroke on white.
-    traceTrackMapPath(points);
+    traceTrackMapPath(points, context);
     context.lineWidth = 9;
     context.strokeStyle = '#2b2f33';
     context.stroke();
@@ -3568,10 +3568,12 @@ export function createPortfolioGame() {
       shot = 1; // chase as the default cruise shot
     }
     // Rotate through the contextual shots so long straights/cruises
-    // still get variety instead of one locked angle.
+    // still get variety instead of one locked angle. Front chase is
+    // grid/launch-only, so rotation stays within chase/side/wheel.
     if (shot === cameraModeIndex && cameraDwell > 14) {
-      cameraShotIndex = (cameraShotIndex + 1) % CAMERA_MODES.length;
-      return cameraShotIndex;
+      const rotation = [1, 2, 4];
+      cameraShotIndex = (cameraShotIndex + 1) % rotation.length;
+      return rotation[cameraShotIndex];
     }
     return shot;
   }
@@ -3719,7 +3721,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=120');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=121');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -3999,9 +4001,10 @@ export function createPortfolioGame() {
         offsetX = 9.5; offsetY = 1.5; offsetZ = 1.2;
         lookAhead = 3.5; lookHeight = .9; lerpRate = 2.6;
       } else if (mode === 'front') {
-        // Ahead of the bike, looking back at the rider coming at camera.
-        offsetX = 1.6; offsetY = 1.7; offsetZ = -7;
-        lookAhead = -1; lookHeight = 1; lerpRate = 6;
+        // Ahead of the bike and raised, looking back at the rider
+        // coming at camera with the track visible behind them.
+        offsetX = 1.2; offsetY = 2.6; offsetZ = -8.5;
+        lookAhead = -1; lookHeight = 1.1; lerpRate = 6;
       } else if (mode === 'wheel') {
         // Low ahead of the front wheel, looking back along the bike.
         offsetX = 1.5; offsetY = .6; offsetZ = -3.6;
