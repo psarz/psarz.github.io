@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=117';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=117';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=118';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=118';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -3479,6 +3479,8 @@ export function createPortfolioGame() {
   let cameraSnapRequested = true;
   let cameraDwell = 0;
   let cameraShotIndex = 0;
+  let cameraInCorner = false;
+  let cameraSmoothedCurvature = 0;
 
   function setCameraMode(index) {
     cameraModeIndex = ((index % CAMERA_MODES.length) + CAMERA_MODES.length) % CAMERA_MODES.length;
@@ -3497,7 +3499,6 @@ export function createPortfolioGame() {
 
   function pickAutoCameraShot() {
     const speed = Math.abs(vehicleSpeedKmh);
-    const curvature = Math.abs(trackCurvatureAt(playerS));
     const offRoad = Math.abs(lateralOffset) > 10.5;
     // A rival close ahead/behind makes for a dramatic overtake shot.
     const rivalNear = npcRacers.some((racer) => Math.abs(racer.s - playerS) < 22);
@@ -3508,8 +3509,8 @@ export function createPortfolioGame() {
       shot = 1; // chase while off track
     } else if (speed < 60) {
       shot = 3; // front chase at launch / slow corners
-    } else if (curvature > 0.006) {
-      shot = 2; // side pan in the bends
+    } else if (cameraInCorner) {
+      shot = 2; // side pan through the whole corner sequence
     } else if (rivalNear && speed > 300) {
       shot = 4; // low wheel cam when battling
     } else if (speed > 380) {
@@ -3519,7 +3520,7 @@ export function createPortfolioGame() {
     }
     // Rotate through the contextual shots so long straights/cruises
     // still get variety instead of one locked angle.
-    if (shot === cameraModeIndex && cameraDwell > 9) {
+    if (shot === cameraModeIndex && cameraDwell > 14) {
       cameraShotIndex = (cameraShotIndex + 1) % CAMERA_MODES.length;
       return cameraShotIndex;
     }
@@ -3528,7 +3529,14 @@ export function createPortfolioGame() {
 
   function updateAutoCamera(delta) {
     cameraDwell += delta;
-    if (cameraDwell < 2.2) return;
+    // Smooth the curvature signal and apply hysteresis: enter a
+    // corner at 0.0075, leave at 0.0035, so S-bends don't strobe
+    // the side cam on/off at every wiggle.
+    const rawCurvature = Math.abs(trackCurvatureAt(playerS));
+    cameraSmoothedCurvature = THREE.MathUtils.damp(cameraSmoothedCurvature, rawCurvature, 1.2, delta);
+    if (!cameraInCorner && cameraSmoothedCurvature > 0.0075) cameraInCorner = true;
+    else if (cameraInCorner && cameraSmoothedCurvature < 0.0035) cameraInCorner = false;
+    if (cameraDwell < 4) return;
     const shot = pickAutoCameraShot();
     if (shot !== cameraModeIndex) setCameraMode(shot);
   }
@@ -3662,7 +3670,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=117');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=118');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -3936,9 +3944,11 @@ export function createPortfolioGame() {
         offsetX = 0; offsetY = 2.5; offsetZ = 5.2;
         lookAhead = 14; lookHeight = 1.1; lerpRate = 7;
       } else if (mode === 'side') {
-        // Trackside pan: level with the bike, looking across it.
-        offsetX = 7.5; offsetY = 1.15; offsetZ = .4;
-        lookAhead = 0; lookHeight = .85; lerpRate = 5;
+        // Trackside pan: wider and slower than before, looking
+        // slightly ahead of the bike so corners pan smoothly
+        // instead of whipping around the rider.
+        offsetX = 9.5; offsetY = 1.5; offsetZ = 1.2;
+        lookAhead = 3.5; lookHeight = .9; lerpRate = 2.6;
       } else if (mode === 'front') {
         // Ahead of the bike, looking back at the rider coming at camera.
         offsetX = 1.6; offsetY = 1.7; offsetZ = -7;
