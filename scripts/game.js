@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=118';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=118';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=119';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=119';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -615,19 +615,29 @@ function trackPointAt(s) {
   const to = trackSamples[index + 1];
   const x = THREE.MathUtils.lerp(from.x, to.x, amount);
   const z = THREE.MathUtils.lerp(from.z, to.z, amount);
-  const dx = to.x - from.x;
-  const dz = to.z - from.z;
+  // Smooth the direction across neighbouring segments: the raw
+  // per-segment heading is piecewise-constant (~2.2m steps), which
+  // makes the bike yaw and the track normal snap at every sample
+  // boundary in turns — visible as jitter. Blend the segment
+  // direction with its neighbours (circular mean) for a continuous
+  // heading/normal.
+  const prev = trackSamples[(index - 1 + TRACK_SAMPLES) % TRACK_SAMPLES];
+  const next = trackSamples[(index + 2) % TRACK_SAMPLES];
+  let dx = (to.x - from.x) + (from.x - prev.x) * 0.5 + (next.x - to.x) * 0.5;
+  let dz = (to.z - from.z) + (from.z - prev.z) * 0.5 + (next.z - to.z) * 0.5;
   const length = Math.hypot(dx, dz) || 1;
+  dx /= length;
+  dz /= length;
   return {
     x,
     z,
     // The motorcycle model faces local -Z, so yaw = atan2(-dx, -dz) points
     // the nose along travel. Normal is the model's local +X (right side).
     heading: Math.atan2(-dx, -dz),
-    tangentX: dx / length,
-    tangentZ: dz / length,
-    normalX: -dz / length,
-    normalZ: dx / length
+    tangentX: dx,
+    tangentZ: dz,
+    normalX: -dz,
+    normalZ: dx
   };
 }
 
@@ -3464,6 +3474,7 @@ export function createPortfolioGame() {
   const cameraTarget = new THREE.Vector3();
   let cockpitCameraSnapped = false;
   const lookAtTarget = new THREE.Vector3();
+  const smoothedLookTarget = new THREE.Vector3(0, 1, 0);
   const firstPersonOffset = new THREE.Vector3();
   // Automatic camera director: picks the shot from the race context
   // (launch, corners, straights, overtakes, off-track) instead of a
@@ -3600,7 +3611,7 @@ export function createPortfolioGame() {
       ? moveX * avatar.motorcycle.specs.maxSteeringAngle
       : 0;
     if (Math.abs(vehicleSpeedKmh) > .01) {
-      const spin = vehicleSpeedKmh * delta / (13 * .36);
+      const spin = vehicleSpeedKmh * delta / (3.6 * .36);
       avatar.wheels.forEach((wheel) => {
         wheel.rotation.x = (wheel.rotation.x + spin) % (Math.PI * 2);
       });
@@ -3670,7 +3681,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=118');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=119');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -3970,7 +3981,10 @@ export function createPortfolioGame() {
         baseY + lookHeight,
         baseZ + forwardZ * lookAhead
       );
-      camera.lookAt(lookAtTarget);
+      // Damp the look target so heading changes pan the view smoothly
+      // instead of snapping with every yaw update.
+      smoothedLookTarget.lerp(lookAtTarget, 1 - Math.exp(-delta * 10));
+      camera.lookAt(smoothedLookTarget);
       if (crashing && mode === 'cockpit') camera.rotateZ(crashDirection * fallAmount * 1.15);
       renderer.render(scene, camera);
     }
