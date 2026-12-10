@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=148';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=148';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=160';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=160';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -869,88 +869,77 @@ function createStartLights(scene) {
 }
 
 function createFinishGantry(scene) {
-  // Real-race finish gantry: lattice truss columns and beam,
-  // FINISH banner on both faces, chequered band, sponsor boards
-  // on the columns, floodlight heads and a timing loop in the
-  // asphalt. Sits on the s=0 line, just behind the start lights.
+  // Redesigned real-race finish scene: light aluminium truss with
+  // orange accent chords, a bordered FINISH banner (chequered
+  // top/bottom borders, circuit name, illuminated strip), a
+  // finish light panel that flashes green on crossing, chequered
+  // marshal posts, tyre stacks, a framed chequered line with
+  // painted FINISH text on the asphalt, and approach boards.
+  // Sits on the s=0 line, just behind the start lights.
   const group = new THREE.Group();
-  const steel = makeMaterial(0x3a4046, { metalness: .65, roughness: .45 });
-  const darkSteel = makeMaterial(0x22262a, { metalness: .5, roughness: .55 });
+  const truss = makeMaterial(0xd9dde2, { metalness: .55, roughness: .38 });
+  const trussDark = makeMaterial(0x9aa1a8, { metalness: .6, roughness: .45 });
   const accent = makeMaterial(colors.orange, { roughness: .5 });
+  const housingDark = makeMaterial(0x14181b, { metalness: .3, roughness: .6 });
   const span = 26.4;
   const columnX = 12.6;
-  const topY = 8.2;
+  const topY = 8.4;
 
   // Lattice columns: four corner chords with X-bracing.
   [-columnX, columnX].forEach((x) => {
     const chordOffsets = [[-.32, -.32], [.32, -.32], [-.32, .32], [.32, .32]];
     chordOffsets.forEach(([dx, dz]) => {
-      box(group, [.16, topY, .16], [x + dx, topY / 2, dz], steel);
+      box(group, [.16, topY, .16], [x + dx, topY / 2, dz], truss);
     });
     for (let y = .8; y < topY - .4; y += 1.6) {
-      box(group, [.8, .12, .12], [x, y, -.32], darkSteel);
-      box(group, [.8, .12, .12], [x, y, .32], darkSteel);
-      box(group, [.12, .12, .8], [x - .32, y, 0], darkSteel);
-      box(group, [.12, .12, .8], [x + .32, y, 0], darkSteel);
-      beam(group, [x - .32, y, -.32], [x + .32, y + 1.6, -.32], .045, darkSteel, 6);
-      beam(group, [x + .32, y, -.32], [x - .32, y + 1.6, -.32], .045, darkSteel, 6);
+      box(group, [.8, .12, .12], [x, y, -.32], trussDark);
+      box(group, [.8, .12, .12], [x, y, .32], trussDark);
+      box(group, [.12, .12, .8], [x - .32, y, 0], trussDark);
+      box(group, [.12, .12, .8], [x + .32, y, 0], trussDark);
+      beam(group, [x - .32, y, -.32], [x + .32, y + 1.6, -.32], .045, trussDark, 6);
+      beam(group, [x + .32, y, -.32], [x - .32, y + 1.6, -.32], .045, trussDark, 6);
     }
     // Concrete footing.
     box(group, [1.5, .5, 1.5], [x, .25, 0], makeMaterial(0x8f8c84, { roughness: .95 }));
   });
 
   // Lattice top beam: chords top/bottom with verticals + diagonals.
-  box(group, [span, .18, .18], [0, topY, -.35], steel);
-  box(group, [span, .18, .18], [0, topY, .35], steel);
-  box(group, [span, .18, .18], [0, topY - 1.1, -.35], steel);
-  box(group, [span, .18, .18], [0, topY - 1.1, .35], steel);
+  box(group, [span, .18, .18], [0, topY, -.35], truss);
+  box(group, [span, .18, .18], [0, topY, .35], truss);
+  box(group, [span, .18, .18], [0, topY - 1.1, -.35], truss);
+  box(group, [span, .18, .18], [0, topY - 1.1, .35], truss);
   for (let x = -columnX; x <= columnX; x += 2.2) {
-    box(group, [.12, 1.1, .12], [x, topY - .55, -.35], darkSteel);
-    box(group, [.12, 1.1, .12], [x, topY - .55, .35], darkSteel);
-    beam(group, [x, topY - 1.1, -.35], [x + 2.2, topY, -.35], .04, darkSteel, 6);
+    box(group, [.12, 1.1, .12], [x, topY - .55, -.35], trussDark);
+    box(group, [.12, 1.1, .12], [x, topY - .55, .35], trussDark);
+    beam(group, [x, topY - 1.1, -.35], [x + 2.2, topY, -.35], .04, trussDark, 6);
   }
 
-  // Banner housing with FINISH sign on both faces. Oversized
-  // and bright so the line reads from far down the straight.
-  // The gantry group is yawed to track heading, so local +Z
-  // faces oncoming riders (they travel along local -Z): the
-  // approach face gets the bright orange banner.
-  box(group, [span - .8, 2.3, .5], [0, topY - 2.35, 0], makeMaterial(0x14181b, { metalness: .3, roughness: .6 }));
-  const finishTexture = makeSignTexture(['FINISH', 'BPS INTERNATIONAL CIRCUIT · 5.3 KM'], {
-    background: '#ff6500', accent: '#14181b'
-  });
-  const finishTextureBack = makeSignTexture(['FINISH', 'BPS INTERNATIONAL CIRCUIT · 5.3 KM']);
+  // Banner housing with bordered FINISH sign on both faces, both
+  // bright orange (like real sponsor gantries) so the line reads
+  // from either direction.
+  box(group, [span - .8, 2.5, .5], [0, topY - 2.5, 0], housingDark);
+  const finishTexture = makeFinishBannerTexture(true);
   [-1, 1].forEach((side) => {
     const sign = new THREE.Mesh(
-      new THREE.PlaneGeometry(span - 1.6, 2.1),
-      new THREE.MeshBasicMaterial({ map: side > 0 ? finishTexture : finishTextureBack })
+      new THREE.PlaneGeometry(span - 1.6, 2.3),
+      new THREE.MeshBasicMaterial({ map: finishTexture, side: THREE.DoubleSide })
     );
-    sign.position.set(0, topY - 2.35, side * .26);
+    sign.position.set(0, topY - 2.5, side * .35);
     if (side < 0) sign.rotation.y = Math.PI;
     group.add(sign);
   });
 
-  // Chequered band under the banner (both faces).
-  const checkerCanvas = document.createElement('canvas');
-  checkerCanvas.width = 512;
-  checkerCanvas.height = 32;
-  const checkerContext = checkerCanvas.getContext('2d');
-  for (let column = 0; column < 32; column++) {
-    checkerContext.fillStyle = column % 2 ? '#14181b' : '#f4f3ef';
-    checkerContext.fillRect(column * 16, 0, 16, 32);
-  }
-  const checkerTexture = new THREE.CanvasTexture(checkerCanvas);
-  checkerTexture.colorSpace = THREE.SRGBColorSpace;
-  [-1, 1].forEach((side) => {
-    const band = new THREE.Mesh(
-      new THREE.PlaneGeometry(span - .8, .6),
-      new THREE.MeshBasicMaterial({ map: checkerTexture })
-    );
-    band.position.set(0, topY - 3.8, side * .26);
-    if (side < 0) band.rotation.y = Math.PI;
-    group.add(band);
+  // Illuminated strip under the banner (both faces): a thin
+  // emissive bar that reads as LED lighting from down the straight.
+  const stripMaterial = new THREE.MeshStandardMaterial({
+    color: 0xfff3d6, emissive: 0xffdf9e, emissiveIntensity: 1.6, roughness: .4
   });
-  box(group, [span - .8, .18, .52], [0, topY - 4.2, 0], accent);
+  [-1, 1].forEach((side) => {
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(span - 1.2, .14, .06), stripMaterial);
+    strip.position.set(0, topY - 3.85, side * .28);
+    group.add(strip);
+  });
+  box(group, [span - .8, .18, .52], [0, topY - 4.05, 0], accent);
 
   // Sponsor boards on the column faces.
   const sponsorTexture = makeSignTexture(['BPS'], { width: 256, height: 256 });
@@ -969,7 +958,7 @@ function createFinishGantry(scene) {
   // Floodlight heads under the beam ends.
   const lampHousing = makeMaterial(0x14181b, { metalness: .4, roughness: .5 });
   const lampLens = new THREE.MeshStandardMaterial({
-    color: 0xfff6dd, emissive: 0xffedb8, emissiveIntensity: .55, roughness: .3
+    color: 0xfff6dd, emissive: 0xffedb8, emissiveIntensity: .8, roughness: .3
   });
   [-9, -4.5, 4.5, 9].forEach((x) => {
     box(group, [.7, .35, .3], [x, topY - 1.35, 0], lampHousing);
@@ -979,10 +968,56 @@ function createFinishGantry(scene) {
     group.add(lens);
   });
 
+  // Finish light panel: a row of lamps on the approach face that
+  // flash green when the player crosses (setFinishLight below).
+  const panelLamps = [];
+  const panelRed = new THREE.MeshStandardMaterial({ color: 0x3a0d08, emissive: 0xff2a18, emissiveIntensity: .15, roughness: .35 });
+  const panelGreen = new THREE.MeshStandardMaterial({ color: 0x0a2e16, emissive: 0x2aff66, emissiveIntensity: 0, roughness: .35 });
+  box(group, [7.2, .9, .18], [0, topY - 4.75, .3], housingDark);
+  for (let index = 0; index < 5; index++) {
+    const x = -2.8 + index * 1.4;
+    const red = new THREE.Mesh(new THREE.SphereGeometry(.34, 16, 12), panelRed.clone());
+    red.position.set(x, topY - 4.75, .42);
+    const green = new THREE.Mesh(new THREE.SphereGeometry(.34, 16, 12), panelGreen.clone());
+    green.position.set(x, topY - 4.75, .42);
+    green.visible = false;
+    group.add(red, green);
+    panelLamps.push({ red, green });
+  }
+
   const position = trackOffsetPosition(0, 0);
   group.position.set(position.x, 0, position.z);
   group.rotation.y = trackHeadingAt(0);
   scene.add(group);
+
+  // Chequered marshal posts flanking the line (both sides).
+  const postTexture = makeCheckerTexture(64, 256, 4, 16);
+  [-13.8, 13.8].forEach((x) => {
+    const post = new THREE.Mesh(
+      new THREE.BoxGeometry(.5, 3.2, .5),
+      new THREE.MeshStandardMaterial({ map: postTexture, roughness: .7 })
+    );
+    post.position.set(x, 1.6, 0);
+    post.castShadow = true;
+    group.add(post);
+    box(group, [.9, .25, .9], [x, .12, 0], makeMaterial(0x8f8c84, { roughness: .95 }));
+  });
+
+  // Tyre stacks just outside the columns.
+  const tyreMaterial = makeMaterial(0x1b1d1f, { roughness: .95 });
+  const tyrePaint = makeMaterial(0xd8d5cc, { roughness: .8 });
+  [-15.2, 15.2].forEach((x) => {
+    for (let level = 0; level < 3; level++) {
+      const tyre = new THREE.Mesh(
+        new THREE.TorusGeometry(.55, .22, 10, 20),
+        level === 1 ? tyrePaint : tyreMaterial
+      );
+      tyre.rotation.x = Math.PI / 2;
+      tyre.position.set(x, .28 + level * .44, 0);
+      tyre.castShadow = true;
+      group.add(tyre);
+    }
+  });
 
   // Timing loop: dark strip across the asphalt at the line.
   const loop = new THREE.Mesh(
@@ -1004,9 +1039,9 @@ function createFinishGantry(scene) {
       const boardPosition = trackOffsetPosition(distance, offset);
       boardGroup.position.set(boardPosition.x, 0, boardPosition.z);
       boardGroup.rotation.y = trackHeadingAt(distance);
-      box(boardGroup, [.18, 2.2, .18], [-1.1, 1.1, 0], darkSteel);
-      box(boardGroup, [.18, 2.2, .18], [1.1, 1.1, 0], darkSteel);
-      box(boardGroup, [2.8, 1.05, .12], [0, 2.2, 0], makeMaterial(0x14181b, { roughness: .6 }));
+      box(boardGroup, [.18, 2.2, .18], [-1.1, 1.1, 0], trussDark);
+      box(boardGroup, [.18, 2.2, .18], [1.1, 1.1, 0], trussDark);
+      box(boardGroup, [2.8, 1.05, .12], [0, 2.2, 0], housingDark);
       const face = new THREE.Mesh(
         new THREE.PlaneGeometry(2.6, .9),
         new THREE.MeshBasicMaterial({ map: approachTexture })
@@ -1017,24 +1052,99 @@ function createFinishGantry(scene) {
       scene.add(boardGroup);
     });
   });
-  return group;
+
+  return {
+    group,
+    setFinishLight(on) {
+      panelLamps.forEach((lamp) => {
+        lamp.red.visible = !on;
+        lamp.green.visible = on;
+        lamp.green.material.emissiveIntensity = on ? 2.6 : 0;
+      });
+    }
+  };
 }
 
-function createCheckeredLine(scene, s) {
+// Bordered FINISH banner texture: chequered top/bottom borders,
+// big FINISH word, circuit name below. Approach face is bright
+// orange; the back face is dark.
+function makeFinishBannerTexture(bright) {
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 64;
+  canvas.width = 1024;
+  canvas.height = 256;
   const context = canvas.getContext('2d');
-  for (let row = 0; row < 4; row++) {
-    for (let column = 0; column < 16; column++) {
+  context.fillStyle = bright ? '#ff6500' : '#14181b';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  // Chequered borders top and bottom.
+  const cell = 32;
+  for (let column = 0; column < canvas.width / cell; column++) {
+    context.fillStyle = column % 2 ? '#14181b' : '#f4f3ef';
+    context.fillRect(column * cell, 0, cell, cell);
+    context.fillStyle = column % 2 ? '#f4f3ef' : '#14181b';
+    context.fillRect(column * cell, canvas.height - cell, cell, cell);
+  }
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillStyle = bright ? '#14181b' : '#fff8e9';
+  context.font = '900 104px Arial, sans-serif';
+  context.fillText('FINISH', canvas.width / 2, canvas.height / 2 - 18);
+  context.fillStyle = bright ? 'rgba(20,24,27,.75)' : 'rgba(255,248,233,.72)';
+  context.font = '700 40px Arial, sans-serif';
+  context.fillText('BPS INTERNATIONAL CIRCUIT · 5.3 KM', canvas.width / 2, canvas.height / 2 + 52);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+// Small chequered canvas texture (columns x rows of squares).
+function makeCheckerTexture(width, height, columns, rows) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  const cellW = width / columns;
+  const cellH = height / rows;
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < columns; column++) {
       context.fillStyle = (row + column) % 2 ? '#14181b' : '#f4f3ef';
-      context.fillRect(column * 16, row * 16, 16, 16);
+      context.fillRect(column * cellW, row * cellH, cellW, cellH);
     }
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function createCheckeredLine(scene, s) {
+  // Framed chequered finish line: white border frame around the
+  // chequer field, plus painted FINISH text on the asphalt just
+  // before the line so riders read it at speed.
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#f4f3ef';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  const innerX = 16;
+  const innerY = 16;
+  const innerW = canvas.width - innerX * 2;
+  const innerH = canvas.height - innerY * 2;
+  const columns = 16;
+  const rows = 3;
+  const cellW = innerW / columns;
+  const cellH = innerH / rows;
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < columns; column++) {
+      context.fillStyle = (row + column) % 2 ? '#14181b' : '#f4f3ef';
+      context.fillRect(innerX + column * cellW, innerY + row * cellH, cellW, cellH);
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
   const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(22, 2.2),
+    new THREE.PlaneGeometry(22, 3),
     new THREE.MeshStandardMaterial({ map: texture, roughness: .85 })
   );
   mesh.rotation.x = -Math.PI / 2;
@@ -1043,6 +1153,36 @@ function createCheckeredLine(scene, s) {
   mesh.rotation.z = -trackHeadingAt(s);
   mesh.receiveShadow = true;
   scene.add(mesh);
+
+  // Painted FINISH text 12m before the line, readable to riders.
+  const textCanvas = document.createElement('canvas');
+  textCanvas.width = 1024;
+  textCanvas.height = 256;
+  const textContext = textCanvas.getContext('2d');
+  textContext.clearRect(0, 0, textCanvas.width, textCanvas.height);
+  textContext.fillStyle = 'rgba(244,243,239,.92)';
+  textContext.font = '900 170px Arial, sans-serif';
+  textContext.textAlign = 'center';
+  textContext.textBaseline = 'middle';
+  textContext.fillText('FINISH', textCanvas.width / 2, textCanvas.height / 2);
+  const textTexture = new THREE.CanvasTexture(textCanvas);
+  textTexture.colorSpace = THREE.SRGBColorSpace;
+  textTexture.anisotropy = 4;
+  // Bake the flat orientation into the geometry, then yaw only:
+  // Euler rotation.x + rotation.z mirrored the text for riders.
+  // With the baked rotation the texture top points along local
+  // -Z, and yaw = heading puts that along travel, so approaching
+  // riders read FINISH upright.
+  const textGeometry = new THREE.PlaneGeometry(16, 4);
+  textGeometry.rotateX(-Math.PI / 2);
+  const textMesh = new THREE.Mesh(
+    textGeometry,
+    new THREE.MeshBasicMaterial({ map: textTexture, transparent: true, opacity: .9 })
+  );
+  const textPosition = trackOffsetPosition(s - 12, 0);
+  textMesh.position.set(textPosition.x, -.015, textPosition.z);
+  textMesh.rotation.y = trackHeadingAt(s - 12);
+  scene.add(textMesh);
   return mesh;
 }
 
@@ -1472,7 +1612,7 @@ function createWorld(scene) {
   // the same s=0 line (start lights just ahead of the finish
   // truss), grid slots, chequered line, pit complex and barriers.
   const startLights = createStartLights(scene);
-  createFinishGantry(scene);
+  const finishGantry = createFinishGantry(scene);
   createCheckeredLine(scene, 0);
   createGridSlots(scene);
   createPitComplex(scene);
@@ -1533,7 +1673,7 @@ function createWorld(scene) {
   ridges.instanceColor.needsUpdate = true;
   scene.add(ridges);
 
-  return { startLights, barriers };
+  return { startLights, barriers, finishGantry };
 }
 
 // Visible viewport size: visualViewport tracks mobile URL-bar collapse,
@@ -1618,7 +1758,7 @@ export function createPortfolioGame() {
   // The light follows the rider around the loop so shadows stay crisp
   // everywhere (updated per frame in animate()).
 
-  const { startLights, barriers } = createWorld(scene);
+  const { startLights, barriers, finishGantry } = createWorld(scene);
 
   let selectedMotorcycleStyle = readMotorcycleStyle();
   let motorcyclePhysics = null;
@@ -2052,6 +2192,7 @@ export function createPortfolioGame() {
   const raceTimerValue = document.querySelector('#race-timer');
   const raceBestValue = document.querySelector('#race-best');
   const countdownValue = document.querySelector('#countdown');
+  const finishVignette = document.querySelector('#finish-vignette');
   const launchPrompt = document.querySelector('#launch-prompt');
   const pauseScreen = document.querySelector('#pause-screen');
   const pauseCopy = document.querySelector('#pause-copy');
@@ -2629,7 +2770,7 @@ export function createPortfolioGame() {
     maxLife: 1,
     x: 0, y: -10, z: 0,
     vx: 0, vy: 0, vz: 0,
-    kind: 0 // 0 = spark (orange), 1 = dust (tan)
+    kind: 0 // 0 = spark (orange), 1 = dust (tan), 2 = finish confetti
   }));
   let crashParticleCursor = 0;
   let crashShake = 0;
@@ -2646,12 +2787,16 @@ export function createPortfolioGame() {
       crashParticleCursor = (crashParticleCursor + 1) % CRASH_PARTICLE_COUNT;
       particle.kind = kind;
       particle.life = 0;
-      particle.maxLife = kind === 0 ? .35 + Math.random() * .5 : .7 + Math.random() * .9;
+      particle.maxLife = kind === 0
+        ? .35 + Math.random() * .5
+        : kind === 2 ? 1.6 + Math.random() * 1.4 : .7 + Math.random() * .9;
       particle.x = origin.x + (Math.random() - .5) * .5;
       particle.y = Math.max(origin.y, .02);
       particle.z = origin.z + (Math.random() - .5) * .5;
       particle.vx = (Math.random() - .5) * spread;
-      particle.vy = Math.random() * (kind === 0 ? 3.2 : 1.6);
+      particle.vy = kind === 2
+        ? 2.5 + Math.random() * 3.5
+        : Math.random() * (kind === 0 ? 3.2 : 1.6);
       particle.vz = (Math.random() - .5) * spread;
     }
   }
@@ -2663,10 +2808,17 @@ export function createPortfolioGame() {
       if (particle.life < particle.maxLife) {
         anyAlive = true;
         particle.life += delta;
-        particle.vy -= (particle.kind === 0 ? 9.8 : 2.2) * delta;
+        particle.vy -= (particle.kind === 0 ? 9.8 : particle.kind === 2 ? 3.2 : 2.2) * delta;
         if (particle.kind === 1) {
           particle.vx *= (1 - 1.8 * delta);
           particle.vz *= (1 - 1.8 * delta);
+        }
+        if (particle.kind === 2) {
+          // Confetti flutters: strong drag + sideways sway.
+          particle.vx *= (1 - 1.2 * delta);
+          particle.vz *= (1 - 1.2 * delta);
+          particle.vy = Math.max(particle.vy, -1.1);
+          particle.x += Math.sin(particle.life * 9 + i) * .6 * delta;
         }
         particle.x += particle.vx * delta;
         particle.y += particle.vy * delta;
@@ -2678,7 +2830,9 @@ export function createPortfolioGame() {
         const fade = 1 - particle.life / particle.maxLife;
         const base = particle.kind === 0
           ? [1.0 * fade + .25, .55 * fade, .12 * fade]
-          : [.62 * fade, .55 * fade, .42 * fade];
+          : particle.kind === 2
+            ? (i % 3 === 0 ? [.95, .95, .92] : i % 3 === 1 ? [1.0, .4, .05] : [.08, .09, .1]).map((c) => c * fade)
+            : [.62 * fade, .55 * fade, .42 * fade];
         crashParticleColors[i * 3] = base[0];
         crashParticleColors[i * 3 + 1] = base[1];
         crashParticleColors[i * 3 + 2] = base[2];
@@ -3353,10 +3507,16 @@ export function createPortfolioGame() {
     playerFinished = true;
     playerFinishTime = raceClock;
     finishSlowmo = true;
+    finishGantry?.setFinishLight(true);
+    // Chequered confetti burst at the line as the bike crosses.
+    const linePoint = trackPointAt(0);
+    emitCrashParticles(
+      new THREE.Vector3(linePoint.x, 2.2, linePoint.z), 90, 7, 2
+    );
     resultsReadyAt = raceClock + RESULTS_DELAY_SECONDS;
     countdownValue.hidden = false;
-    countdownValue.classList.remove('is-false-start');
-    countdownValue.classList.add('is-go');
+    countdownValue.classList.remove('is-false-start', 'is-go');
+    countdownValue.classList.add('is-finish');
     countdownValue.textContent = 'FINISH!';
     setTimeout(() => {
       if (playerFinished) countdownValue.hidden = true;
@@ -3420,9 +3580,10 @@ export function createPortfolioGame() {
     resultsReadyAt = null;
     finishSlowmo = false;
     finishSlowmoBlend = 0;
+    finishGantry?.setFinishLight(false);
     startLights.setState('red');
     countdownValue.hidden = true;
-    countdownValue.classList.remove('is-go');
+    countdownValue.classList.remove('is-go', 'is-finish');
     npcRacers.forEach((racer, index) => {
       racer.speedKmh = 0;
       racer.s = NPC_GRID_S[index];
@@ -4075,7 +4236,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=148');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=160');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -4141,6 +4302,7 @@ export function createPortfolioGame() {
     finishSlowmoBlend = THREE.MathUtils.damp(
       finishSlowmoBlend, slowmoWanted ? 1 : 0, 2.2, rawDelta
     );
+    if (finishVignette) finishVignette.style.opacity = String(finishSlowmoBlend);
     const timeScale = 1 - finishSlowmoBlend * (1 - FINISH_SLOWMO_SCALE);
     const delta = rawDelta * timeScale;
     let moveX = 0;
@@ -4388,8 +4550,12 @@ export function createPortfolioGame() {
         // During the slow-mo finish, pull back and raise so the
         // gantry/line stays in frame behind the bike.
         if (finishSlowmoBlend > .05) {
-          offsetX = 3; offsetY = 5.2; offsetZ = 7.5;
-          lookAhead = 2; lookHeight = .8; lerpRate = 3.5; centreBias = .55;
+          // Slow-mo finish framing: pulled back and raised so
+          // bike + gantry + line stay together in frame through
+          // the crossing and the stop. Fixed offsets (no settle
+          // interpolation) keep the framing stable.
+          offsetX = 3.5; offsetY = 5.6; offsetZ = 8.5;
+          lookAhead = 2; lookHeight = .8; lerpRate = 3.5; centreBias = .6;
         } else {
           offsetX = 2.2; offsetY = 3.6; offsetZ = 4.8;
           lookAhead = 5; lookHeight = .6; lerpRate = 4.5; centreBias = .7;

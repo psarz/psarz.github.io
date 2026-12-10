@@ -253,6 +253,28 @@
 
     .countdown.is-go { color: #7ee2a0; }
     .countdown.is-false-start { color: #ff755f; font-size: clamp(28px, 6vw, 56px); }
+    .countdown.is-finish {
+      color: #fff8e9;
+      font-size: clamp(64px, 14vw, 140px);
+      letter-spacing: .08em;
+      text-shadow: 0 0 24px rgba(255, 101, 0, .85), 0 8px 40px rgba(0, 0, 0, .6);
+      animation: finish-flash .5s ease-out;
+    }
+    @keyframes finish-flash {
+      from { transform: translateX(-50%) scale(1.35); opacity: 0; }
+      to { transform: translateX(-50%) scale(1); opacity: 1; }
+    }
+
+    /* Slow-mo finish vignette: darkens the frame edges while the
+       timescale is eased down so the crossing reads cinematic. */
+    .finish-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 52%, rgba(8, 10, 14, .55) 100%);
+      opacity: 0;
+      transition: opacity .12s linear;
+    }
 
     /* Launch prompt: tells touch/keyboard players exactly what to do
        the moment the lights go green. */
@@ -1059,6 +1081,7 @@
     </aside>
 
     <div class="countdown" id="countdown" aria-live="assertive" hidden></div>
+    <div class="finish-vignette" id="finish-vignette" aria-hidden="true"></div>
     <div class="launch-prompt" id="launch-prompt" hidden>Hold W to launch</div>
 
     <footer class="bottom-bar">
@@ -1199,6 +1222,6 @@
   </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./scripts/game.js?v=148"></script>
+  <script type="module" src="./scripts/game.js?v=160"></script>
 </body>
 </html>
