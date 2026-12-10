@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=139';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=139';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=144';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=144';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -105,7 +105,10 @@ function readBestScore() {
 function readBestTime() {
   try {
     const storedTime = Number(window.localStorage.getItem(BEST_TIME_STORAGE_KEY));
-    return Number.isFinite(storedTime) && storedTime > 0 ? storedTime : null;
+    // Discard implausibly fast stored bests (e.g. set during the
+    // half-loop era): a genuine 5.3 km lap at the 350 km/h cap
+    // cannot beat ~50 s, and a stale value would block real bests.
+    return Number.isFinite(storedTime) && storedTime >= 40 ? storedTime : null;
   } catch (error) {
     return null;
   }
@@ -586,6 +589,9 @@ const TRACK_CONTROL_POINTS = [
   [-330, 180], [-380, 110], [-400, 30], [-380, -60],
   [-330, -130], [-300, -200], [-320, -270]
 ].map(([x, z]) => new THREE.Vector3(x, 0, z));
+// The traced plan is wider (X) than tall (Z) at unit scale; the
+// world scale below is uniform, so the 3D circuit keeps true
+// proportions. Only the minimap stretches axes (see trackMapPoint).
 
 const trackCurve = new THREE.CatmullRomCurve3(TRACK_CONTROL_POINTS, true, 'catmullrom', .5);
 const TRACK_SAMPLES = 1200;
@@ -596,17 +602,19 @@ for (let index = 1; index <= TRACK_SAMPLES; index++) {
     trackCumulative[index - 1] + trackSamples[index].distanceTo(trackSamples[index - 1])
   );
 }
-const RACE_LENGTH_M = trackCumulative[TRACK_SAMPLES];
+const SPLINE_LENGTH_M = trackCumulative[TRACK_SAMPLES];
 // The control-point loop is ~2.6 km of spline at unit scale, but the
 // world scrolls at true ground speed (km/h / 3.6), so the circuit is
 // scaled to a genuine 5.3 km lap: lap times stay believable (~45-50s
 // at race pace) while the background rushes past at real speed.
-const TRACK_WORLD_SCALE = (RACE_LENGTH_KM * 1000) / RACE_LENGTH_M;
+// RACE_LENGTH_M must be the SCALED total: wrapTrackS, the ribbons,
+// barriers and the minimap all sample the scaled table by it.
+const TRACK_WORLD_SCALE = (RACE_LENGTH_KM * 1000) / SPLINE_LENGTH_M;
 trackSamples.forEach((point) => point.multiplyScalar(TRACK_WORLD_SCALE));
 trackCumulative.forEach((value, index) => {
   trackCumulative[index] = value * TRACK_WORLD_SCALE;
 });
-const TRUE_RACE_LENGTH_M = trackCumulative[TRACK_SAMPLES];
+const RACE_LENGTH_M = trackCumulative[TRACK_SAMPLES];
 
 function wrapTrackS(s) {
   return ((s % RACE_LENGTH_M) + RACE_LENGTH_M) % RACE_LENGTH_M;
@@ -2116,6 +2124,10 @@ export function createPortfolioGame() {
   // thick dark ribbon, yellow grandstand blocks, ACCESS points and a
   // chequered finish strip.
   function trackMapPoint(x, z) {
+    // North-up plan projection: uniform scale, centred, with -Z at
+    // the top so the start straight (z=-320) sits at the top of the
+    // panel exactly as on the reference plan. (The previous Y-flip
+    // put the straight at the bottom and read as a sliver.)
     const scale = Math.min(
       (TRACK_MAP_WIDTH - 24) / (trackMapMaxX - trackMapMinX),
       (TRACK_MAP_HEIGHT - 24) / (trackMapMaxZ - trackMapMinZ)
@@ -2124,7 +2136,7 @@ export function createPortfolioGame() {
     const usedHeight = (trackMapMaxZ - trackMapMinZ) * scale;
     return {
       x: (TRACK_MAP_WIDTH - usedWidth) / 2 + (x - trackMapMinX) * scale,
-      y: (TRACK_MAP_HEIGHT + usedHeight) / 2 - (z - trackMapMinZ) * scale
+      y: (TRACK_MAP_HEIGHT - usedHeight) / 2 + (z - trackMapMinZ) * scale
     };
   }
 
@@ -2236,6 +2248,18 @@ export function createPortfolioGame() {
     }
     context.restore();
 
+    // Sector markers like the reference plan: S/FL at the start
+    // line, i1/i2/i3 ticks at the sector boundaries.
+    context.font = '800 8px Arial, sans-serif';
+    context.textBaseline = 'middle';
+    context.fillStyle = '#14181b';
+    context.textAlign = 'left';
+    context.fillText('S/FL', finishPoint.x + 12, finishPoint.y - 8);
+    [[RACE_LENGTH_M * .33, 'i1'], [RACE_LENGTH_M * .66, 'i2'], [RACE_LENGTH_M * .92, 'i3']].forEach(([distance, label]) => {
+      const point = atDistance(distance);
+      context.fillText(label, point.x + 8, point.y - 7);
+    });
+
     // Direction arrows pointing up-track (by lap fraction).
     [RACE_LENGTH_M * .15, RACE_LENGTH_M * .38, RACE_LENGTH_M * .62, RACE_LENGTH_M * .85].forEach((distance) => {
       const point = atDistance(distance);
@@ -2255,6 +2279,9 @@ export function createPortfolioGame() {
     trackMapDrawTimer -= delta;
     if (trackMapDrawTimer > 0) return;
     trackMapDrawTimer = 1 / 15;
+    // Always re-render the static layer from the live spline on
+    // the first draw after load (flag starts false), so a rebuilt
+    // circuit can never show a stale cached plan.
     if (!trackMapStaticReady) renderTrackMapStatic();
     sizeTrackMapCanvas();
     const width = TRACK_MAP_WIDTH;
@@ -4024,7 +4051,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=139');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=144');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
