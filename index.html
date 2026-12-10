@@ -522,6 +522,31 @@
     .viewer-title strong { color: var(--orange); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
     .viewer-title span { margin-top: 4px; color: var(--muted); font-size: 11px; }
     .viewer-topbar .action { pointer-events: auto; }
+    .viewer-footer {
+      position: absolute;
+      z-index: 1;
+      right: max(22px, env(safe-area-inset-right));
+      bottom: max(62px, calc(env(safe-area-inset-bottom) + 56px));
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .viewer-footer .viewer-selected {
+      padding: 9px 13px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      color: var(--paper);
+      background: var(--glass);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      backdrop-filter: blur(10px);
+    }
+
+    .viewer-footer .viewer-selected strong { color: var(--orange); }
     .viewer-instructions {
       position: absolute;
       bottom: max(22px, env(safe-area-inset-bottom));
@@ -924,6 +949,8 @@
       .viewer-title strong { font-size: 11px; }
       .viewer-title span { font-size: 9px; }
       .viewer-instructions { bottom: max(14px, env(safe-area-inset-bottom)); font-size: 8px; }
+      .viewer-footer { right: 14px; bottom: max(150px, calc(env(safe-area-inset-bottom) + 132px)); }
+      .viewer-footer .viewer-selected { display: none; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1049,8 +1076,11 @@
         </div>
       </div>
       <div class="card-footer">
-        <button class="action" id="start-button" type="button" autofocus>Start riding <span aria-hidden="true">↗</span></button>
-        <span class="card-step">WASD / arrows · Touch and drag anywhere · 360° bike view</span>
+        <div class="share-actions" style="margin-top:0">
+          <button class="action" id="start-button" type="button" autofocus>Start race <span aria-hidden="true">↗</span></button>
+          <button class="action secondary" id="open-garage-button" type="button">Garage · 360°</button>
+        </div>
+        <span class="card-step">Pick your bike above, or inspect it in the Garage · WASD / touch to ride</span>
       </div>
     </div>
   </section>
@@ -1158,6 +1188,10 @@
         </button>
       </div>
     </div>
+    <div class="viewer-footer" id="viewer-footer" hidden>
+      <span class="viewer-selected" id="viewer-selected">Selected · <strong>ADV</strong></span>
+      <button class="action" id="viewer-start-race" type="button">Start race <span aria-hidden="true">↗</span></button>
+    </div>
     <div class="viewer-instructions">Drag to rotate · Scroll to zoom · Esc to close</div>
   </section>
 
@@ -1178,6 +1212,6 @@
   </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./scripts/game.js?v=97"></script>
+  <script type="module" src="./scripts/game.js?v=100"></script>
 </body>
 </html>

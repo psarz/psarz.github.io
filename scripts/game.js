@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=97';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=97';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=100';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=100';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -1805,6 +1805,11 @@ export function createPortfolioGame() {
   const resumeButton = document.querySelector('#resume-button');
   const pauseRestartButton = document.querySelector('#pause-restart-button');
   const startButton = document.querySelector('#start-button');
+  const openGarageButton = document.querySelector('#open-garage-button');
+  const viewerFooter = document.querySelector('#viewer-footer');
+  const viewerSelected = document.querySelector('#viewer-selected');
+  const viewerStartRaceButton = document.querySelector('#viewer-start-race');
+  let garageFromHome = false;
   const raceResultsScreen = document.querySelector('#race-results-screen');
   const raceResultsSummary = document.querySelector('#race-results-summary');
   const raceResultsList = document.querySelector('#race-results-list');
@@ -2086,6 +2091,9 @@ export function createPortfolioGame() {
     });
 
     bikeViewerTitle.textContent = `${style.model} · 360° view`;
+    if (viewerSelected) {
+      viewerSelected.innerHTML = `Selected · <strong>${style.model}</strong>`;
+    }
     document.querySelectorAll('[data-bike-style]').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.bikeStyle === style.id));
     });
@@ -3151,14 +3159,19 @@ export function createPortfolioGame() {
     gameCanvas.focus();
   }
 
-  startButton.addEventListener('click', () => {
+  function startRaceFromHome() {
     if (!physicsReady) return;
+    closeGarage();
     closeScreen(welcome);
     startEngineSound();
     // Full grid reset (also used by restart buttons) so a second click
     // after a finished/aborted run starts a clean countdown.
     restartRace();
-  });
+  }
+
+  startButton.addEventListener('click', startRaceFromHome);
+  viewerStartRaceButton?.addEventListener('click', startRaceFromHome);
+  openGarageButton?.addEventListener('click', () => openGarage(true));
 
   restartButton.addEventListener('click', restartRace);
   resultsRestartButton.addEventListener('click', restartRace);
@@ -3209,25 +3222,47 @@ export function createPortfolioGame() {
     document.querySelector('#close-help-button').focus();
   });
 
-  bikeViewerButton.addEventListener('click', () => {
+  function openGarage(fromHome) {
     if (crashing || replaying || gameOver) return;
+    garageFromHome = fromHome;
     paused = true;
     keys.clear();
     clearTouchInput();
     bikeViewerOpen = true;
     bikeViewerScreen.hidden = false;
+    // From home the welcome card would show through the translucent
+    // viewer and hide the bike — park it while the Garage is open.
+    if (fromHome) welcome.hidden = true;
     document.body.classList.add('bike-viewing');
+    if (viewerFooter) viewerFooter.hidden = !fromHome;
+    if (viewerSelected) {
+      viewerSelected.innerHTML = `Selected · <strong>${selectedMotorcycleStyle.model}</strong>`;
+    }
     document.querySelector('#close-bike-viewer').focus();
-  });
+  }
 
-  document.querySelector('#close-bike-viewer').addEventListener('click', () => {
+  function closeGarage() {
+    if (!bikeViewerOpen) return;
     bikeViewerOpen = false;
     bikeViewerScreen.hidden = true;
     bikeViewerScreen.classList.remove('is-dragging');
     document.body.classList.remove('bike-viewing');
-    paused = !started;
-    bikeViewerButton.focus();
-  });
+    bikeViewerPointer = null;
+    if (viewerFooter) viewerFooter.hidden = true;
+    if (garageFromHome) {
+      garageFromHome = false;
+      paused = !started;
+      if (!started) welcome.hidden = false;
+      startButton?.focus();
+    } else {
+      paused = !started;
+      bikeViewerButton.focus();
+    }
+  }
+
+  bikeViewerButton.addEventListener('click', () => openGarage(false));
+
+  document.querySelector('#close-bike-viewer').addEventListener('click', closeGarage);
 
   bikeViewerScreen.addEventListener('pointerdown', (event) => {
     if (event.target.closest('button')) return;
@@ -3294,13 +3329,7 @@ export function createPortfolioGame() {
       if (replaying) {
         finishCrashReplay();
       } else if (bikeViewerOpen) {
-        bikeViewerOpen = false;
-        bikeViewerScreen.hidden = true;
-        bikeViewerScreen.classList.remove('is-dragging');
-        document.body.classList.remove('bike-viewing');
-        bikeViewerPointer = null;
-        paused = !started;
-        bikeViewerButton.focus();
+        closeGarage();
       } else if (!helpScreen.hidden) {
         closeScreen(helpScreen);
         paused = !started;
@@ -3524,7 +3553,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=97');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=100');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -3546,7 +3575,7 @@ export function createPortfolioGame() {
       physicsReady = true;
       if (startButton) {
         startButton.disabled = false;
-        startButton.innerHTML = 'Start riding <span aria-hidden="true">↗</span>';
+        startButton.innerHTML = 'Start race <span aria-hidden="true">↗</span>';
       }
       physicsDebugView = new PhysicsDebugView(scene, motorcyclePhysics, physicsDebugRequested);
       // Settle suspension height only — do not move the bike to the
@@ -3565,7 +3594,7 @@ export function createPortfolioGame() {
         physicsReady = true;
         if (startButton) {
           startButton.disabled = false;
-          startButton.innerHTML = 'Start riding <span aria-hidden="true">↗</span>';
+          startButton.innerHTML = 'Start race <span aria-hidden="true">↗</span>';
         }
       }
     }
