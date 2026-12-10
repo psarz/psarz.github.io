@@ -1046,7 +1046,7 @@
     <div class="card card--intro" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
       <h1 id="welcome-title">Ready for race?</h1>
       <div class="card-footer">
-        <button class="action" id="open-garage-button" type="button" autofocus>Garage · 360° <span aria-hidden="true">↗</span></button>
+        <button class="action" id="open-garage-button" type="button" autofocus>Let's go <span aria-hidden="true">↗</span></button>
       </div>
     </div>
   </section>
@@ -1133,12 +1133,12 @@
     <div class="viewer-topbar">
       <div class="viewer-title">
         <strong id="viewer-title">1390 · 360° view</strong>
-        <span>Drag to inspect the bike</span>
+        <span id="viewer-subtitle">Drag to inspect the bike</span>
       </div>
       <button class="action secondary" id="close-bike-viewer" type="button">Back to the ride</button>
     </div>
     <div class="bike-picker bike-picker--viewer" role="group" aria-label="Choose your motorcycle">
-      <p class="bike-picker-label">Switch motorcycle</p>
+      <p class="bike-picker-label" id="viewer-picker-label">Switch motorcycle</p>
       <div class="bike-picker-options">
         <button class="bike-choice" type="button" data-bike-style="streetfighter" aria-pressed="true" style="--bike-color:#ff6500">
           <span class="bike-choice-name"><span class="bike-swatch" aria-hidden="true"></span>Streetfighter</span>
@@ -1178,6 +1178,6 @@
   </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./scripts/game.js?v=104"></script>
+  <script type="module" src="./scripts/game.js?v=105"></script>
 </body>
 </html>

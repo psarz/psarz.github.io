@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=104';
-import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=104';
+import { MotorcycleFactory } from '../src/motorcycle/MotorcycleFactory.js?v=105';
+import { PhysicsDebugView } from '../src/physics/PhysicsDebugView.js?v=105';
 
 const portfolioLines = [
   'BHANU PRATAP SINGH',
@@ -3221,6 +3221,9 @@ export function createPortfolioGame() {
     document.querySelector('#close-help-button').focus();
   });
 
+  const viewerSubtitle = document.querySelector('#viewer-subtitle');
+  const viewerPickerLabel = document.querySelector('#viewer-picker-label');
+
   function openGarage(fromHome) {
     if (crashing || replaying || gameOver) return;
     garageFromHome = fromHome;
@@ -3229,6 +3232,14 @@ export function createPortfolioGame() {
     clearTouchInput();
     bikeViewerOpen = true;
     bikeViewerScreen.hidden = false;
+    if (viewerSubtitle) {
+      viewerSubtitle.textContent = fromHome
+        ? 'Choose your motorcycle, then hit Start race'
+        : 'Drag to inspect the bike';
+    }
+    if (viewerPickerLabel) {
+      viewerPickerLabel.textContent = fromHome ? 'Choose your motorcycle' : 'Switch motorcycle';
+    }
     // From home the welcome card would show through the translucent
     // viewer and hide the bike — park it while the Garage is open.
     if (fromHome) welcome.hidden = true;
@@ -3552,7 +3563,7 @@ export function createPortfolioGame() {
     motorcyclePhysics?.dispose();
     motorcyclePhysics = null;
     try {
-      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=104');
+      const { MotorcycleDynamics } = await import('../src/physics/RapierAdapter.js?v=105');
       if (buildId !== physicsBuildId) return;
       const position = avatar.bike.getWorldPosition(new THREE.Vector3());
       const yawRotation = new THREE.Quaternion().setFromAxisAngle(
@@ -3574,7 +3585,7 @@ export function createPortfolioGame() {
       physicsReady = true;
       if (startButton) {
         startButton.disabled = false;
-        startButton.innerHTML = 'Garage · 360° <span aria-hidden="true">↗</span>';
+        startButton.innerHTML = 'Let\'s go <span aria-hidden="true">↗</span>';
       }
       physicsDebugView = new PhysicsDebugView(scene, motorcyclePhysics, physicsDebugRequested);
       // Settle suspension height only — do not move the bike to the
@@ -3593,7 +3604,7 @@ export function createPortfolioGame() {
         physicsReady = true;
         if (startButton) {
           startButton.disabled = false;
-          startButton.innerHTML = 'Garage · 360° <span aria-hidden="true">↗</span>';
+          startButton.innerHTML = 'Let\'s go <span aria-hidden="true">↗</span>';
         }
       }
     }
